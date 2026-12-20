@@ -21,6 +21,108 @@ const PERSONAS = {
   multiple: { label: "Gérant et moniteur", assignments: [at("GERANT", 0), at("MONITEUR", 1)] }
 };
 
+// --- Vitrine : données fictives ---
+const uuid = (group, n) => `00000000-0000-4000-${group}-${String(n).padStart(12, "0")}`;
+const money = amount => ({ amount, currency: "XAF" });
+const DISTRICTS = [["Douala", "Akwa"], ["Douala", "Bonamoussadi"], ["Yaoundé", "Bastos"], ["Yaoundé", "Mvan"]];
+const PUBLIC_SITES = Array.from({ length: 14 }, (_, index) => {
+  const [city, district] = DISTRICTS[index % DISTRICTS.length];
+  return {
+    id: uuid("9000", index + 1),
+    organizationId: uuid("a000", Math.floor(index / 2) + 1),
+    organizationName: `Groupe fictif ${Math.floor(index / 2) + 1}`,
+    name: `Auto-école fictive ${String(index + 1).padStart(2, "0")}`,
+    address: { line: `${index + 1} rue des Essais`, district, city, location: { latitude: 4.05 + index / 1000, longitude: 9.7 } },
+    phone: "+237600000000",
+    email: "contact@exemple.cm",
+    openingHours: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"].map(day => ({ day, opensAt: "08:00", closesAt: "17:00" })),
+    licenceCategories: index % 3 === 0 ? ["A", "B"] : ["B"],
+    verified: index % 2 === 0,
+    ...(index % 4 === 3 ? {} : { averageRating: 4.2 + (index % 4) / 10, reviewCount: 12 + index })
+  };
+});
+// Le dernier site n'a aucune offre (état vide).
+const OFFERS = PUBLIC_SITES.slice(0, -1).flatMap((site, index) =>
+  ["Classique", "Accélérée"].map((kind, rank) => {
+    const price = 150000 + index * 5000 + rank * 40000;
+    return {
+      id: uuid("b000", index * 2 + rank + 1),
+      siteId: site.id,
+      offerVersionId: uuid("c000", index * 2 + rank + 1),
+      name: `Permis B – ${kind} (site ${String(index + 1).padStart(2, "0")})`,
+      licenceCategory: "B",
+      minimumAge: 18,
+      trainingPrice: money(price),
+      examFee: money(25000),
+      examFeeIncluded: rank === 1,
+      totalPrice: money(rank === 1 ? price + 25000 : price),
+      theoryMinutes: 1800,
+      practicalMinutes: 1200 + rank * 300,
+      includedServices: ["Cours de code", "Leçons de conduite"],
+      excludedServices: rank === 0 ? ["Frais d’examen"] : [],
+      cancellationPolicy: "Annulation possible jusqu’à 24 h avant la séance.",
+      refundPolicy: "Selon les séances déjà effectuées.",
+      requiredDocuments: ["IDENTITY_DOCUMENT", "MEDICAL_CERTIFICATE", "PHOTO"],
+      installments: [
+        { rank: 1, amount: money(100000), dueDaysAfterSubmission: 0 },
+        { rank: 2, amount: money(price - 100000 + (rank === 1 ? 25000 : 0)), dueDaysAfterSubmission: 30 }
+      ],
+      validUntil: "2028-12-31T22:00:00Z"
+    };
+  })
+);
+const CATEGORIES = [
+  { code: "A", label: "Permis A (moto)", minimumAge: 18 },
+  { code: "B", label: "Permis B (voiture)", minimumAge: 18 }
+];
+
+function paginate(items, query) {
+  const page = Number(query.get("page") ?? 0);
+  const size = Number(query.get("size") ?? 20);
+  return { items: items.slice(page * size, (page + 1) * size), page, size, totalItems: items.length };
+}
+
+const summary = query => site => ({
+  id: site.id,
+  organizationId: site.organizationId,
+  name: site.name,
+  city: site.address.city,
+  district: site.address.district,
+  licenceCategories: site.licenceCategories,
+  verified: site.verified,
+  averageRating: site.averageRating,
+  reviewCount: site.reviewCount,
+  ...(query.has("latitude") ? { distanceMeters: 500 + PUBLIC_SITES.indexOf(site) * 300 } : {})
+});
+
+function publicApi(url, send, response) {
+  const query = url.searchParams;
+  const path = url.pathname.slice("/api/v1/public".length);
+  const missing = (status = 404) => send(response, status, { title: "Introuvable", status, code: "FAKE" }, "application/problem+json");
+  if (path === "/licence-categories") return send(response, 200, CATEGORIES);
+  if (path === "/sites") {
+    const same = (value, wanted) => !wanted || value.toLowerCase() === wanted.toLowerCase();
+    const found = PUBLIC_SITES.filter(
+      site => same(site.address.city, query.get("city")) && same(site.address.district, query.get("district")) &&
+        (!query.get("licenceCategory") || site.licenceCategories.includes(query.get("licenceCategory")))
+    );
+    return send(response, 200, paginate(found.map(summary(query)), query));
+  }
+  if (path === "/offer-comparisons") {
+    const offers = query.getAll("offerIds").map(id => OFFERS.find(offer => offer.id === id));
+    return offers.every(Boolean) ? send(response, 200, offers) : missing(400);
+  }
+  const [, kind, id, sub] = path.split("/");
+  if (kind === "organizations" && sub === "sites") return send(response, 200, paginate(PUBLIC_SITES.filter(site => site.organizationId === id).map(summary(query)), query));
+  if (kind === "offers") {
+    const offer = OFFERS.find(item => item.id === id);
+    return offer ? send(response, 200, offer) : missing();
+  }
+  const site = kind === "sites" && PUBLIC_SITES.find(item => item.id === id);
+  if (!site) return missing();
+  return send(response, 200, sub === "offers" ? paginate(OFFERS.filter(offer => offer.siteId === id), query) : site);
+}
+
 const codes = new Map();
 const tokens = new Map();
 const isLocal = url => URL.canParse(url) && ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
@@ -72,6 +174,8 @@ createServer(async (request, response) => {
   }
 
   if (url.pathname === "/health") return send(response, 200, { status: "ok" });
+
+  if (url.pathname.startsWith("/api/v1/public/")) return publicApi(url, send, response);
 
   // --- Faux backend ---
   const persona = tokens.get((request.headers.authorization ?? "").replace("Bearer ", ""));

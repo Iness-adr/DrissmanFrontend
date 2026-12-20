@@ -1,0 +1,93 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+// Parcours visiteur avec le faux backend. CAPTURE=1 enregistre les captures.
+const SITE = "00000000-0000-4000-9000-000000000001";
+const OFFER = "00000000-0000-4000-b000-000000000001";
+
+async function expectAccessible(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations.map(violation => `${violation.id} : ${violation.nodes.map(node => node.target.join(" ")).join(" | ")}`)).toEqual([]);
+}
+
+test("recherche → fiche → offre → comparaison", async ({ page }) => {
+  test.slow();
+  await page.goto("/sites");
+  await page.getByLabel("Ville").fill("Douala");
+  await page.getByLabel("Quartier").fill("Akwa");
+  await page.getByRole("button", { name: "Rechercher" }).click();
+  await expect(page).toHaveURL(/\/sites\?ville=Douala&quartier=Akwa/);
+  await expect(page.getByText("4 résultats")).toBeVisible();
+
+  await page.getByRole("link", { name: "Auto-école fictive 01" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Auto-école fictive 01" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Autres agences" })).toContainText("Auto-école fictive 02, Bonamoussadi, Douala");
+
+  await page.getByRole("link", { name: "Permis B – Classique (site 01)" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Permis B – Classique (site 01)" })).toBeVisible();
+  await page.getByRole("button", { name: "Comparer Permis B – Classique (site 01)" }).click();
+
+  await page.getByRole("link", { name: /Retour à/ }).click();
+  await page.getByRole("button", { name: "Comparer Permis B – Accélérée (site 01)" }).click();
+  await page.getByRole("link", { name: "Ouvrir le comparateur" }).click();
+
+  await expect(page).toHaveURL(/\/comparateur\?offre=.+&offre=.+/);
+  await expect(page.getByRole("table").getByRole("columnheader")).toHaveCount(3);
+  await page.getByRole("link", { name: "Retirer Permis B – Accélérée (site 01)" }).click();
+  await expect(page.getByRole("table").getByRole("columnheader")).toHaveCount(2);
+});
+
+test("la pagination et les critères sont dans l'adresse, rendus par le serveur", async ({ page, request }) => {
+  const html = await (await request.get("/sites?page=2&vue=liste")).text();
+  expect(html).toContain("Auto-école fictive 13");
+  expect(html).not.toContain("Auto-école fictive 01<");
+
+  await page.goto("/sites");
+  await page.getByRole("link", { name: "Page suivante" }).click();
+  await expect(page).toHaveURL(/page=2$/);
+  await expect(page.getByRole("link", { name: "Auto-école fictive 13" })).toBeVisible();
+});
+
+test("états vides, 404 et référencement", async ({ page, request }) => {
+  await page.goto("/sites?ville=Kribi");
+  await expect(page.getByRole("heading", { name: "Aucune auto-école trouvée" })).toBeVisible();
+  for (const path of ["/sites/inconnu", "/sites/00000000-0000-4000-9000-999999999999", "/offres/inconnu", "/nulle-part"]) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+  await page.goto("/sites/00000000-0000-4000-9000-000000000014");
+  await expect(page.getByRole("heading", { name: "Aucune offre publiée" })).toBeVisible();
+
+  await page.goto(`/sites/${SITE}`);
+  await expect(page).toHaveTitle(/Auto-école fictive 01 – Douala \| Drissman/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `http://localhost:3000/sites/${SITE}`);
+  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
+  expect(data["@type"]).toBe("DrivingSchool");
+  expect(await (await request.get("/sitemap.xml")).text()).toContain(`/sites/${SITE}`);
+  expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /gerant");
+});
+
+const PAGES = [
+  ["accueil", "/"],
+  ["sites", "/sites"],
+  ["site", `/sites/${SITE}`],
+  ["offre", `/offres/${OFFER}`],
+  ["comparateur", `/comparateur?offre=${OFFER}&offre=00000000-0000-4000-b000-000000000002`]
+] as const;
+
+for (const [device, size] of [
+  ["mobile", { width: 375, height: 812 }],
+  ["bureau", { width: 1280, height: 900 }]
+] as const) {
+  test.describe(`vitrine (${device})`, () => {
+    test.use({ viewport: size });
+    for (const [name, path] of PAGES) {
+      test(`${name} : accessible et sans débordement`, async ({ page }) => {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+        await expectAccessible(page);
+        if (process.env.CAPTURE) await page.screenshot({ path: `docs/captures/vitrine-${name}-${device}.png`, fullPage: true });
+      });
+    }
+  });
+}
