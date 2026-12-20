@@ -1,1 +1,1 @@
-export {};
+export { bodyFont, headingFont } from "./fonts";

@@ -1,6 +1,6 @@
 /* DRISSMAN - tokens de design issus de la Charte graphique v1.0
-   Destination : src/shared/theme/tokens.css
-   Polices : Plus Jakarta Sans (titres), Inter (texte) - à charger via next/font. */
+   Fichier de tokens du projet (voir docs/DECISIONS.md, question 3).
+   Polices : Plus Jakarta Sans (titres), Inter (texte), chargées par src/shared/theme/fonts.ts (next/font/local). */
 :root {
   /* Palette principale */
   --color-blue: #1B5E9B;          /* principale : liens, icônes, éléments actifs */
@@ -27,7 +27,7 @@
 
   /* Boutons */
   --btn-primary-bg: #F7941D; --btn-primary-hover: #D97706; --btn-primary-pressed: #B85C08;
-  --btn-primary-disabled: #FED7AA; --btn-primary-text: #0F3D66;
+  --btn-primary-disabled: #FED7AA; --btn-primary-text: #0F3D66; --btn-primary-hover-text: #0A2A47; /* #0F3D66 sur #D97706 = 3,51:1, insuffisant */
   --btn-secondary-bg: #1B5E9B; --btn-secondary-hover: #164B7A; --btn-secondary-pressed: #0F3D66;
   --btn-secondary-disabled: #CBD5E1; --btn-secondary-text: #FFFFFF;
   --btn-tertiary-bg: #FFFFFF; --btn-tertiary-text: #1B5E9B; --btn-tertiary-border: #D5E2EF; --btn-tertiary-hover: #EEF5FB;
@@ -37,6 +37,8 @@
   --status-validated: #1E8E5A; --status-active: #15803D; --status-pending: #B7791F;
   --status-in-progress: #1B5E9B; --status-refused: #C93C3C; --status-rejected: #B42318;
   --status-action-required: #B35F08; --status-suspended: #64748B; --status-expired: #475569; --status-archived: #94A3B8;
+  /* Couleurs de TEXTE des statuts (PDF §8.3, WCAG AA 4,5:1 sur blanc) : la couleur ci-dessus sert à l'icône et à la bordure. */
+  --status-validated-text: #15803D; --status-pending-text: #92400E; --status-archived-text: #64748B;
 
   /* Alertes : fond / texte / icône / bordure */
   --alert-success-bg: #ECFDF3; --alert-success-text: #166534; --alert-success-icon: #1E8E5A; --alert-success-border: #BBF7D0;
@@ -61,8 +63,9 @@
   --chart-5: #0F766E; --chart-6: #6366F1; --chart-grid: #E2E8F0; --chart-axis: #64748B;
 
   /* Typographie */
-  --font-heading: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-body: "Inter", system-ui, sans-serif;
+  /* --font-face-heading et --font-face-body sont définies par next/font (fonts.ts) sur <html>. */
+  --font-heading: var(--font-face-heading), system-ui, sans-serif;
+  --font-body: var(--font-face-body), system-ui, sans-serif;
   --fs-h1: 2.5rem; --fs-h2: 1.875rem; --fs-h3: 1.4375rem; --fs-h4: 1.125rem; --fs-body: 1rem; --fs-small: 0.875rem; --fs-caption: 0.75rem;
 
   /* Formes et espacements */
