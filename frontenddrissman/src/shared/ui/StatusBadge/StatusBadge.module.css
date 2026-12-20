@@ -1,0 +1,35 @@
+/* --badge-color : bordure et icône ; --badge-text : libellé, plus foncé quand la couleur d'icône
+   n'atteint pas 4,5:1 sur fond blanc (PDF §8.3). */
+.badge {
+  --badge-color: var(--status-suspended);
+  --badge-text: var(--status-suspended);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border: 1px solid var(--badge-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-white);
+  color: var(--badge-text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  color: var(--badge-color);
+}
+
+.active { --badge-color: var(--status-active); --badge-text: var(--status-active); }
+.validated { --badge-color: var(--status-validated); --badge-text: var(--status-validated-text); }
+.pending { --badge-color: var(--status-pending); --badge-text: var(--status-pending-text); }
+.in-progress { --badge-color: var(--status-in-progress); --badge-text: var(--status-in-progress); }
+.refused { --badge-color: var(--status-refused); --badge-text: var(--status-refused); }
+.rejected { --badge-color: var(--status-rejected); --badge-text: var(--status-rejected); }
+.action-required { --badge-color: var(--status-action-required); --badge-text: var(--status-action-required); }
+.suspended { --badge-color: var(--status-suspended); --badge-text: var(--status-suspended); }
+.expired { --badge-color: var(--status-expired); --badge-text: var(--status-expired); }
+.archived { --badge-color: var(--status-archived); --badge-text: var(--status-archived-text); }
+.neutral { --badge-color: var(--status-suspended); --badge-text: var(--status-suspended); }
