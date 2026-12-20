@@ -15,11 +15,13 @@ export type PayInstallmentProps = {
   amount: number;
   /** Paiement déjà créé pour cette échéance et encore en attente (lu par le serveur) : le suivi reprend. */
   existingPayment?: Payment;
+  /** Autorise une redirection vers la boucle locale (faux fournisseur) : jamais en production réelle. */
+  allowLocalRedirect?: boolean;
 };
 
-export function PayInstallment({ enrollmentId, installmentId, amount, existingPayment }: PayInstallmentProps) {
+export function PayInstallment({ enrollmentId, installmentId, amount, existingPayment, allowLocalRedirect = false }: PayInstallmentProps) {
   const hydrated = useHydrated();
-  const { state, submit, retry, recheck } = usePayment({ enrollmentId, installmentId, ...(existingPayment ? { existingPayment } : {}) });
+  const { state, submit, retry, recheck } = usePayment({ enrollmentId, installmentId, allowLocalRedirect, ...(existingPayment ? { existingPayment } : {}) });
   const [method, setMethod] = useState<PaymentMethod>("ORANGE_MONEY");
   const [phone, setPhone] = useState("");
   const [fieldError, setFieldError] = useState<string | undefined>();
@@ -47,7 +49,7 @@ export function PayInstallment({ enrollmentId, installmentId, amount, existingPa
       );
     case "submitting":
     case "pending": {
-      const resumeUrl = state.phase === "pending" ? safeRedirectUrl(state.redirectUrl, process.env.NODE_ENV !== "production") : null;
+      const resumeUrl = state.phase === "pending" ? safeRedirectUrl(state.redirectUrl, allowLocalRedirect) : null;
       return (
         <div className={styles.status} role="status" aria-live="polite">
           <StatusBadge status="PENDING" />

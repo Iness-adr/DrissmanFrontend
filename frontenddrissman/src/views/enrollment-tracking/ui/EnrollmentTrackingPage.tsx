@@ -4,6 +4,7 @@ import { getOfferOr404 } from "@/entities/offer";
 import { getAccount, getRecentPayments } from "@/entities/payment/server";
 import { getQuoteOrNull } from "@/entities/quote/server";
 import { SubmitEnrollment } from "@/features/submit-enrollment";
+import { isDevUiEnabled } from "@/shared/config";
 import { ApiError, type DocumentType, type Enrollment, type EnrollmentDocuments } from "@/shared/api";
 import { formatDate } from "@/shared/lib";
 import { Alert, Stepper, pageStyles as styles } from "@/shared/ui";
@@ -64,7 +65,7 @@ export async function EnrollmentTrackingPage({ enrollmentId, returnedFromPayment
       {account ? (
         <section className={styles.panel} aria-labelledby="echeancier">
           <h2 id="echeancier">Mon échéancier</h2>
-          <PaymentSchedule enrollmentId={enrollment.id} account={account} payments={payments} payable={enrollment.status === "SUBMITTED" || enrollment.status === "ACTIVE"} showLastOutcome={returnedFromPayment} />
+          <PaymentSchedule enrollmentId={enrollment.id} account={account} payments={payments} payable={enrollment.status === "SUBMITTED" || enrollment.status === "ACTIVE"} showLastOutcome={returnedFromPayment} allowLocalRedirect={isDevUiEnabled()} />
         </section>
       ) : null}
     </div>

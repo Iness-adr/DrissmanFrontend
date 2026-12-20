@@ -15,13 +15,14 @@ export type PaymentScheduleProps = {
   payable: boolean;
   /** Au retour de la page du fournisseur : affiche aussi l'issue d'un paiement échoué ou remboursé. */
   showLastOutcome?: boolean;
+  allowLocalRedirect?: boolean;
 };
 
 /**
  * Échéancier. « Payé » vient uniquement du compte lu sur le serveur (statut d'échéance PAID), jamais d'un état local.
  * Une seule échéance propose le bouton de paiement : la première non payée (un seul bouton orange par zone).
  */
-export function PaymentSchedule({ enrollmentId, account, payments, payable, showLastOutcome = false }: PaymentScheduleProps) {
+export function PaymentSchedule({ enrollmentId, account, payments, payable, showLastOutcome = false, allowLocalRedirect = false }: PaymentScheduleProps) {
   const latest = latestPaymentByInstallment(payments);
   const ordered = [...account.installments].sort((a, b) => a.rank - b.rank);
   const nextDue = ordered.find(installment => installment.status !== "PAID");
@@ -51,6 +52,7 @@ export function PaymentSchedule({ enrollmentId, account, payments, payable, show
                   enrollmentId={enrollmentId}
                   installmentId={installment.id}
                   amount={installment.amount.amount}
+                  allowLocalRedirect={allowLocalRedirect}
                   {...(payment && (payment.status === "PENDING" || (showLastOutcome && payment.status !== "SUCCEEDED")) ? { existingPayment: payment } : {})}
                 />
               ) : null}

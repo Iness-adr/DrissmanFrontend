@@ -17,14 +17,12 @@ function asApiError(error: unknown): ApiError {
   return error instanceof ApiError ? error : toApiError(undefined, 0);
 }
 
-const allowLocalRedirect = () => process.env.NODE_ENV !== "production";
-
 /**
  * Pilote le paiement d'une échéance : envoi avec clé d'idempotence conservée, suivi par GET /payments/{id},
  * reprise d'un paiement déjà créé. Aucun droit n'est ouvert ici : après SUCCEEDED, on recharge les données du serveur.
  */
-export function usePayment(params: { enrollmentId: string; installmentId: string; existingPayment?: Payment }) {
-  const { enrollmentId, installmentId, existingPayment } = params;
+export function usePayment(params: { enrollmentId: string; installmentId: string; existingPayment?: Payment; allowLocalRedirect?: boolean }) {
+  const { enrollmentId, installmentId, existingPayment, allowLocalRedirect = false } = params;
   const router = useRouter();
   const intent = usePersistentIntent(`drissman:payment:${installmentId}`);
   const [state, dispatch] = useReducer(paymentReducer, existingPayment, initialState);
@@ -43,7 +41,7 @@ export function usePayment(params: { enrollmentId: string; installmentId: string
         const payment = await createInstallmentPayment(enrollmentId, { installmentId, ...body }, intent);
         attempt.current = 0;
         dispatch({ type: "created", payment, now: Date.now() });
-        const target = body.method === "CARD" ? safeRedirectUrl(payment.redirectUrl, allowLocalRedirect()) : null;
+        const target = body.method === "CARD" ? safeRedirectUrl(payment.redirectUrl, allowLocalRedirect) : null;
         if (target) window.location.assign(target);
       } catch (error) {
         const apiError = asApiError(error);
@@ -54,7 +52,7 @@ export function usePayment(params: { enrollmentId: string; installmentId: string
         sending.current = false;
       }
     },
-    [enrollmentId, installmentId, intent, state]
+    [allowLocalRedirect, enrollmentId, installmentId, intent, state]
   );
 
   const retry = useCallback(() => {
