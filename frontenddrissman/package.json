@@ -8,8 +8,10 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "generate:api": "openapi-ts && node scripts/generate-contract-data.mjs && node scripts/check-generated.mjs --update",
     "check:generated": "node scripts/check-generated.mjs",
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "verify": "npm run lint && npm run typecheck && npm run check:generated && npm run test && npm run build && npm run e2e"
   },
@@ -25,6 +27,7 @@
     "@axe-core/playwright": "4.14.1",
     "@fontsource-variable/inter": "5.3.2",
     "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "@hey-api/openapi-ts": "0.99.0",
     "@playwright/test": "1.66.1",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
@@ -33,6 +36,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "eslint-config-next": "16.5.3",
     "eslint-plugin-boundaries": "7.4.5",
@@ -40,9 +44,10 @@
     "msw": "3.0.12",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   }
 }

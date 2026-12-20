@@ -14,6 +14,12 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.{ts,tsx}"],
     exclude: ["tests/e2e/**", "node_modules/**"],
     restoreMocks: true,
-    unstubEnvs: true
+    unstubEnvs: true,
+    coverage: {
+      provider: "v8",
+      include: ["src/shared/**/*.{ts,tsx}"],
+      exclude: ["src/shared/api/generated/**", "**/*.test.{ts,tsx}"],
+      reporter: ["text"]
+    }
   }
 });
