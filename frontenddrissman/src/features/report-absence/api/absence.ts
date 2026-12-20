@@ -1,0 +1,12 @@
+// reportAbsence – ELV-015 ; uploadJustification – ELV-015
+// pending-decision: signalement à temps = séance CANCELLED et minutes rendues, sinon ABSENT (contrat : x-pending-decision)
+import { idempotencyHeaders, reportAbsence, uploadJustification } from "@/shared/api";
+import type { IdempotencyIntent } from "@/shared/lib";
+
+export async function reportLessonAbsence(lessonId: string, reason: string, intent: IdempotencyIntent) {
+  return (await reportAbsence({ path: { lessonId }, body: { reason }, headers: idempotencyHeaders(intent) })).data;
+}
+
+export async function sendJustification(absenceReportId: string, file: File) {
+  return (await uploadJustification({ path: { absenceReportId }, body: { file } })).data;
+}

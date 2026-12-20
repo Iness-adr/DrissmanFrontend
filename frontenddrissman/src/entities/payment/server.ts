@@ -10,3 +10,8 @@ export async function getAccount(enrollmentId: string) {
 export async function getRecentPayments(enrollmentId: string): Promise<Payment[]> {
   return (await listEnrollmentPayments({ path: { enrollmentId }, query: { page: 0, size: 50, sort: "-createdAt" }, headers: await getAuthHeaders() })).data.items;
 }
+
+/** Historique paginé, du plus récent au plus ancien (tri et pages faits par le serveur). */
+export async function getPaymentHistory(enrollmentId: string, page: number, size: number) {
+  return (await listEnrollmentPayments({ path: { enrollmentId }, query: { page, size, sort: "-createdAt" }, headers: await getAuthHeaders() })).data;
+}
