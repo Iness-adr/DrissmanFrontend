@@ -1,0 +1,64 @@
+.region {
+  position: fixed;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  left: var(--space-3);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.toast {
+  --toast-bg: var(--alert-info-bg);
+  --toast-text: var(--alert-info-text);
+  --toast-icon: var(--alert-info-icon);
+  --toast-border: var(--alert-info-border);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: min(100%, 26rem);
+  padding: var(--space-3);
+  border: 1px solid var(--toast-border);
+  border-radius: var(--radius-md);
+  background: var(--toast-bg);
+  box-shadow: var(--shadow-md);
+  color: var(--toast-text);
+  font-size: var(--fs-small);
+  pointer-events: auto;
+}
+
+.success { --toast-bg: var(--alert-success-bg); --toast-text: var(--alert-success-text); --toast-icon: var(--alert-success-icon); --toast-border: var(--alert-success-border); }
+.error { --toast-bg: var(--alert-error-bg); --toast-text: var(--alert-error-text); --toast-icon: var(--alert-error-icon); --toast-border: var(--alert-error-border); }
+.warning { --toast-bg: var(--alert-warning-bg); --toast-text: var(--alert-warning-text); --toast-icon: var(--alert-warning-icon); --toast-border: var(--alert-warning-border); }
+.info { --toast-bg: var(--alert-info-bg); --toast-text: var(--alert-info-text); --toast-icon: var(--alert-info-icon); --toast-border: var(--alert-info-border); }
+
+.icon {
+  flex: none;
+  color: var(--toast-icon);
+}
+
+.message {
+  flex: 1;
+  margin: 0;
+}
+
+.close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--toast-text);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--bg-white);
+}

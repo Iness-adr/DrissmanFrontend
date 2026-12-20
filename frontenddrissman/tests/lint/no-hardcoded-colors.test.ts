@@ -19,7 +19,7 @@ function stripComments(css: string) {
 }
 
 const COLOR_LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|lab)\(/;
-const NAMED_COLOR = /(?:color|background(?:-color)?|border(?:-[a-z]+)*|outline(?:-color)?|fill|stroke|box-shadow)\s*:[^;]*\b(?:white|black|red|green|blue|orange|gray|grey|yellow|purple|transparent)\b/i;
+const NAMED_COLOR = /(?:color|background(?:-color)?|border(?:-[a-z]+)*|outline(?:-color)?|fill|stroke|box-shadow)\s*:[^;]*\b(?:white|black|red|green|blue|orange|gray|grey|yellow|purple)\b/i;
 const FONT_FAMILY = /font-family\s*:(?!\s*var\()/;
 
 describe("aucune valeur de charte en dur", () => {

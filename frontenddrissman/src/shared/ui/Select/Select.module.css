@@ -1,0 +1,44 @@
+.wrapper {
+  position: relative;
+  display: block;
+}
+
+.select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) calc(var(--space-5) + var(--space-2)) var(--space-2) var(--space-3);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-md);
+  background: var(--field-bg);
+  color: var(--field-text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  appearance: none;
+  cursor: pointer;
+}
+
+.select:focus {
+  border-color: var(--field-focus-border);
+  background: var(--field-focus-bg);
+}
+
+.select:disabled {
+  border-color: var(--field-disabled-border);
+  background: var(--field-disabled-bg);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.select[aria-invalid="true"] {
+  border-color: var(--field-error-border);
+  background: var(--field-error-bg);
+}
+
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  color: var(--color-blue);
+  pointer-events: none;
+  transform: translateY(-50%);
+}

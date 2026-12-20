@@ -1,0 +1,80 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.75rem; /* cible tactile d'au moins 44 px */
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+/* Principal : fond orange, texte bleu profond (4,9:1) ; au survol le texte passe en bleu nuit (4,59:1). */
+.primary {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+}
+.primary:hover:not(:disabled) {
+  background: var(--btn-primary-hover);
+  color: var(--btn-primary-hover-text);
+}
+.primary:active:not(:disabled) {
+  background: var(--btn-primary-pressed);
+  color: var(--text-inverse);
+}
+.primary:disabled {
+  background: var(--btn-primary-disabled);
+  color: var(--text-secondary);
+}
+
+.secondary {
+  background: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
+}
+.secondary:hover:not(:disabled) {
+  background: var(--btn-secondary-hover);
+}
+.secondary:active:not(:disabled) {
+  background: var(--btn-secondary-pressed);
+}
+.secondary:disabled {
+  background: var(--btn-secondary-disabled);
+  color: var(--text-secondary);
+}
+
+.tertiary {
+  border-color: var(--btn-tertiary-border);
+  background: var(--btn-tertiary-bg);
+  color: var(--btn-tertiary-text);
+}
+.tertiary:hover:not(:disabled) {
+  background: var(--btn-tertiary-hover);
+}
+.tertiary:disabled {
+  background: var(--bg-neutral);
+  color: var(--text-secondary);
+}
+
+.spinner {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
