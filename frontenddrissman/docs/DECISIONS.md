@@ -43,7 +43,7 @@
 `src/shared/api/generated` est ignoré par ESLint ; `scripts/check-generated.mjs` compare son empreinte à `src/shared/api/.generated.lock` (mise à jour par la seule génération, `--update`). Lancé par `npm run verify` et la CI.
 
 ### Socle technique (20/12/2026)
-- **Node** : la machine de développement a Node 20.19.4, la CI et le Dockerfile Node 22. Outils de test figés sur des versions compatibles avec les deux : Vitest 3.2.7, jsdom 26.1.0, MSW 2.15.0, jest-dom 6.9.1 (les versions plus récentes exigent Node 22). `engines.node` = `>=20.19`. À relever quand l'équipe passera à Node 22.
+- **Node** : aligné sur Node 22 (`project.yaml`, CI, Dockerfile) le 20/12/2026 ; `engines.node` = `>=22`, `.nvmrc` = 22. Vitest 5.1.2, jsdom 31.3.0, MSW 3.0.12 (option `onUnhandledFrame` à la place de `onUnhandledRequest`), jest-dom 8.0.0, `@types/node` 22.
 - **ESLint 10.17.0** alors que `eslint-config-next` 16.5.3 déclare viser ESLint 9 : npm affiche des avertissements de pairs, le lint fonctionne. Repasser à ESLint 9 si un problème apparaît.
 - **Zod 4** : `z.uuid()` refuse l'identifiant de tenant du modèle Yowyob (`11111111-…`) ; `z.guid()` est utilisé pour les identifiants de tenant.
 - **`next dev`** réécrit `next-env.d.ts` (chemins `.next/dev`) et crée `AGENTS.md` : ces deux changements ne sont pas commités. À décider : ignorer `AGENTS.md` ?
