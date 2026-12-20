@@ -9,3 +9,4 @@ export type { BusinessErrorCode } from "./generated/error-codes.gen";
 export { actionFor, ApiError, isTransient, toApiError } from "./errors";
 export type { ApiErrorKind, ErrorAction, ErrorContext } from "./errors";
 export { BFF_BASE_PATH, idempotencyHeaders, ifMatchHeaders, withEtag } from "./http";
+export { useIntentMutation } from "./useIntentMutation";
