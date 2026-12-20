@@ -81,3 +81,29 @@
 - **Noms des sites** : `assignments` ne donne que des identifiants. Noms lus par `getSite` / `listOrganizationSites` ; moniteur et élève n'y ont pas droit et voient « Site 1 ». Le site actif est une préférence d'affichage (cookie `drissman_site`).
 - **Déploiement** : `.yowyob/project.yaml` indique `pathPrefix: /DrissmanFrontend`, mais `next.config.ts` n'a pas de `basePath`. À trancher avant la mise en production (redirections et cookies concernés).
 - **En-têtes de sécurité** ajoutés dans `next.config.ts`.
+
+## Vitrine publique (prompt 6)
+
+### Écarts entre maquettes et contrat (éléments omis)
+| Élément | Maquettes | Raison |
+|---|---|---|
+| Vue carte, repères | 01, 04, 05, 10 | `PublicSiteSummary` n'a pas de coordonnées (seule la fiche les donne) ; **reportée** |
+| Photos, logos, bannières | 04, 05, 08, 10 | Aucune donnée |
+| « À partir de … FCFA » sur les cartes | 04, 05 | La recherche ne renvoie aucun prix |
+| Texte « À propos », arguments (moniteurs qualifiés, taux de réussite) | 04, 05 | Aucune donnée |
+| Onglets Équipe, Véhicules, FAQ ; avis détaillés et répartition | 04, 05 | Aucune donnée (avis : semestre 2) |
+| Favoris, « Contacter » | 04, 05 | Décision par défaut n° 4 |
+| « S'inscrire », « Souscrire », « Sélectionner » | 04, 05, 07 | Hors domaine Vitrine (prompt d'inscription) |
+| Filtres prix, note, frais d'examen, paiement échelonné, ouvert, vérifié | 04, 05 | Non acceptés par `GET /public/sites` (le badge « Vérifié » est affiché) |
+| Onglet « Offres » global, mention « Populaire » | 04, 05 | Aucune opération ni donnée |
+| Tri « Pertinence » | 04, 05 | Le contrat ne liste pas les champs de `sort` autorisés |
+
+### Choix et questions ouvertes
+- **Demande à l'équipe backend** : ajouter les coordonnées (`location`) à `PublicSiteSummary` pour la carte ; ajouter un prix d'appel si les cartes doivent l'afficher ; lister les champs de tri.
+- **Comparateur** : 3 offres au plus (choix d'interface) ; sélection gardée dans `localStorage`, adresse `/comparateur?offre=…` partageable.
+- **Ville et quartier** : saisie libre, le contrat n'offrant aucune liste.
+- **Position** : arrondie à environ 100 m avant d'être mise dans l'adresse.
+- **`MAP_SERVICE_UNAVAILABLE`** : le contrat ne le déclare pas sur `searchSites` ; géré quand même (la position est abandonnée).
+- **Plan du site** : limité à 1 000 sites, sans les offres.
+- **`APP_BASE_URL`** est nécessaire en production pour les adresses canoniques, le plan du site et les données structurées.
+- **Accueil** : la démonstration Yowyob n'est plus affichée ; `src/features/home` est conservé mais inutilisé.
