@@ -107,3 +107,6 @@
 - **Plan du site** : limité à 1 000 sites, sans les offres.
 - **`APP_BASE_URL`** est nécessaire en production pour les adresses canoniques, le plan du site et les données structurées.
 - **Accueil** : la démonstration Yowyob n'est plus affichée ; `src/features/home` est conservé mais inutilisé.
+
+### Mesure Lighthouse (20/12/2026)
+Lighthouse 12.8.2, build de production, faux backend, profil mobile par défaut. Accessibilité **100** et SEO **100** sur `/`, `/sites`, une fiche de site, une offre et le comparateur. Les catégories performance et bonnes pratiques n'ont pas été mesurées.
