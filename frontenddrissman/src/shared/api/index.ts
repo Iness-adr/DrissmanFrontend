@@ -1,1 +1,11 @@
-export {};
+// Point d'entrée unique de l'API Drissman : le client est configuré avant tout appel.
+import { configureApiClient } from "./http";
+
+configureApiClient();
+
+export * from "./generated";
+export { BUSINESS_ERROR_CODES } from "./generated/error-codes.gen";
+export type { BusinessErrorCode } from "./generated/error-codes.gen";
+export { ApiError, toApiError } from "./errors";
+export type { ApiErrorKind } from "./errors";
+export { BFF_BASE_PATH, idempotencyHeaders, ifMatchHeaders, withEtag } from "./http";
