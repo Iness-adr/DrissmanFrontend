@@ -4,7 +4,7 @@ import { getSiteOr404 } from "@/entities/site";
 import { CompareBar, CompareButton } from "@/features/compare-offers";
 import { getSiteUrl } from "@/shared/config";
 import { formatDate, formatDuration, formatMoney } from "@/shared/lib";
-import { JsonLd, pageStyles as styles } from "@/shared/ui";
+import { ButtonLink, JsonLd, pageStyles as styles } from "@/shared/ui";
 
 function Items({ id, title, items }: { id: string; title: string; items: string[] }) {
   if (items.length === 0) return null;
@@ -59,6 +59,9 @@ export async function OfferDetailPage({ offerId }: { offerId: string }) {
           Code : {formatDuration(offer.theoryMinutes)} • Conduite : {formatDuration(offer.practicalMinutes)}
         </p>
         <p>Offre valable jusqu’au {formatDate(offer.validUntil)}</p>
+        <ButtonLink href={`/souscrire/${offer.id}`} variant="primary">
+          Souscrire à cette offre
+        </ButtonLink>
         <CompareButton offerId={offer.id} offerName={offer.name} />
       </section>
 

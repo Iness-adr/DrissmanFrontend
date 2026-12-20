@@ -2,6 +2,7 @@
 // connecte n'importe qui avec le rôle choisi. Le protocole est inventé (docs/DECISIONS.md).
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
+import { createEnrollmentBackend } from "./fake-enrollment.mjs";
 
 const PORT = Number(process.env.FAKE_KERNEL_PORT ?? 8080);
 const ORGANIZATION = "00000000-0000-4000-8000-00000000000a";
@@ -123,6 +124,7 @@ function publicApi(url, send, response) {
   return send(response, 200, sub === "offers" ? paginate(OFFERS.filter(offer => offer.siteId === id), query) : site);
 }
 
+const enrollmentBackend = createEnrollmentBackend({ offers: OFFERS, port: PORT });
 const codes = new Map();
 const tokens = new Map();
 const isLocal = url => URL.canParse(url) && ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
@@ -176,6 +178,7 @@ createServer(async (request, response) => {
   if (url.pathname === "/health") return send(response, 200, { status: "ok" });
 
   if (url.pathname.startsWith("/api/v1/public/")) return publicApi(url, send, response);
+  if (url.pathname.startsWith("/pay/")) return enrollmentBackend.providerPage(request, url, send, response);
 
   // --- Faux backend ---
   const persona = tokens.get((request.headers.authorization ?? "").replace("Bearer ", ""));
@@ -185,6 +188,7 @@ createServer(async (request, response) => {
     const { label, assignments } = PERSONAS[persona];
     return send(response, 200, { userId: "00000000-0000-4000-8000-0000000000ff", displayName: `Compte de test (${label})`, assignments, permissions: [] });
   }
+  if ((await enrollmentBackend.handle(request, url, (request.headers.authorization ?? "").replace("Bearer ", ""), send, response)) !== false) return;
   if (url.pathname === `/api/v1/organizations/${ORGANIZATION}/sites`) return send(response, 200, { items: SITES, page: 0, size: 100, totalItems: SITES.length });
   const site = SITES.find(item => url.pathname === `/api/v1/sites/${item.id}`);
   return site ? send(response, 200, site) : problem(404, "Introuvable");
