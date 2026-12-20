@@ -72,3 +72,12 @@
 - **Question ouverte** : le contrat ne précise pas la langue de `errors[].message` ; il est affiché tel quel sous le champ.
 - **Question ouverte** : `If-Match` n'est exigé que sur certaines opérations, et seules certaines lectures déclarent `ETag`. À confirmer : ETag renvoyé par `GET /sites/{siteId}`, `/offers/{offerId}`, `/lessons/{lessonId}`, `/vehicles/{vehicleId}`.
 - **Mocks** : valeurs synthétiques tirées des schémas (première valeur des énumérations), sans cohérence métier entre opérations.
+
+## BFF, session, navigation (prompt 5)
+
+- **Connexion (hypothèse)** : redirection vers le Kernel, retour sur `/callback` avec un code, échange côté serveur, `state` et PKCE. Seul le fournisseur `fake` existe (`scripts/fake-kernel.mjs`, protocole inventé).
+- **À obtenir de l'équipe Core** : adresses d'autorisation, de jeton et de déconnexion ; flux (OIDC ?) et PKCE ; identifiant client et secret ; format et taille du jeton ; durée de vie et **rafraîchissement** (aucun aujourd'hui : on se reconnecte) ; révocation.
+- **`permissions` de `GET /me/context`** : le contrat n'énumère pas les valeurs ; le menu dépend donc du rôle et de la phase seulement.
+- **Noms des sites** : `assignments` ne donne que des identifiants. Noms lus par `getSite` / `listOrganizationSites` ; moniteur et élève n'y ont pas droit et voient « Site 1 ». Le site actif est une préférence d'affichage (cookie `drissman_site`).
+- **Déploiement** : `.yowyob/project.yaml` indique `pathPrefix: /DrissmanFrontend`, mais `next.config.ts` n'a pas de `basePath`. À trancher avant la mise en production (redirections et cookies concernés).
+- **En-têtes de sécurité** ajoutés dans `next.config.ts`.

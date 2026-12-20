@@ -149,3 +149,34 @@ Note : `.env.example`, `Dockerfile` et `ci.yml` figurent dans `lock.yaml` (`gene
 10. **Nom `drissman-web` vs `frontenddrissman`** (`project.yaml`, `package.json`) : renommer ou garder ?
 11. **Tranche `home`** : la remplacer par la vitrine Drissman à la tâche « accueil » ? Elle ne respecte pas la règle `index.ts`.
 12. **Services Kernel, `KERNEL_API_KEY`, `yow register-client`** et **URL du backend Drissman** : déjà dans `docs/DECISIONS.md` (équipe Core et équipe backend).
+
+## Sécurité du BFF
+
+Code : `app/api/bff/[...path]/route.ts`, `src/shared/auth/`, `proxy.ts`.
+
+### Flux
+`/login` → `/login/start` (cookie de connexion : `state`, vérificateur PKCE) → Kernel → `/callback` (vérification de `state`, échange du code côté serveur) → cookie `__Host-drissman_session`. Ensuite le navigateur appelle `/api/bff/api/v1/…`, et le relais ajoute `Authorization: Bearer`. Les pages serveur lisent `GET /me/context` directement avec le même jeton.
+
+### Protections en place
+| Risque | Mesure |
+|---|---|
+| Vol du jeton par script | Cookie `HttpOnly`, `Secure`, `SameSite=Lax`, préfixe `__Host-` ; jeton absent des pages et des réponses |
+| Usurpation d'identité ou de tenant | Liste blanche d'en-têtes : `accept`, `accept-language`, `content-type`, `idempotency-key`, `if-match` |
+| Accès aux intégrations, traversée de chemin | `api/v1/…` seulement, caractères restreints par segment (ni `;` ni `%`), `integrations` refusé |
+| Requête forgée depuis un autre site ou sous-domaine | Écritures et déconnexion réservées à la même origine |
+| Script dans un fichier téléchargé | `Content-Security-Policy: sandbox` (hors PDF) et `nosniff` |
+| Détournement de clic | `X-Frame-Options: DENY` sur tout le site |
+| Redirection ouverte | `next` limité à un chemin interne ; adresses bâties sur `APP_BASE_URL` |
+| Détournement de la connexion | `state` et PKCE |
+| Fuite par le backend | En-têtes de réponse en liste blanche (jamais `Set-Cookie`), redirections refusées, réponses `no-store` |
+
+`proxy.ts`, les layouts par rôle et le menu ne sont que de l'affichage : **le contrôle des droits relève du backend**.
+
+### Revue de sécurité (20/12/2026) : points restants
+1. **`app/api/kernel` (modèle Yowyob, non modifié)** : relaie `Authorization` et `X-Tenant-Id` fournis par le navigateur, avec la clé API serveur, sur `api/` par défaut et sans contrôle d'origine. Aujourd'hui `KERNEL_API_KEY` est vide ; **à corriger ou restreindre avant d'activer le Kernel** (équipe Core).
+2. **Pas de limite de taille** sur le corps relayé : le relais le charge en mémoire. À borner (ou à limiter au niveau du serveur frontal) quand la taille maximale des pièces sera connue.
+3. **Déconnexion sans révocation** : le cookie est effacé, mais le jeton reste valide jusqu'à expiration tant que le flux du Kernel est inconnu.
+4. **Jeton stocké tel quel** dans le cookie : un JWT de plus de 4 Ko serait refusé par le navigateur.
+5. **Pas de `Content-Security-Policy` sur les pages** (seulement sur le relais) : à ajouter avec des nonces.
+6. **Aucune limitation de débit** sur le relais ni sur la connexion : à prévoir sur le serveur frontal.
+7. **`AUTH_PROVIDER=fake`** ne doit jamais être défini en production. Le vrai backend refuserait ses jetons, mais l'interface s'afficherait.
