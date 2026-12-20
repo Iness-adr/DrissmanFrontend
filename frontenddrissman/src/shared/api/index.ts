@@ -6,6 +6,6 @@ configureApiClient();
 export * from "./generated";
 export { BUSINESS_ERROR_CODES } from "./generated/error-codes.gen";
 export type { BusinessErrorCode } from "./generated/error-codes.gen";
-export { ApiError, toApiError } from "./errors";
-export type { ApiErrorKind } from "./errors";
+export { actionFor, ApiError, isTransient, toApiError } from "./errors";
+export type { ApiErrorKind, ErrorAction, ErrorContext } from "./errors";
 export { BFF_BASE_PATH, idempotencyHeaders, ifMatchHeaders, withEtag } from "./http";

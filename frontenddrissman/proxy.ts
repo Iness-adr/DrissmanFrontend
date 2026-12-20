@@ -12,5 +12,5 @@ export function proxy(request: NextRequest) {
 
 // Liste écrite en toutes lettres (exigé par Next) ; un test vérifie qu'elle couvre chaque espace.
 export const config = {
-  matcher: ["/eleve/:path*", "/moniteur/:path*", "/secretaire/:path*", "/gerant/:path*", "/super-gerant/:path*", "/admin/:path*", "/espace/:path*"]
+  matcher: ["/eleve/:path*", "/moniteur/:path*", "/secretaire/:path*", "/gerant/:path*", "/super-gerant/:path*", "/admin/:path*", "/espace/:path*", "/souscrire/:path*"]
 };

@@ -79,6 +79,14 @@ function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
+/**
+ * Vrai si l'échec peut être relancé avec la MÊME clé d'idempotence (le serveur n'a peut-être pas reçu
+ * la demande). Une réponse définitive du serveur (refus, conflit…) impose une nouvelle clé.
+ */
+export function isTransient(error: unknown): boolean {
+  return !(error instanceof ApiError) || error.kind === "network" || error.kind === "upstream";
+}
+
 /** Construit une ApiError depuis un corps de réponse quelconque (problem+json, HTML, texte, vide). */
 export function toApiError(body: unknown, status: number): ApiError {
   if (body instanceof ApiError) return body;

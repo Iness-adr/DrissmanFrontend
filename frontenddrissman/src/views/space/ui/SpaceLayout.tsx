@@ -17,7 +17,8 @@ export async function SpaceLayout({ role, children }: { role: Role; children: Re
   const context = await getSessionContext();
   const roles = rolesOf(context);
   const space = SPACES[role];
-  const allowed = roles.includes(role);
+  // L'élève n'a pas d'affectation : il est autorisé parce que son dossier lui appartient (contrat).
+  const allowed = role === "ELEVE" || roles.includes(role);
 
   const sites = allowed ? await getSiteChoices(context, role) : [];
   const preferred = (await cookies()).get(ACTIVE_SITE_COOKIE)?.value;
@@ -26,7 +27,7 @@ export async function SpaceLayout({ role, children }: { role: Role; children: Re
   const links = allowed
     ? [{ href: space.path, label: "Accueil" }, ...menuFor(role).map(item => ({ href: `${space.path}/${item.slug}`, label: item.label }))]
     : [];
-  const otherSpaces = roles.filter(other => other !== role);
+  const otherSpaces = [...roles, ...(roles.includes("ELEVE") ? [] : (["ELEVE"] as const))].filter(other => other !== role);
 
   return (
     <AppShell

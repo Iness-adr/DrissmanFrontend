@@ -1,7 +1,7 @@
 export { Alert } from "./Alert";
 export type { AlertProps, AlertVariant } from "./Alert";
-export { Button } from "./Button";
-export type { ButtonProps } from "./Button";
+export { Button, ButtonLink } from "./Button";
+export type { ButtonLinkProps, ButtonProps } from "./Button";
 export { Checkbox } from "./Checkbox";
 export type { CheckboxProps } from "./Checkbox";
 export { Field } from "./Field";
@@ -34,3 +34,5 @@ export { Pagination } from "./Pagination";
 export type { PaginationProps } from "./Pagination";
 export { JsonLd } from "./JsonLd";
 export { default as pageStyles } from "./page.module.css";
+export { ApiErrorPanel } from "./ApiErrorPanel";
+export type { ApiErrorPanelProps } from "./ApiErrorPanel";

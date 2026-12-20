@@ -7,7 +7,8 @@ import { SESSION_COOKIE } from "@/shared/config";
 
 export type SiteChoice = { id: string; label: string };
 
-async function authorization(): Promise<{ Authorization: string }> {
+/** En-tête d'authentification pour les lectures faites par le serveur ; sans session : page de connexion. */
+export async function getAuthHeaders(): Promise<{ Authorization: string }> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) redirect("/login");
   return { Authorization: `Bearer ${token}` };
@@ -15,7 +16,7 @@ async function authorization(): Promise<{ Authorization: string }> {
 
 /** Contexte de l'utilisateur connecté, lu côté serveur (une fois par rendu). */
 export const getSessionContext = cache(async (): Promise<UserContext> => {
-  const headers = await authorization();
+  const headers = await getAuthHeaders();
   try {
     return (await getMyContext({ headers })).data;
   } catch (error) {
@@ -38,7 +39,7 @@ const CAN_READ_SITES: readonly Role[] = ["SECRETAIRE", "GERANT", "SUPER_GERANT"]
  */
 export async function getSiteChoices(context: UserContext, role: Role): Promise<SiteChoice[]> {
   const assignments = context.assignments.filter(assignment => assignment.role === role);
-  const headers = await authorization();
+  const headers = await getAuthHeaders();
   const named = new Map<string, string | undefined>();
 
   for (const { siteId } of assignments) if (siteId) named.set(siteId, undefined);

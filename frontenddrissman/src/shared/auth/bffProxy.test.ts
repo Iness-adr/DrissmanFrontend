@@ -119,6 +119,15 @@ describe("relais BFF", () => {
     expect(response.status).toBe(200);
   });
 
+  it("refuse un corps trop gros, annoncé ou réel, sans appeler le backend", async () => {
+    const seen = capture();
+    const write = { method: "POST", headers: { "sec-fetch-site": "same-origin", cookie: COOKIE } };
+    const announced = await call(SITE, { ...write, headers: { ...write.headers, "content-length": String(11 * 1024 * 1024) }, body: "x" });
+    const real = await call(SITE, { ...write, body: "x".repeat(10 * 1024 * 1024 + 1) });
+    expect([announced.status, real.status]).toEqual([413, 413]);
+    expect(seen).toHaveLength(0);
+  });
+
   it("efface la session sur un 401 du backend", async () => {
     capture(() => new HttpResponse(null, { status: 401 }));
     const response = await call(SITE, { headers: { cookie: COOKIE } });

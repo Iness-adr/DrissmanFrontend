@@ -78,6 +78,8 @@ const eslintConfig = [
     },
     rules: {
       "boundaries/dependencies": ["error", { default: "disallow", policies: dependencyPolicies }],
+      // Seul l'index de la tranche est importable de l'extérieur (et `server.ts`, qui regroupe le code
+      // réservé au serveur : lectures avec le jeton, `next/headers`). Un composant client n'importe jamais `server.ts`.
       // Seul l'index de la tranche est importable de l'extérieur. `kernel` n'a pas d'index : le modèle
       // impose ses chemins (app/api/kernel importe @/kernel/server/kernelProxy).
       "boundaries/entry-point": [
@@ -85,7 +87,8 @@ const eslintConfig = [
         {
           default: "disallow",
           policies: [
-            { target: { element: { type: [...SLICED_LAYERS, "shared"] } }, allow: ["index.{ts,tsx}"] },
+            { target: { element: { type: SLICED_LAYERS } }, allow: ["index.{ts,tsx}", "server.ts"] },
+            { target: { element: { type: "shared" } }, allow: ["index.{ts,tsx}"] },
             { target: { element: { type: ["kernel", "app"] } }, allow: ["**"] }
           ],
           message: "Importer cette tranche par son index.ts uniquement."

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { formatDuration } from "./duration";
-import { createIdempotencyIntent } from "./idempotency";
+import { createIdempotencyIntent, createStoredIntent } from "./idempotency";
 import { pageQuery, sortToParam } from "./pagination";
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -39,5 +39,18 @@ describe("pageQuery", () => {
   it("borne page et size et construit sort", () => {
     expect(pageQuery()).toEqual({ page: 0, size: 20 });
     expect(pageQuery({ page: -2, size: 500, sort: { field: "createdAt", direction: "desc" } })).toEqual({ page: 0, size: 100, sort: "-createdAt" });
+  });
+});
+
+describe("createStoredIntent", () => {
+  it("retrouve la même clé après un rechargement, jusqu'à clear()", () => {
+    const first = createStoredIntent("test:pay");
+    const key = first.key;
+    expect(createStoredIntent("test:pay").key).toBe(key);
+    expect(createStoredIntent("test:other").key).not.toBe(key);
+    first.renew();
+    expect(createStoredIntent("test:pay").key).toBe(first.key);
+    first.clear();
+    expect(createStoredIntent("test:pay").key).not.toBe(key);
   });
 });

@@ -11,6 +11,8 @@ const RESPONSE_HEADERS = ["content-type", "content-disposition", "etag", "retry-
 const SAFE_SEGMENT = /^[A-Za-z0-9._~-]+$/;
 const SAFE_METHODS = ["GET", "HEAD"];
 const TIMEOUT_MS = 30_000;
+/** Taille maximale d'un corps relayé (pièces comprises). Le contrat n'en fixe aucune : à confirmer. */
+export const MAX_BODY_BYTES = 10 * 1024 * 1024;
 
 function problem(status: number, code: string, title: string): NextResponse {
   return NextResponse.json({ title, status, code }, { status, headers: { "Content-Type": "application/problem+json", "Cache-Control": "no-store" } });
@@ -32,6 +34,9 @@ export async function proxyBffRequest(request: NextRequest, segments: string[]):
   if (!SAFE_METHODS.includes(request.method) && !isSameOrigin(request)) {
     return problem(403, "CROSS_ORIGIN", "Origine refusée");
   }
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
+    return problem(413, "BODY_TOO_LARGE", "Fichier trop volumineux");
+  }
   const backend = serverEnvSchema.shape.DRISSMAN_API_URL.safeParse(process.env.DRISSMAN_API_URL);
   if (!backend.success) return problem(502, "BACKEND_NOT_CONFIGURED", "Backend non configuré");
 
@@ -45,10 +50,13 @@ export async function proxyBffRequest(request: NextRequest, segments: string[]):
 
   let upstream: Response;
   try {
+    const body = SAFE_METHODS.includes(request.method) ? undefined : await request.arrayBuffer();
+    // Le contrôle de l'en-tête ne suffit pas : Content-Length peut manquer ou mentir.
+    if (body && body.byteLength > MAX_BODY_BYTES) return problem(413, "BODY_TOO_LARGE", "Fichier trop volumineux");
     upstream = await fetch(`${backend.data}/${segments.join("/")}${request.nextUrl.search}`, {
       method: request.method,
       headers,
-      body: SAFE_METHODS.includes(request.method) ? undefined : await request.arrayBuffer(),
+      body,
       cache: "no-store",
       redirect: "manual",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)])
