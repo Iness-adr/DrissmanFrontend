@@ -4,7 +4,7 @@ import { LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { cx } from "@/shared/lib";
+import { cx, useHydrated } from "@/shared/lib";
 import styles from "./AppShell.module.css";
 
 export type AppShellProps = {
@@ -18,6 +18,7 @@ export type AppShellProps = {
 /** Coque des espaces connectés : sidebar bleu nuit (repliée sur mobile), en-tête et contenu. */
 export function AppShell({ userName, spaceLabel, navigation, siteSwitcher, children }: AppShellProps) {
   const pathname = usePathname();
+  const hydrated = useHydrated();
   // Le menu mobile se ferme de lui-même dès que l'adresse change.
   const [openedAt, setOpenedAt] = useState<string | null>(null);
   const open = openedAt === pathname;
@@ -29,7 +30,7 @@ export function AppShell({ userName, spaceLabel, navigation, siteSwitcher, child
           <Link href="/" className={styles.brand}>
             DRISSMAN
           </Link>
-          <button type="button" className={styles.toggle} aria-expanded={open} aria-controls="space-menu" onClick={() => setOpenedAt(open ? null : pathname)}>
+          <button type="button" className={styles.toggle} disabled={!hydrated} aria-expanded={open} aria-controls="space-menu" onClick={() => setOpenedAt(open ? null : pathname)}>
             {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
             <span className="sr-only">Menu</span>
           </button>
