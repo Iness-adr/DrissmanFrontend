@@ -1,4 +1,4 @@
-import { KernelStatusCard } from "@/features/home/KernelStatusCard";
+import { KernelStatusCard } from "@/features/home";
 
 export default function HomePage() {
   return (
