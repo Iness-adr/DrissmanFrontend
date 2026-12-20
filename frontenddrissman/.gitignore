@@ -19,3 +19,8 @@ PROMPTS-CLAUDE-CODE.md
 *.tsbuildinfo
 npm-debug.log*
 .DS_Store
+
+# Rapports de tests
+test-results/
+playwright-report/
+coverage/
