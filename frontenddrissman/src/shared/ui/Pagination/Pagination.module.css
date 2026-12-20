@@ -1,0 +1,84 @@
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  font-size: var(--fs-small);
+}
+
+.summary {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.size {
+  flex-direction: row;
+  align-items: center;
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--btn-tertiary-border);
+  border-radius: var(--radius-md);
+  background: var(--btn-tertiary-bg);
+  color: var(--btn-tertiary-text);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--btn-tertiary-hover);
+}
+
+.button:disabled {
+  background: var(--bg-neutral);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.current,
+.current:hover:not(:disabled) {
+  border-color: var(--btn-secondary-bg);
+  background: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
+}
+
+.ellipsis {
+  padding: 0 var(--space-1);
+  color: var(--text-secondary);
+}
+
+.mobileStatus {
+  padding: 0 var(--space-2);
+  color: var(--text-secondary);
+}
+
+/* Mobile : « Page 2 sur 7 » remplace la liste des numéros. */
+.number {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .number {
+    display: list-item;
+  }
+
+  .mobileStatus {
+    display: none;
+  }
+}

@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { ESLint } from "eslint";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+// Le premier appel à ESLint charge tout le projet : il dépasse parfois les 5 s par défaut.
+vi.setConfig({ testTimeout: 60_000 });
 
 // Preuve que les règles de CLAUDE.md §3 font échouer le lint : chaque cas lint un fichier virtuel
 // (rien n'est écrit sur le disque) qui importe la vraie tranche src/features/home.
