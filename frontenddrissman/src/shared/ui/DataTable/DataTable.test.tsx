@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { DataTable, sortToParam, type DataTableColumn } from "./DataTable";
+import { DataTable, type DataTableColumn } from "./DataTable";
 
 type Row = { id: string; name: string; amount: number };
 
@@ -20,14 +20,6 @@ const COLUMNS: DataTableColumn<Row>[] = [
 function renderTable(props: Partial<Parameters<typeof DataTable<Row>>[0]> = {}) {
   return render(<DataTable caption="Inscriptions du site" columns={COLUMNS} rows={ROWS} getRowId={row => row.id} {...props} />);
 }
-
-describe("sortToParam", () => {
-  it("produit le paramètre sort du contrat", () => {
-    expect(sortToParam({ field: "createdAt", direction: "asc" })).toBe("createdAt");
-    expect(sortToParam({ field: "createdAt", direction: "desc" })).toBe("-createdAt");
-    expect(sortToParam(null)).toBeUndefined();
-  });
-});
 
 describe("DataTable", () => {
   it("affiche les en-têtes et les lignes dans l'ordre reçu, sans les retrier", () => {

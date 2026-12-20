@@ -1,20 +1,11 @@
 import { ChevronDown, ChevronsUpDown, ChevronUp } from "lucide-react";
 import type { ReactNode } from "react";
-import { cx } from "@/shared/lib";
+import { cx, type SortState } from "@/shared/lib";
 import { EmptyState } from "../EmptyState";
 import { ErrorState } from "../ErrorState";
 import { Pagination, type PaginationProps } from "../Pagination";
 import { Skeleton } from "../Skeleton";
 import styles from "./DataTable.module.css";
-
-export type SortDirection = "asc" | "desc";
-export type SortState = { field: string; direction: SortDirection };
-
-/** Convertit un tri en paramètre `sort` du contrat : « name » (croissant) ou « -name » (décroissant). */
-export function sortToParam(sort: SortState | null | undefined): string | undefined {
-  if (!sort) return undefined;
-  return sort.direction === "desc" ? `-${sort.field}` : sort.field;
-}
 
 export type DataTableColumn<Row> = {
   key: string;
