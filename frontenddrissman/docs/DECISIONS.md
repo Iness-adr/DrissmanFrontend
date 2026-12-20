@@ -31,7 +31,7 @@
 2. **Kernel** : l'équipe Core confirme-t-elle que le relais d'`authorization`, `x-tenant-id`, `x-organization-id` envoyés par le navigateur est voulu, vu CLAUDE §4 ? Quel jeu de `KERNEL_ALLOWED_PATH_PREFIXES` à l'activation du Kernel ?
 3. **Fichier de tokens** : garder `src/theme/drissman-theme.css` (défaut actuel) ou le déplacer vers `src/shared/theme/tokens.css` (PDF) ? Si on le garde, corriger la mention « `tokens.css` » de CLAUDE §5.
 4. **Fichiers verrouillés** (`.yowyob/lock.yaml`) : accord donné le 20/12/2026 pour `.env.example`, `ci.yml` et `package.json` (modifiés). Reste ouvert : un éventuel `yow upgrade` pourrait les réécrire (hypothèse). `Dockerfile` non modifié : il utilise encore `npm install` (le lockfile est pris en compte, `npm ci` serait plus strict).
-5. **Outil de génération OpenAPI** : openapi-typescript, Orval ou autre ?
+5. **Outil de génération OpenAPI** : tranché, `@hey-api/openapi-ts` (voir « Couche API »).
 6. **Plugin de frontières ESLint** : décidé le 20/12/2026, `eslint-plugin-boundaries` 7.4.5 (version figée). Règle `entry-point` dépréciée en v7 mais conservée pour « index.ts uniquement » ; avertissement de dépréciation affiché à chaque lint, migration vers `boundaries/dependencies` à faire. `src/kernel` est classé comme couche à part (sans règle d'index, chemins imposés par le modèle) ; `entities` ne peut pas importer d'autre `entity` (à assouplir si le contrat l'exige).
 7. **Emplacement des tests unitaires** : décidé le 20/12/2026, à côté du code (`*.test.ts(x)`) ; `tests/` pour e2e, mocks MSW et tests de lint.
 8. **`proxy.ts` en Next 16 avec `app/` racine** : emplacement exact à confirmer dans la documentation de la version figée.
@@ -63,3 +63,12 @@
 - **Test des couleurs en dur** : `tests/lint/no-hardcoded-colors.test.ts` échoue si un fichier CSS autre que `drissman-theme.css` contient une couleur, un nom de couleur ou une `font-family` en dur.
 - **Captures** : `docs/captures/ui-mobile.png` (375 px) et `ui-bureau.png` (1280 px), page entière, prises sur le build de production avec `CAPTURE=1 CI=true npx playwright test tests/e2e/dev-ui.spec.ts -g "aucune violation"`.
 - **Non fait** : aucune règle de focus piégé pour `Toast`, pas de `Combobox` ni de sélecteur de date (non demandés).
+
+## Couche API (prompt 4)
+
+- **Générateur** : `@hey-api/openapi-ts`, version figée (encore 0.x). Compatible TypeScript 6, contrairement à `openapi-typescript` + `openapi-fetch` (TypeScript 5). Étiquette « Intégrations » exclue. `engines.node` passe à `>=22.18`.
+- **Client `fetch`** : le générateur recommande son client Next.js pour les options de cache `next` ; à réexaminer quand la vitrine aura besoin de revalidation.
+- **Rendu serveur** : les pages publiques appellent `DRISSMAN_API_URL` directement, sans jeton. Le relais `/api/bff` et la session sont au prompt 5 : en attendant, aucun appel navigateur n'atteint un backend.
+- **Question ouverte** : le contrat ne précise pas la langue de `errors[].message` ; il est affiché tel quel sous le champ.
+- **Question ouverte** : `If-Match` n'est exigé que sur certaines opérations, et seules certaines lectures déclarent `ETag`. À confirmer : ETag renvoyé par `GET /sites/{siteId}`, `/offers/{offerId}`, `/lessons/{lessonId}`, `/vehicles/{vehicleId}`.
+- **Mocks** : valeurs synthétiques tirées des schémas (première valeur des énumérations), sans cohérence métier entre opérations.
