@@ -1,0 +1,42 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.card p {
+  margin: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--fs-h4);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.verified,
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+
+.verified {
+  color: var(--status-validated-text);
+}
+
+.rating {
+  color: var(--text-main);
+}
+
+.categories {
+  color: var(--text-secondary);
+}
