@@ -1,0 +1,30 @@
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-3);
+  border: 1px dashed var(--field-border);
+  border-radius: var(--radius-card);
+  background: var(--bg-section);
+  text-align: center;
+}
+
+.icon {
+  color: var(--color-steel);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-h4);
+}
+
+.description {
+  max-width: 32rem;
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.action {
+  margin-top: var(--space-2);
+}

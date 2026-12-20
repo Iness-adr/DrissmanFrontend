@@ -1,0 +1,12 @@
+.card {
+  padding: var(--space-4);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+}
+
+.selected {
+  border-color: var(--card-border-selected);
+  box-shadow: 0 0 0 1px var(--card-border-selected);
+}

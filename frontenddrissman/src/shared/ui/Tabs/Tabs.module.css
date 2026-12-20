@@ -1,0 +1,38 @@
+.list {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--separator);
+  overflow-x: auto;
+}
+
+.tab {
+  flex: none;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab:hover:not(:disabled) {
+  color: var(--color-blue-deep);
+}
+
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--color-blue);
+  color: var(--color-blue);
+}
+
+.tab:disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.panel {
+  padding: var(--space-4) 0;
+}
