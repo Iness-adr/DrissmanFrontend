@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "fake-kernel": "node scripts/fake-kernel.mjs",
     "generate:api": "openapi-ts && node scripts/generate-contract-data.mjs && node scripts/check-generated.mjs --update",
     "check:generated": "node scripts/check-generated.mjs",
     "test": "vitest run",

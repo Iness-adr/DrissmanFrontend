@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = 3000;
 const isCI = Boolean(process.env.CI);
+const fakeKernelPort = 8089;
+const fakeKernel = `http://127.0.0.1:${fakeKernelPort}`;
 
 // En CI, l'application est déjà construite (`npm run build` précède `npm run e2e` dans `verify`).
 export default defineConfig({
@@ -15,12 +17,27 @@ export default defineConfig({
     trace: "on-first-retry"
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: isCI ? "npm run start" : "npm run dev",
-    url: `http://localhost:${port}`,
-    // /dev/ui répond 404 en production : le serveur de test (next start en CI) l'active explicitement.
-    env: { ENABLE_DEV_UI: "true" },
-    reuseExistingServer: !isCI,
-    timeout: 120_000
-  }
+  webServer: [
+    {
+      command: "node scripts/fake-kernel.mjs",
+      url: `${fakeKernel}/health`,
+      env: { FAKE_KERNEL_PORT: String(fakeKernelPort) },
+      reuseExistingServer: !isCI
+    },
+    {
+      command: isCI ? "npm run start" : "npm run dev",
+      url: `http://localhost:${port}`,
+      // /dev/ui répond 404 en production : le serveur de test (next start en CI) l'active explicitement.
+      // La connexion et le backend pointent vers le faux Kernel.
+      env: {
+        ENABLE_DEV_UI: "true",
+        AUTH_PROVIDER: "fake",
+        FAKE_KERNEL_URL: fakeKernel,
+        DRISSMAN_API_URL: fakeKernel,
+        APP_BASE_URL: `http://localhost:${port}`
+      },
+      reuseExistingServer: !isCI,
+      timeout: 120_000
+    }
+  ]
 });
