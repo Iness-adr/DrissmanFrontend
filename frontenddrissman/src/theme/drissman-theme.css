@@ -21,7 +21,7 @@
   --bg-editorial: #FBF8F3; --bg-sand: #F6EFE4; --bg-mist: #EEF5FB; --bg-neutral: #F1F5F9;
 
   /* Textes */
-  --text-main: #0F3D66; --text-body: #334155; --text-secondary: #64748B;
+  --text-main: #0F3D66; --text-body: #334155; --text-secondary: #566579; /* charte : #64748B (4,76:1 sur blanc) mais 4,43:1 sur --bg-dashboard : foncé pour tenir 4,5:1 sur les fonds teintés */
   --text-subtle: #94A3B8; /* contraste 2,56:1 : métadonnées non essentielles seulement */
   --text-inverse: #FFFFFF; --text-disabled: #CBD5E1;
 

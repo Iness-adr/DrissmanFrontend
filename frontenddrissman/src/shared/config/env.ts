@@ -26,6 +26,8 @@ export const serverEnvSchema = z.object({
   /** Vide tant que le Kernel est désactivé (`.yowyob/project.yaml`, kernel.enabled: false). */
   KERNEL_API_KEY: z.string().default(""),
   KERNEL_TENANT_ID: z.guid("UUID attendu (format 8-4-4-4-12)"),
+  /** « true » rend /dev/ui accessible en production ; réservé aux tests e2e (voir dev-ui.ts). */
+  ENABLE_DEV_UI: z.enum(["true", "false", ""]).optional(),
   /** Préfixes de chemins Kernel atteignables, séparés par des virgules. */
   KERNEL_ALLOWED_PATH_PREFIXES: z
     .string()

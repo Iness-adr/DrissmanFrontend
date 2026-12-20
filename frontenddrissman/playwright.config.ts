@@ -18,6 +18,8 @@ export default defineConfig({
   webServer: {
     command: isCI ? "npm run start" : "npm run dev",
     url: `http://localhost:${port}`,
+    // /dev/ui répond 404 en production : le serveur de test (next start en CI) l'active explicitement.
+    env: { ENABLE_DEV_UI: "true" },
     reuseExistingServer: !isCI,
     timeout: 120_000
   }
