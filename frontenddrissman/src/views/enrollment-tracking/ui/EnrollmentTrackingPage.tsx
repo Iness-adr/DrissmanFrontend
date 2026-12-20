@@ -1,8 +1,12 @@
+import { ContractSummary } from "@/entities/contract";
+import { getEnrollmentContract } from "@/entities/contract/server";
 import { currentStep, ENROLLMENT_STEPS, EnrollmentBadges } from "@/entities/enrollment";
 import { getEnrollmentDocuments, getEnrollmentOr404, getRequiredDocuments } from "@/entities/enrollment/server";
 import { getOfferOr404 } from "@/entities/offer";
 import { getAccount, getRecentPayments } from "@/entities/payment/server";
 import { getQuoteOrNull } from "@/entities/quote/server";
+import { QuotaGauge } from "@/entities/quota";
+import { getEnrollmentQuotas } from "@/entities/quota/server";
 import { SubmitEnrollment } from "@/features/submit-enrollment";
 import { isDevUiEnabled } from "@/shared/config";
 import { ApiError, type DocumentType, type Enrollment, type EnrollmentDocuments } from "@/shared/api";
@@ -18,6 +22,16 @@ export function documentsReady(required: DocumentType[], documents: EnrollmentDo
     const document = latest.get(type);
     return document !== undefined && document.status !== "REFUSED" && document.status !== "EXPIRED";
   });
+}
+
+/** Contrat et minutes sont des blocs d'information : leur échec ne doit pas masquer le dossier. */
+async function tolerant<T>(promise: Promise<T>): Promise<T | null> {
+  try {
+    return await promise;
+  } catch (error) {
+    if (error instanceof ApiError) return null;
+    throw error;
+  }
 }
 
 async function readTerms(enrollment: Enrollment) {
@@ -37,7 +51,14 @@ export async function EnrollmentTrackingPage({ enrollmentId, returnedFromPayment
   const enrollment = await getEnrollmentOr404(enrollmentId);
   const [required, documents] = await Promise.all([getRequiredDocuments(enrollment.licenceCategory), getEnrollmentDocuments(enrollment.id)]);
   const draft = enrollment.status === "DRAFT";
-  const [account, payments, terms] = await Promise.all([draft ? null : getAccount(enrollment.id), draft ? [] : getRecentPayments(enrollment.id), draft ? readTerms(enrollment) : null]);
+  const active = enrollment.status === "ACTIVE";
+  const [account, payments, terms, contract, quotas] = await Promise.all([
+    draft ? null : getAccount(enrollment.id),
+    draft ? [] : getRecentPayments(enrollment.id),
+    draft ? readTerms(enrollment) : null,
+    draft ? null : tolerant(getEnrollmentContract(enrollment.id)),
+    active ? tolerant(getEnrollmentQuotas(enrollment.id)) : null
+  ]);
   const hasPaid = payments.some(payment => payment.status === "SUCCEEDED");
   const editable = draft || enrollment.fileStatus === "INCOMPLETE";
 
@@ -59,6 +80,21 @@ export async function EnrollmentTrackingPage({ enrollmentId, returnedFromPayment
       {draft ? (
         <section className={styles.panel}>
           <SubmitEnrollment enrollmentId={enrollment.id} termsVersion={enrollment.offerVersionId} documentsReady={documentsReady(required, documents.documents)} terms={terms} />
+        </section>
+      ) : null}
+
+      {quotas ? (
+        <section className={styles.panel} aria-labelledby="minutes">
+          <h2 id="minutes">Mes minutes</h2>
+          <QuotaGauge label="Code" balance={quotas.theory} />
+          <QuotaGauge label="Conduite" balance={quotas.practice} />
+        </section>
+      ) : null}
+
+      {contract ? (
+        <section className={styles.panel} aria-labelledby="contrat">
+          <h2 id="contrat">Mon contrat</h2>
+          <ContractSummary contract={contract} />
         </section>
       ) : null}
 

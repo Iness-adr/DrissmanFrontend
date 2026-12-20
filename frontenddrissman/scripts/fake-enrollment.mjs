@@ -15,7 +15,7 @@ export function createEnrollmentBackend({ offers, port }) {
   const states = new Map();
   const payments = new Map(); // id -> { token, payment, polls, plan }
   const stateOf = token => {
-    if (!states.has(token)) states.set(token, { quotes: new Map(), enrollments: new Map(), replay: new Map(), requests: [] });
+    if (!states.has(token)) states.set(token, { quotes: new Map(), enrollments: new Map(), replay: new Map(), requests: [], lessons: [], absences: new Map() });
     return states.get(token);
   };
 
@@ -136,7 +136,9 @@ export function createEnrollmentBackend({ offers, port }) {
         const fileName = /filename="([^"]*)"/.exec(body)?.[1] ?? "piece";
         if (!type || !REQUIRED.includes(type)) return problem(send, response, 400, "VALIDATION_FAILED", "Type de pièce invalide");
         const version = enrollment.documents.filter(document => document.documentType === type).length + 1;
-        const document = { id: randomUUID(), documentType: type, versionNumber: version, fileName, status: "PENDING", uploadedAt: iso(Date.now()) };
+        // Un fichier nommé « refuse… » est rejeté par le faux secrétariat : sert à tester le remplacement d'une pièce.
+        const refused = fileName.startsWith("refuse");
+        const document = { id: randomUUID(), documentType: type, versionNumber: version, fileName, status: refused ? "REFUSED" : "PENDING", uploadedAt: iso(Date.now()), ...(refused ? { rejectionReason: "Document illisible." } : {}) };
         enrollment.documents = [...enrollment.documents.filter(item => item.documentType !== type), document];
         return send(response, 201, document);
       }
@@ -145,7 +147,7 @@ export function createEnrollmentBackend({ offers, port }) {
         return idempotent(state, request, send, response, `submit:${enrollment.id}`, () => {
           if (enrollment.status !== "DRAFT") return { status: 409, body: { title: "Transition impossible", status: 409, code: "INVALID_STATUS_TRANSITION" } };
           if (input.termsAccepted !== true || input.termsVersion !== enrollment.offerVersionId) return { status: 422, body: { title: "Conditions", status: 422, code: "CONSENT_MISSING" } };
-          if (!REQUIRED.every(type => enrollment.documents.some(document => document.documentType === type))) return { status: 422, body: { title: "Pièces", status: 422, code: "DOCUMENTS_NOT_ALL_VALID" } };
+          if (!REQUIRED.every(type => enrollment.documents.some(document => document.documentType === type && document.status !== "REFUSED"))) return { status: 422, body: { title: "Pièces", status: 422, code: "DOCUMENTS_NOT_ALL_VALID" } };
           const quote = state.quotes.get(enrollment.quoteId);
           enrollment.status = "SUBMITTED";
           enrollment.fileStatus = "UNDER_REVIEW";
@@ -156,6 +158,31 @@ export function createEnrollmentBackend({ offers, port }) {
           };
           return { status: 200, body: publicEnrollment(enrollment) };
         });
+      }
+      if (sub === "contract" && method === "GET") {
+        if (enrollment.status === "DRAFT") return problem(send, response, 409, "INVALID_STATUS_TRANSITION", "Dossier non soumis");
+        const quote = state.quotes.get(enrollment.quoteId);
+        return send(response, 200, { id: randomUUID(), enrollmentId: enrollment.id, offerVersionId: enrollment.offerVersionId, totalPrice: quote.total, examFee: money(25000), theoryMinutes: quote.theoryMinutes, practicalMinutes: quote.practicalMinutes, cancellationPolicy: "Annulation possible jusqu’à 24 h avant la séance.", acceptedAt: enrollment.submittedAt, amendments: [] });
+      }
+      if (sub === "quotas" && method === "GET") {
+        if (enrollment.status !== "ACTIVE") return problem(send, response, 409, "INVALID_STATUS_TRANSITION", "Inscription non active");
+        const quote = state.quotes.get(enrollment.quoteId);
+        const lessons = state.lessons.filter(lesson => lesson.enrollmentId === enrollment.id);
+        const sum = status => lessons.filter(lesson => lesson.status === status).reduce((total, lesson) => total + lesson.durationMinutes, 0);
+        const balance = (purchased, planned) => ({ purchasedMinutes: purchased, plannedMinutes: planned, completedMinutes: sum("COMPLETED"), cancelledMinutes: sum("CANCELLED"), remainingMinutes: purchased - planned - sum("COMPLETED") });
+        return send(response, 200, { theory: balance(quote.theoryMinutes, 0), practice: balance(quote.practicalMinutes, sum("PLANNED")), movements: [] });
+      }
+      if (sub === "__test-activate" && method === "POST") {
+        enrollment.status = "ACTIVE";
+        enrollment.fileStatus = "COMPLETE";
+        enrollment.activatedAt = iso(Date.now());
+        const make = (days, hour) => {
+          const start = new Date(Date.now() + days * 86_400_000);
+          start.setUTCHours(hour, 0, 0, 0);
+          return { id: randomUUID(), enrollmentId: enrollment.id, siteId: enrollment.siteId, student: enrollment.student, instructor: { id: "00000000-0000-4000-8000-0000000000aa", displayName: "M. Tchinda" }, vehicle: { id: "00000000-0000-4000-8000-0000000000bb", registration: "LT-123-AB" }, startsAt: iso(start), endsAt: iso(start.getTime() + 7_200_000), durationMinutes: 120, meetingPoint: "Devant l’auto-école", status: "PLANNED", version: 1 };
+        };
+        state.lessons.push(make(5, 8), make(2, 8));
+        return send(response, 200, publicEnrollment(enrollment));
       }
       if (sub === "account" && method === "GET") return enrollment.account ? send(response, 200, enrollment.account) : problem(send, response, 409, "INVALID_STATUS_TRANSITION", "Dossier non soumis");
       if (sub === "payments" && method === "GET") return page([...enrollment.payments].reverse().map(item => item.payment));
@@ -178,6 +205,41 @@ export function createEnrollmentBackend({ offers, port }) {
       }
     }
 
+    if (path === "/me/lessons" && method === "GET") {
+      const from = Date.parse(url.searchParams.get("from") ?? "") || 0;
+      const to = Date.parse(url.searchParams.get("to") ?? "") || Number.MAX_SAFE_INTEGER;
+      const size = Number(url.searchParams.get("size") ?? 20);
+      const number = Number(url.searchParams.get("page") ?? 0);
+      const inWindow = state.lessons.filter(lesson => Date.parse(lesson.startsAt) >= from && Date.parse(lesson.startsAt) < to).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+      return send(response, 200, { items: inWindow.slice(number * size, (number + 1) * size), page: number, size, totalItems: inWindow.length });
+    }
+    if (parts[0] === "lessons" && parts[1]) {
+      const lesson = state.lessons.find(item => item.id === parts[1]);
+      if (!lesson) return missing();
+      if (!parts[2] && method === "GET") return send(response, 200, lesson);
+      if (parts[2] === "absence-reports" && method === "POST") {
+        const input = JSON.parse((await readBody(request)).toString() || "{}");
+        return idempotent(state, request, send, response, `absence:${lesson.id}`, () => {
+          if (lesson.status !== "PLANNED") return { status: 409, body: { title: "Transition impossible", status: 409, code: "INVALID_STATUS_TRANSITION" } };
+          if (typeof input.reason !== "string" || input.reason.trim().length < 3) return { status: 400, body: { title: "Motif requis", status: 400, code: "VALIDATION_FAILED", errors: [{ field: "reason", message: "Motif requis" }] } };
+          const inTime = Date.parse(lesson.startsAt) - Date.now() > 86_400_000;
+          lesson.status = inTime ? "CANCELLED" : "ABSENT";
+          lesson.absenceType = inTime ? "REPORTED_IN_TIME" : "LATE_CANCELLATION";
+          const report = { id: randomUUID(), lessonId: lesson.id, reportedBy: lesson.student, reason: input.reason, type: lesson.absenceType, reportedAt: iso(Date.now()), status: inTime ? "RECORDED" : "AWAITING_JUSTIFICATION", restoredMinutes: inTime ? lesson.durationMinutes : 0, ...(inTime ? {} : { justificationDeadline: iso(Date.now() + 172_800_000) }) };
+          state.absences.set(report.id, report);
+          return { status: 201, body: report };
+        });
+      }
+    }
+    if (parts[0] === "absence-reports" && parts[1] && parts[2] === "documents" && method === "POST") {
+      const report = state.absences.get(parts[1]);
+      if (!report) return missing();
+      state.requests.push({ method, path: request.url, key: null });
+      await readBody(request);
+      report.status = "JUSTIFICATION_SUBMITTED";
+      return send(response, 201, report);
+    }
+
     if (parts[0] === "payments" && parts[1]) {
       const entry = payments.get(parts[1]);
       if (!entry || entry.token !== token) return missing();
@@ -194,6 +256,7 @@ export function createEnrollmentBackend({ offers, port }) {
     return false;
   }
 
-  const publicEnrollment = ({ documents, payments: _payments, account, ...enrollment }) => enrollment;
+  const HIDDEN = ["documents", "payments", "account"];
+  const publicEnrollment = enrollment => Object.fromEntries(Object.entries(enrollment).filter(([key]) => !HIDDEN.includes(key)));
   return { handle, providerPage };
 }
