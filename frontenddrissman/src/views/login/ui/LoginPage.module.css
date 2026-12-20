@@ -1,0 +1,23 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--space-section) var(--space-4);
+}
+
+.action {
+  background: var(--btn-primary-bg);
+  border-radius: var(--radius-md);
+  color: var(--btn-primary-text);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-4);
+  text-decoration: none;
+}
+
+.action:hover {
+  background: var(--btn-primary-hover);
+  color: var(--btn-primary-hover-text);
+}
