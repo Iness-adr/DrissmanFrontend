@@ -75,7 +75,7 @@ export function ReportAbsence({ lessonId, canReport }: ReportAbsenceProps) {
 
       {canReport && !report ? (
         <form onSubmit={event => void onSubmit(event)} noValidate>
-          {error ? <ApiErrorPanel error={error} /> : null}
+          {error ? <ApiErrorPanel error={error} onRetry={() => router.refresh()} /> : null}
           <Field label="Motif de l’absence" value={reason} onChange={event => setReason(event.target.value)} error={reasonError} required />
           <Button type="submit" variant="secondary" loading={pending} disabled={!hydrated}>
             Signaler mon absence

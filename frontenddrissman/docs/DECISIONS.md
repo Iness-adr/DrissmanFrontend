@@ -136,3 +136,22 @@ Parcours détaillé : `docs/PARCOURS-INSCRIPTION.md`.
 
 ### Écarts avec les maquettes
 Les maquettes montrent un tunnel en 6 puis 4 étapes (compte, devis, CGV, pièces, soumission ; offre, dossier, paiement, confirmation). Le tunnel suit le contrat : devis → dossier → pièces → soumission → paiement. La création de compte relève du Kernel ; il n'y a pas de page CGV (voir plus haut) ; le récapitulatif de l'offre n'a ni photo ni note (absentes du contrat du devis).
+
+## Espace élève (prompt 8)
+
+### Décisions
+- **Périmètre** : uniquement les opérations de la liste du prompt (inscriptions, pièces, contrat, quotas, échéancier, paiements, reçu, planning, absence). Le test `tests/student-scope.test.ts` échoue si le code de l'espace élève importe une autre opération ou cite « progression du code », « radar », « éligibilité », « résultats d'examen » ou « avis d'aptitude ».
+- **Notifications** : `GET /me/notifications` est MVP au contrat mais absent de la liste du prompt ; non construit (choix validé). À planifier dans un prompt dédié, avec le profil.
+- **Masqué sans trace** : progression du code, radar de compétences, éligibilité à l'examen, résultats, avis. Les entrées de menu correspondantes (`theorie`, `pratique`, `resultats`) restent derrière `PHASE_FLAGS` et répondent 404.
+- **Tableau de bord** (`/eleve`) : inscription active la plus récente, sinon la plus récente. Blocs : prochaine séance, minutes (code et conduite), échéancier (état « soldé / partiellement soldé » calculé depuis l'échéancier, décision 11), contrat. Un bloc sans donnée affiche un état vide ; un bloc dont la lecture échoue affiche une erreur sans masquer les autres.
+- **Minutes** : jauge `<meter>` avec texte « X restantes sur Y » ; les minutes ne sont créditées qu'à l'activation, la jauge n'est donc lue que pour une inscription `ACTIVE`.
+- **Planning** : lecture seule, 60 prochains jours, tri et pages faits par le serveur (`from`, `to`, `sort=startsAt`, `page`, `size`). Pas de réservation (décision 10).
+- **Paiements** : solde, échéancier, historique paginé (`sort=-createdAt`), reçu pour les paiements `SUCCEEDED`. Plusieurs inscriptions : choix par `?inscription=`.
+- **Absence** (`x-pending-decision`) : feature isolée `report-absence`. Le contrat ne propose aucune lecture élève d'un signalement ; l'identifiant reçu à la création est gardé dans `localStorage` (par séance) pour déposer le justificatif plus tard. Si le stockage est vidé, le dépôt n'est plus possible depuis l'interface.
+- **Dossier incomplet** : le remplacement d'une pièce rejetée est possible tant que le dossier est modifiable ; la soumission reste réservée à l'inscription `DRAFT`. Le contrat ne dit pas si un dossier `SUBMITTED` + `INCOMPLETE` peut être resoumis.
+
+### Questions ouvertes pour le backend
+1. Lecture élève d'un signalement d'absence (ou exposition de `absenceReportId` sur `Lesson`). 2. Un dossier `INCOMPLETE` se resoumet-il, et par quelle opération ? 3. Délai de validité du justificatif après le signalement tardif. 4. `GET /enrollments/{id}/contract` et `/quotas` avant l'activation : réponse attendue (404, 409 ?). 5. Notifications : les introduire dans quel prompt ?
+
+### Écarts avec les maquettes
+« Ma progression 67 % » (code, conduite, créneau), « Paiement en attente de confirmation » en pastille, « Mes résultats », « Mes avis », cloche de notifications : non repris (phases suivantes, ou non calculables depuis le contrat). Le tableau de bord ne montre aucune valeur chiffrée qui ne vienne pas d'une opération MVP.

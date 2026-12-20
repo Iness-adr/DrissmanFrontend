@@ -90,3 +90,17 @@ sequenceDiagram
 | autre code | message générique, jamais le texte technique | aucune |
 
 La table est dans `src/shared/api/errors/actions.ts` (testée).
+
+## Absence à une séance (espace élève)
+
+```mermaid
+flowchart TD
+  A[/eleve/planning/:lessonId/] -->|séance PLANNED| B[Motif de l'absence]
+  B -->|POST /lessons/:id/absence-reports + Idempotency-Key| C{Réponse}
+  C -->|409 INVALID_STATUS_TRANSITION| D[Message + actualiser]
+  C -->|201 signalement à temps| E[Séance annulée, minutes rendues]
+  C -->|201 signalement tardif| F[Séance ABSENT, justificatif à déposer avant l'échéance]
+  E --> G[Identifiant gardé dans localStorage]
+  F --> G
+  G -->|POST /absence-reports/:id/documents| H[Justificatif envoyé, examiné par le secrétariat]
+```
