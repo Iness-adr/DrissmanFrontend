@@ -22,8 +22,8 @@ async function openEnrollment(page: Page) {
 
 const pdf = (name: string) => ({ name, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.1 test") });
 
-async function upload(page: Page, label: string, name = "piece.pdf") {
-  await page.getByLabel(`Déposer : ${label}`).setInputFiles(pdf(name));
+async function upload(page: Page, label: string, name = "piece.pdf", replacing = false) {
+  await page.getByLabel(`${replacing ? "Remplacer" : "Déposer"} : ${label}`).setInputFiles(pdf(name));
   await expect(page.getByText(`Remplacer : ${label}`)).toBeVisible();
 }
 
@@ -75,11 +75,11 @@ test("dossier incomplet → remplacement d'une pièce rejetée → soumission", 
   // Une pièce rejetée empêche la soumission.
   await expect(page.getByRole("button", { name: "Soumettre mon dossier" })).toBeDisabled();
 
-  await upload(page, "Photo d’identité", "photo-nette.pdf");
+  await upload(page, "Photo d’identité", "photo-nette.pdf", true);
   await expect(page.getByText("Motif du refus")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Soumettre mon dossier" })).toBeDisabled(); // case non cochée
   await submitDossier(page);
-  await expect(page.getByText("Soumis")).toBeVisible();
+  await expect(page.getByText("Soumis", { exact: true })).toBeVisible();
 });
 
 test("tableau de bord : minutes, prochaine séance, échéancier ; rien de hors MVP", async ({ page }) => {
@@ -89,12 +89,13 @@ test("tableau de bord : minutes, prochaine séance, échéancier ; rien de hors 
   await uploadAll(page);
   await submitDossier(page);
 
+  const enrollmentUrl = page.url();
   // Avant l'activation : pas de minutes, dit en toutes lettres.
   await page.goto("/eleve");
   await expect(page.getByText("Minutes disponibles après l’activation")).toBeVisible();
   await expect(page.getByText("Aucune séance planifiée")).toBeVisible();
 
-  await page.goBack();
+  await page.goto(enrollmentUrl);
   await activate(page);
   await page.goto("/eleve");
   await expect(page.getByRole("region", { name: "Mes minutes" })).toContainText("restantes sur");
