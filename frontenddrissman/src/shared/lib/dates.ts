@@ -49,3 +49,15 @@ export function slotsOverlap(a: TimeSlot, b: TimeSlot): boolean {
     parseInstant(b.startsAt).getTime() < parseInstant(a.endsAt).getTime()
   );
 }
+
+const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Date de calendrier du contrat (`format: date`, ex. une échéance « 2027-01-15 ») : un jour, sans heure ni fuseau,
+ * donc sans conversion vers l'heure de Douala (elle déplacerait parfois le jour affiché).
+ */
+export function formatCalendarDate(value: string): string {
+  const match = CALENDAR_DATE.exec(value);
+  if (!match) throw new RangeError("Date de calendrier AAAA-MM-JJ attendue.");
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}

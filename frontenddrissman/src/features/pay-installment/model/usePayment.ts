@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { ApiError, isTransient, toApiError, type Payment, type PaymentCreate } from "@/shared/api";
 import { usePersistentIntent } from "@/shared/lib";
 import { createInstallmentPayment, readPayment } from "../api/payments";
@@ -31,6 +31,8 @@ export function usePayment(params: { enrollmentId: string; installmentId: string
   // Garde synchrone : deux clics dans la même milliseconde n'envoient qu'une requête.
   const sending = useRef(false);
   const attempt = useRef(0);
+  // Chaque lecture « toujours en attente » ne change pas l'état : ce compteur réarme le suivi.
+  const [polls, setPolls] = useState(0);
 
   const submit = useCallback(
     async (body: Omit<PaymentCreate, "installmentId">) => {
@@ -71,18 +73,19 @@ export function usePayment(params: { enrollmentId: string; installmentId: string
         const payment = await readPayment(pendingId, controller.signal);
         attempt.current += 1;
         dispatch({ type: "polled", payment, now: Date.now() });
+        setPolls(count => count + 1);
       } catch {
         if (controller.signal.aborted) return;
         attempt.current += 1;
         dispatch({ type: "pollFailed", now: Date.now() });
+        setPolls(count => count + 1);
       }
     }, nextPollDelay(attempt.current));
     return () => {
       controller.abort();
       window.clearTimeout(timer);
     };
-    // `state` change à chaque lecture : le suivi se réarme tant que l'état reste « pending ».
-  }, [pendingId, state]);
+  }, [pendingId, polls]);
 
   const finished = state.phase === "succeeded";
   useEffect(() => {

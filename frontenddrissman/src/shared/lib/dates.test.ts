@@ -46,3 +46,14 @@ describe("dates", () => {
     expect(() => formatDate("pas une date Z")).toThrow(RangeError);
   });
 });
+
+describe("formatCalendarDate", () => {
+  const formatCalendarDate = (value: string) => loadDates().then(dates => dates.formatCalendarDate(value));
+  it("affiche le jour tel quel, sans décalage de fuseau", async () => {
+    expect(await formatCalendarDate("2027-01-15")).toBe("15/01/2027");
+    expect(await formatCalendarDate("2027-12-31")).toBe("31/12/2027");
+  });
+  it("refuse une date avec heure", async () => {
+    await expect(formatCalendarDate("2027-01-15T23:00:00Z")).rejects.toThrow(RangeError);
+  });
+});

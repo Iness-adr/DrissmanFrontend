@@ -1,5 +1,5 @@
 export { cx } from "./cx";
-export { DISPLAY_TIME_ZONE, formatDate, formatDateTime, formatSlot, formatTime, isWithinSlot, slotsOverlap } from "./dates";
+export { DISPLAY_TIME_ZONE, formatCalendarDate, formatDate, formatDateTime, formatSlot, formatTime, isWithinSlot, slotsOverlap } from "./dates";
 export type { TimeSlot } from "./dates";
 export { formatDuration } from "./duration";
 export { createIdempotencyIntent, createStoredIntent } from "./idempotency";

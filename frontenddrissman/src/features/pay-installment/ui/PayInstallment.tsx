@@ -63,7 +63,7 @@ export function PayInstallment({ enrollmentId, installmentId, amount, existingPa
           <Alert variant="warning" title="Paiement non confirmé pour l’instant">
             <p>Nous n’avons pas encore reçu de confirmation. Votre échéance reste à payer tant que le paiement n’est pas confirmé ; ne payez pas une seconde fois avant d’avoir vérifié.</p>
           </Alert>
-          <Button variant="secondary" onClick={recheck}>
+          <Button variant="secondary" onClick={recheck} disabled={!hydrated}>
             Vérifier à nouveau
           </Button>
         </div>
@@ -77,7 +77,7 @@ export function PayInstallment({ enrollmentId, installmentId, amount, existingPa
             <p>{state.phase === "failed" ? "Le paiement a échoué. Aucun montant n’a été retenu pour cette échéance." : "Ce paiement a été remboursé : l’échéance reste à payer."}</p>
             {state.phase === "failed" && state.reason ? <p>Motif : {state.reason}</p> : null}
           </Alert>
-          <Button variant="primary" onClick={retry}>
+          <Button variant="primary" onClick={retry} disabled={!hydrated}>
             Réessayer le paiement
           </Button>
         </div>

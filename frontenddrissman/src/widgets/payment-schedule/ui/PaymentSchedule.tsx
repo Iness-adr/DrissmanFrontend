@@ -2,7 +2,7 @@ import { latestPaymentByInstallment } from "@/entities/payment";
 import { DownloadReceipt } from "@/features/download-receipt";
 import { PayInstallment } from "@/features/pay-installment";
 import type { EnrollmentAccount, Payment } from "@/shared/api";
-import { formatDate, formatMoney } from "@/shared/lib";
+import { formatCalendarDate, formatDate, formatMoney } from "@/shared/lib";
 import { StatusBadge, pageStyles } from "@/shared/ui";
 import styles from "./PaymentSchedule.module.css";
 
@@ -13,13 +13,15 @@ export type PaymentScheduleProps = {
   payments: Payment[];
   /** Le paiement n'est proposé qu'une fois le dossier soumis. */
   payable: boolean;
+  /** Au retour de la page du fournisseur : affiche aussi l'issue d'un paiement échoué ou remboursé. */
+  showLastOutcome?: boolean;
 };
 
 /**
  * Échéancier. « Payé » vient uniquement du compte lu sur le serveur (statut d'échéance PAID), jamais d'un état local.
  * Une seule échéance propose le bouton de paiement : la première non payée (un seul bouton orange par zone).
  */
-export function PaymentSchedule({ enrollmentId, account, payments, payable }: PaymentScheduleProps) {
+export function PaymentSchedule({ enrollmentId, account, payments, payable, showLastOutcome = false }: PaymentScheduleProps) {
   const latest = latestPaymentByInstallment(payments);
   const ordered = [...account.installments].sort((a, b) => a.rank - b.rank);
   const nextDue = ordered.find(installment => installment.status !== "PAID");
@@ -41,7 +43,7 @@ export function PaymentSchedule({ enrollmentId, account, payments, payable }: Pa
                 <span>{formatMoney(installment.amount.amount)}</span>
                 <StatusBadge status={installment.status} />
               </div>
-              <p className={styles.meta}>{installment.status === "PAID" && installment.paidAt ? `Payé le ${formatDate(installment.paidAt)}` : `À régler avant le ${formatDate(installment.dueDate)}`}</p>
+              <p className={styles.meta}>{installment.status === "PAID" && installment.paidAt ? `Payé le ${formatDate(installment.paidAt)}` : `À régler avant le ${formatCalendarDate(installment.dueDate)}`}</p>
               {installment.status === "PAID" && receipt ? <DownloadReceipt paymentId={receipt.id} /> : null}
               {payable && installment.id === nextDue?.id ? (
                 <PayInstallment
@@ -49,7 +51,7 @@ export function PaymentSchedule({ enrollmentId, account, payments, payable }: Pa
                   enrollmentId={enrollmentId}
                   installmentId={installment.id}
                   amount={installment.amount.amount}
-                  {...(payment?.status === "PENDING" ? { existingPayment: payment } : {})}
+                  {...(payment && (payment.status === "PENDING" || (showLastOutcome && payment.status !== "SUCCEEDED")) ? { existingPayment: payment } : {})}
                 />
               ) : null}
             </li>

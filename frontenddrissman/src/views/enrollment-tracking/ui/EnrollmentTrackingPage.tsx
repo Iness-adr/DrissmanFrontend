@@ -64,7 +64,7 @@ export async function EnrollmentTrackingPage({ enrollmentId, returnedFromPayment
       {account ? (
         <section className={styles.panel} aria-labelledby="echeancier">
           <h2 id="echeancier">Mon échéancier</h2>
-          <PaymentSchedule enrollmentId={enrollment.id} account={account} payments={payments} payable={enrollment.status === "SUBMITTED" || enrollment.status === "ACTIVE"} />
+          <PaymentSchedule enrollmentId={enrollment.id} account={account} payments={payments} payable={enrollment.status === "SUBMITTED" || enrollment.status === "ACTIVE"} showLastOutcome={returnedFromPayment} />
         </section>
       ) : null}
     </div>
