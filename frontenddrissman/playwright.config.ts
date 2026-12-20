@@ -8,6 +8,8 @@ const fakeKernel = `http://127.0.0.1:${fakeKernelPort}`;
 // En CI, l'application est déjà construite (`npm run build` précède `npm run e2e` dans `verify`).
 export default defineConfig({
   testDir: "./tests/e2e",
+  // En développement, Next compile chaque route au premier appel : l'attente est allongée hors CI.
+  expect: { timeout: isCI ? 5_000 : 20_000 },
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
