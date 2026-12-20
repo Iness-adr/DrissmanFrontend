@@ -1,0 +1,21 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: var(--bg-white);
+  padding: var(--space-3) var(--space-4);
+}
+
+.brand {
+  color: var(--text-main);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.login {
+  color: var(--text-main);
+  font-weight: 600;
+  padding: var(--space-2);
+}
