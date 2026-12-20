@@ -32,3 +32,5 @@ export { FileUpload } from "./FileUpload";
 export type { FileUploadProps } from "./FileUpload";
 export { Pagination } from "./Pagination";
 export type { PaginationProps } from "./Pagination";
+export { JsonLd } from "./JsonLd";
+export { default as pageStyles } from "./page.module.css";

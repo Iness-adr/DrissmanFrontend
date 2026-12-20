@@ -41,6 +41,13 @@
   cursor: pointer;
 }
 
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .button:hover:not(:disabled) {
   background: var(--btn-tertiary-hover);
 }
