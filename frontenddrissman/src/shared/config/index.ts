@@ -1,1 +1,2 @@
-export {};
+export { EnvError, getPublicEnv, getServerEnv } from "./env";
+export type { PublicEnv, ServerEnv } from "./env";

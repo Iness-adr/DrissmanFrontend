@@ -30,14 +30,21 @@
 1. **`.gitignore`** : créé le 20/12/2026 (Next.js, `.env*` sauf `.env.example`, `node_modules`, `.next`, fichiers Claude). Question close.
 2. **Kernel** : l'équipe Core confirme-t-elle que le relais d'`authorization`, `x-tenant-id`, `x-organization-id` envoyés par le navigateur est voulu, vu CLAUDE §4 ? Quel jeu de `KERNEL_ALLOWED_PATH_PREFIXES` à l'activation du Kernel ?
 3. **Fichier de tokens** : garder `src/theme/drissman-theme.css` (défaut actuel) ou le déplacer vers `src/shared/theme/tokens.css` (PDF) ? Si on le garde, corriger la mention « `tokens.css` » de CLAUDE §5.
-4. **Fichiers verrouillés** (`.yowyob/lock.yaml`) : accord pour modifier `.env.example` (`DRISSMAN_API_URL`), `ci.yml` (lint, tests) et `package.json` (versions, scripts) ? Un éventuel `yow upgrade` pourrait les réécrire (hypothèse).
+4. **Fichiers verrouillés** (`.yowyob/lock.yaml`) : accord donné le 20/12/2026 pour `.env.example`, `ci.yml` et `package.json` (modifiés). Reste ouvert : un éventuel `yow upgrade` pourrait les réécrire (hypothèse). `Dockerfile` non modifié : il utilise encore `npm install` (le lockfile est pris en compte, `npm ci` serait plus strict).
 5. **Outil de génération OpenAPI** : openapi-typescript, Orval ou autre ?
 6. **Plugin de frontières ESLint** : décidé le 20/12/2026, `eslint-plugin-boundaries` 7.4.5 (version figée). Règle `entry-point` dépréciée en v7 mais conservée pour « index.ts uniquement » ; avertissement de dépréciation affiché à chaque lint, migration vers `boundaries/dependencies` à faire. `src/kernel` est classé comme couche à part (sans règle d'index, chemins imposés par le modèle) ; `entities` ne peut pas importer d'autre `entity` (à assouplir si le contrat l'exige).
-7. **Emplacement des tests unitaires** : à côté du code (proposé) ou sous `tests/` ?
+7. **Emplacement des tests unitaires** : décidé le 20/12/2026, à côté du code (`*.test.ts(x)`) ; `tests/` pour e2e, mocks MSW et tests de lint.
 8. **`proxy.ts` en Next 16 avec `app/` racine** : emplacement exact à confirmer dans la documentation de la version figée.
-9. **Version de Next** : `next` est en `latest` ; à figer à l'installation (Next 16 attendu).
+9. **Version de Next** : figée à 16.5.3 le 20/12/2026 (toutes les dépendances sont exactes, lockfile commité). TypeScript 6.0.3 (`eslint-config-next` exige < 6.1).
 10. **Nom `drissman-web` vs `frontenddrissman`** (`project.yaml`, `package.json`) : renommer ou garder ?
 11. **Tranche `src/features/home`** : la remplacer par la vitrine à la tâche « accueil » ? Elle n'a pas de `index.ts`.
 
 ### Garde-fou du dossier généré (décidé le 20/12/2026)
 `src/shared/api/generated` est ignoré par ESLint ; `scripts/check-generated.mjs` compare son empreinte à `src/shared/api/.generated.lock` (mise à jour par la seule génération, `--update`). Lancé par `npm run verify` et la CI.
+
+### Socle technique (20/12/2026)
+- **Node** : la machine de développement a Node 20.19.4, la CI et le Dockerfile Node 22. Outils de test figés sur des versions compatibles avec les deux : Vitest 3.2.7, jsdom 26.1.0, MSW 2.15.0, jest-dom 6.9.1 (les versions plus récentes exigent Node 22). `engines.node` = `>=20.19`. À relever quand l'équipe passera à Node 22.
+- **ESLint 10.17.0** alors que `eslint-config-next` 16.5.3 déclare viser ESLint 9 : npm affiche des avertissements de pairs, le lint fonctionne. Repasser à ESLint 9 si un problème apparaît.
+- **Zod 4** : `z.uuid()` refuse l'identifiant de tenant du modèle Yowyob (`11111111-…`) ; `z.guid()` est utilisé pour les identifiants de tenant.
+- **`next dev`** réécrit `next-env.d.ts` (chemins `.next/dev`) et crée `AGENTS.md` : ces deux changements ne sont pas commités. À décider : ignorer `AGENTS.md` ?
+- **e2e** : en local `npm run e2e` démarre `next dev` ; en CI (`CI=true`) il démarre `next start` après le build.
