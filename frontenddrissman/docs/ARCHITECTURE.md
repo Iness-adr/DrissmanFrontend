@@ -174,7 +174,7 @@ Code : `app/api/bff/[...path]/route.ts`, `src/shared/auth/`, `proxy.ts`.
 
 ### Revue de sécurité (20/12/2026) : points restants
 1. **`app/api/kernel` (modèle Yowyob, non modifié)** : relaie `Authorization` et `X-Tenant-Id` fournis par le navigateur, avec la clé API serveur, sur `api/` par défaut et sans contrôle d'origine. Aujourd'hui `KERNEL_API_KEY` est vide ; **à corriger ou restreindre avant d'activer le Kernel** (équipe Core).
-2. **Pas de limite de taille** sur le corps relayé : le relais le charge en mémoire. À borner (ou à limiter au niveau du serveur frontal) quand la taille maximale des pièces sera connue.
+2. **Limite de taille** (prompt 7) : le relais refuse un corps de plus de 10 Mo (`413`, en-tête annoncé puis taille réelle). Valeur provisoire : le contrat ne donne pas la taille maximale d'une pièce ; le corps reste chargé en mémoire. À réajuster, et à doubler d'une limite au niveau du serveur frontal.
 3. **Déconnexion sans révocation** : le cookie est effacé, mais le jeton reste valide jusqu'à expiration tant que le flux du Kernel est inconnu.
 4. **Jeton stocké tel quel** dans le cookie : un JWT de plus de 4 Ko serait refusé par le navigateur.
 5. **Pas de `Content-Security-Policy` sur les pages** (seulement sur le relais) : à ajouter avec des nonces.

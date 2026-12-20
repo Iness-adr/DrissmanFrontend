@@ -110,3 +110,29 @@
 
 ### Mesure Lighthouse (20/12/2026)
 Lighthouse 12.8.2, build de production, faux backend, profil mobile par défaut. Accessibilité **100** et SEO **100** sur `/`, `/sites`, une fiche de site, une offre et le comparateur. Les catégories performance et bonnes pratiques n'ont pas été mesurées.
+
+## Tunnel d'inscription et paiement (prompt 7)
+
+Parcours détaillé : `docs/PARCOURS-INSCRIPTION.md`.
+
+### Décisions
+- **Version des conditions** : `POST /enrollments/{id}/submission` exige `termsVersion`, mais le contrat ne dit pas d'où vient ce numéro ni où lire un texte de conditions générales. Choix (validé) : on affiche les conditions d'annulation et de remboursement de l'offre et on envoie `offerVersionId` de l'inscription. Aucun texte juridique n'est inventé. **Question au backend** : quelle valeur attendez-vous ?
+- **L'élève n'a pas d'affectation** : le contrat l'autorise « parce que le dossier lui appartient ». La coque ouvre donc `/eleve` à tout utilisateur connecté, et `/espace` y envoie ceux qui n'ont aucun rôle (au lieu de « Aucun espace disponible »).
+- **Codes d'erreur du prompt rattachés à d'autres opérations** : `ACTIVE_ENROLLMENT_EXISTS` est déclaré sur l'activation d'une inscription et `REGISTRATION_ALREADY_EXISTS` sur la création d'une auto-école, pas sur le tunnel. Messages et actions sont prévus quand même (« Voir mes inscriptions »), au cas où le backend les renverrait à la création du dossier.
+- **Intention d'idempotence** : une clé par intention (`drissman:<opération>:<objet>` dans `sessionStorage`). Conservée après un échec transitoire (réseau, 502/504) et après un rechargement ; renouvelée après un refus définitif ou une nouvelle tentative volontaire ; effacée après un succès. Sans `sessionStorage`, la clé ne vit que le temps de la page.
+- **Paiement** : le `201` du POST ne prouve rien (même annoncé `SUCCEEDED`) ; seule la relecture `GET /payments/{id}` conclut. Suivi à 2 s puis jusqu'à 10 s ; après 5 minutes sans réponse définitive l'écran dit « non confirmé » et propose de vérifier, sans conclure. « Payé » n'est affiché que d'après le compte lu sur le serveur (`GET /enrollments/{id}/account`).
+- **Reprise** : au rechargement, la page serveur lit les 50 paiements les plus récents (tri du serveur) et reprend le suivi du paiement `PENDING` de l'échéance. Limite : au-delà de 50 paiements pour une inscription, un paiement très ancien ne serait pas retrouvé.
+- **`returnUrl`** : `/eleve/inscriptions/{id}?paiement=retour`. Le contrat ne précise pas si le fournisseur l'ajoute à `redirectUrl` ; la page de retour ne prouve rien et n'affiche aucun droit. `redirectUrl` n'est suivie qu'en `https` (boucle locale hors production, pour le faux fournisseur).
+- **Téléphone Mobile Money** : 9 chiffres commençant par 6, avec ou sans 237 ; envoyé sous la forme `237XXXXXXXXX`. **Question au backend** : format attendu, et distinction Orange/MTN par préfixe ?
+- **Pièces** : PDF, JPEG, PNG, 5 Mo au plus (choix d'interface). **Question au backend** : formats, taille maximale, durée de conservation. Les pièces d'une version précédente ne sont pas listées (seule la plus récente est montrée).
+- **Dates de calendrier** : `AccountInstallment.dueDate` est de type `date` (sans heure) : affichée par `formatCalendarDate`, sans conversion de fuseau (qui pourrait décaler le jour).
+- **Sans TanStack Query** : les lectures sont faites par les pages serveur et rafraîchies par `router.refresh()` ; le suivi du paiement est une machine d'états pure (`features/pay-installment/model/paymentMachine.ts`) pilotée par un hook.
+- **Reçu** : téléchargé par `fetch` (blob) pour afficher `PAYMENT_NOT_SUCCEEDED` dans la page plutôt qu'ouvrir une réponse JSON.
+- **Relais** : corps limité à 10 Mo (voir « Sécurité du BFF »).
+- **Lint** : une entité ou une fonctionnalité peut exposer un `server.ts` (lectures avec `next/headers`), importable comme son `index.ts` ; un composant client ne l'importe jamais.
+
+### Questions ouvertes pour le backend
+1. Valeur attendue de `termsVersion`. 2. Format du numéro Mobile Money. 3. Délai après lequel un paiement `PENDING` devient `FAILED`, et possibilité de l'annuler. 4. `redirectUrl` / `returnUrl` : comportement du fournisseur de carte. 5. Taille et formats des pièces. 6. Une inscription `DRAFT` expire-t-elle ? 7. Filtre `status` sur `GET /enrollments/{id}/payments` (pour retrouver un paiement en attente sans lire les 50 derniers).
+
+### Écarts avec les maquettes
+Les maquettes montrent un tunnel en 6 puis 4 étapes (compte, devis, CGV, pièces, soumission ; offre, dossier, paiement, confirmation). Le tunnel suit le contrat : devis → dossier → pièces → soumission → paiement. La création de compte relève du Kernel ; il n'y a pas de page CGV (voir plus haut) ; le récapitulatif de l'offre n'a ni photo ni note (absentes du contrat du devis).
