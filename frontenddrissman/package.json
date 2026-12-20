@@ -6,8 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "check:generated": "node scripts/check-generated.mjs",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "verify": "npm run lint && npm run typecheck && npm run check:generated && npm run test && npm run build && npm run e2e"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.9",
