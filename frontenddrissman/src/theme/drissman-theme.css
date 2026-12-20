@@ -1,0 +1,71 @@
+/* DRISSMAN - tokens de design issus de la Charte graphique v1.0
+   Destination : src/shared/theme/tokens.css
+   Polices : Plus Jakarta Sans (titres), Inter (texte) - à charger via next/font. */
+:root {
+  /* Palette principale */
+  --color-blue: #1B5E9B;          /* principale : liens, icônes, éléments actifs */
+  --color-blue-deep: #0F3D66;     /* titres, textes importants, footer */
+  --color-blue-night: #0A2A47;    /* sidebar et navigation des dashboards */
+  --color-orange: #F7941D;        /* CTA : une seule action principale par zone */
+  --color-orange-dark: #D97706;   /* survol CTA */
+  --color-orange-pressed: #B85C08;
+  --color-orange-disabled: #FED7AA;
+  --color-blue-light: #EEF5FB;    /* fonds d'information */
+
+  /* Palette secondaire */
+  --color-sky: #DCEBFA;  --color-blue-faint: #F4F8FC;  --color-blue-mid: #397FB8;
+  --color-steel: #6686A3; --color-indigo: #4338CA;  --color-teal: #0F766E;  --color-emerald: #15803D;
+
+  /* Arrière-plans */
+  --bg-white: #FFFFFF; --bg-dashboard: #F5F7FA; --bg-section: #F8FAFC;
+  --bg-editorial: #FBF8F3; --bg-sand: #F6EFE4; --bg-mist: #EEF5FB; --bg-neutral: #F1F5F9;
+
+  /* Textes */
+  --text-main: #0F3D66; --text-body: #334155; --text-secondary: #64748B;
+  --text-subtle: #94A3B8; /* contraste 2,56:1 : métadonnées non essentielles seulement */
+  --text-inverse: #FFFFFF; --text-disabled: #CBD5E1;
+
+  /* Boutons */
+  --btn-primary-bg: #F7941D; --btn-primary-hover: #D97706; --btn-primary-pressed: #B85C08;
+  --btn-primary-disabled: #FED7AA; --btn-primary-text: #0F3D66;
+  --btn-secondary-bg: #1B5E9B; --btn-secondary-hover: #164B7A; --btn-secondary-pressed: #0F3D66;
+  --btn-secondary-disabled: #CBD5E1; --btn-secondary-text: #FFFFFF;
+  --btn-tertiary-bg: #FFFFFF; --btn-tertiary-text: #1B5E9B; --btn-tertiary-border: #D5E2EF; --btn-tertiary-hover: #EEF5FB;
+  --link: #1B5E9B; --link-hover: #0F3D66; --link-visited: #4338CA; --link-disabled: #94A3B8;
+
+  /* Statuts métier (toujours avec icône + libellé) */
+  --status-validated: #1E8E5A; --status-active: #15803D; --status-pending: #B7791F;
+  --status-in-progress: #1B5E9B; --status-refused: #C93C3C; --status-rejected: #B42318;
+  --status-action-required: #B35F08; --status-suspended: #64748B; --status-expired: #475569; --status-archived: #94A3B8;
+
+  /* Alertes : fond / texte / icône / bordure */
+  --alert-success-bg: #ECFDF3; --alert-success-text: #166534; --alert-success-icon: #1E8E5A; --alert-success-border: #BBF7D0;
+  --alert-error-bg: #FEF2F2;   --alert-error-text: #991B1B;   --alert-error-icon: #C93C3C;   --alert-error-border: #FECACA;
+  --alert-warning-bg: #FFFBEB; --alert-warning-text: #92400E; --alert-warning-icon: #B7791F; --alert-warning-border: #FDE68A;
+  --alert-info-bg: #EFF6FF;    --alert-info-text: #1E40AF;    --alert-info-icon: #1B5E9B;    --alert-info-border: #BFDBFE;
+
+  /* Formulaires */
+  --field-bg: #FFFFFF; --field-border: #CBD5E1; --field-text: #334155; --field-placeholder: #94A3B8; --field-label: #0F3D66;
+  --field-focus-border: #1B5E9B; --field-focus-bg: #F8FBFF; --field-disabled-bg: #F1F5F9; --field-disabled-border: #E2E8F0;
+  --field-error-border: #C93C3C; --field-error-bg: #FEF2F2; --field-valid-border: #1E8E5A; --field-valid-bg: #ECFDF3;
+
+  /* Tableaux, sidebar, cartes */
+  --table-head-bg: #EEF5FB; --table-head-text: #0F3D66; --table-row-alt: #F8FAFC; --table-row-hover: #EEF5FB; --separator: #E2E8F0;
+  --sidebar-bg: #0A2A47; --sidebar-text: #FFFFFF; --sidebar-text-secondary: #B8C9D9; --sidebar-icon: #DCEBFA;
+  --sidebar-active: #1B5E9B; --sidebar-hover: #164B7A; --sidebar-separator: #24435D;
+  --card-bg: #FFFFFF; --card-border: #E2E8F0; --card-border-selected: #1B5E9B; --card-hover: #F8FBFF;
+  --shadow-sm: 0 1px 3px rgba(15, 61, 102, 0.06); --shadow-md: 0 4px 12px rgba(15, 61, 102, 0.10);
+
+  /* Graphiques */
+  --chart-1: #1B5E9B; --chart-2: #F7941D; --chart-positive: #1E8E5A; --chart-negative: #C93C3C;
+  --chart-5: #0F766E; --chart-6: #6366F1; --chart-grid: #E2E8F0; --chart-axis: #64748B;
+
+  /* Typographie */
+  --font-heading: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --fs-h1: 2.5rem; --fs-h2: 1.875rem; --fs-h3: 1.4375rem; --fs-h4: 1.125rem; --fs-body: 1rem; --fs-small: 0.875rem; --fs-caption: 0.75rem;
+
+  /* Formes et espacements */
+  --radius-sm: 6px; --radius-md: 8px; --radius-card: 16px; --radius-lg: 24px;
+  --space-1: 4px; --space-2: 8px; --space-3: 16px; --space-4: 24px; --space-5: 32px; --space-section: 56px;
+}

@@ -1,0 +1,21 @@
+# Dépendances
+node_modules/
+
+# Build Next.js
+.next/
+out/
+
+# Variables d'environnement (seul .env.example est versionné)
+.env*
+!.env.example
+
+# Fichiers Claude Code
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+PROMPTS-CLAUDE-CODE.md
+
+# Divers
+*.tsbuildinfo
+npm-debug.log*
+.DS_Store
