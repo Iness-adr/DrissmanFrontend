@@ -28,6 +28,12 @@ export const serverEnvSchema = z.object({
   KERNEL_TENANT_ID: z.guid("UUID attendu (format 8-4-4-4-12)"),
   /** « true » rend /dev/ui accessible en production ; réservé aux tests e2e (voir dev-ui.ts). */
   ENABLE_DEV_UI: z.enum(["true", "false", ""]).optional(),
+  /** Fournisseur de connexion. Seul « fake » (faux Kernel de développement) existe : voir DECISIONS.md. */
+  AUTH_PROVIDER: z.enum(["fake", ""]).optional(),
+  /** Adresse du faux Kernel (`npm run fake-kernel`). */
+  FAKE_KERNEL_URL: z.url("URL absolue attendue").optional(),
+  /** Adresse publique de ce frontend : sert à bâtir les redirections, jamais l'en-tête Host. */
+  APP_BASE_URL: z.url("URL absolue attendue").optional(),
   /** Préfixes de chemins Kernel atteignables, séparés par des virgules. */
   KERNEL_ALLOWED_PATH_PREFIXES: z
     .string()
