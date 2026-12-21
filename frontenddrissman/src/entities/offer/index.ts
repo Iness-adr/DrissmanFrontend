@@ -1,3 +1,6 @@
 export { getComparison, getOfferOr404, getSiteOffers } from "./api/queries";
 export { DOCUMENT_LABELS, installmentLabel } from "./model/labels";
+export { installmentsTotal, offerToValues, parseOffer } from "./model/form";
+export { OfferForm } from "./ui/OfferForm";
+export type { OfferFormProps } from "./ui/OfferForm";
 export { OfferCard } from "./ui/OfferCard";

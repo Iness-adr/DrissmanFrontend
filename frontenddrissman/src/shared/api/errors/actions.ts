@@ -3,7 +3,7 @@ import type { ApiError } from "./ApiError";
 /** Action proposée à côté du message : un lien, ou « actualiser » / « réessayer » (rappel de l'appelant). */
 export type ErrorAction = { label: string; href: string } | { label: string; callback: "retry" };
 
-export type ErrorContext = { offerId?: string; siteId?: string; loginNext?: string };
+export type ErrorContext = { offerId?: string; siteId?: string; loginNext?: string; enrollmentsHref?: string };
 
 /** Que proposer à l'utilisateur pour ce code d'erreur ? `null` : rien de plus que le message. */
 export function actionFor(error: ApiError, context: ErrorContext = {}): ErrorAction | null {
@@ -17,8 +17,7 @@ export function actionFor(error: ApiError, context: ErrorContext = {}): ErrorAct
     case "JUSTIFICATION_NOT_SUBMITTED":
       return { label: "Actualiser", callback: "retry" };
     case "ACTIVE_ENROLLMENT_EXISTS":
-    case "REGISTRATION_ALREADY_EXISTS":
-      return { label: "Voir mes inscriptions", href: "/eleve/inscriptions" };
+      return context.enrollmentsHref ? { label: "Voir les inscriptions", href: context.enrollmentsHref } : { label: "Voir mes inscriptions", href: "/eleve/inscriptions" };
     case "DOCUMENTS_NOT_ALL_VALID":
     case "CONSENT_MISSING":
       return { label: "Voir les pièces", href: "#pieces" };

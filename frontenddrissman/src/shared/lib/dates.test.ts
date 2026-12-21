@@ -57,3 +57,13 @@ describe("formatCalendarDate", () => {
     await expect(formatCalendarDate("2027-01-15T23:00:00Z")).rejects.toThrow(RangeError);
   });
 });
+
+describe("saisie à l'heure de Douala", () => {
+  it("convertit vers l'UTC et inversement, y compris au changement de jour", async () => {
+    const { doualaToIso, isoToDouala } = await loadDates();
+    expect(doualaToIso("2027-01-15", "09:00")).toBe("2027-01-15T08:00:00.000Z");
+    expect(doualaToIso("2027-01-15", "00:30")).toBe("2027-01-14T23:30:00.000Z");
+    expect(isoToDouala("2027-01-14T23:30:00Z")).toEqual({ date: "2027-01-15", time: "00:30" });
+    expect(() => doualaToIso("", "")).toThrow(RangeError);
+  });
+});

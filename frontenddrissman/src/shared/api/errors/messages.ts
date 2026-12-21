@@ -44,7 +44,7 @@ export const ERROR_MESSAGES: Record<BusinessErrorCode, string> = {
   QUOTE_EXPIRED: "Ce devis a expiré. Demandez un nouveau devis.",
   REASON_REQUIRED: "Indiquez un motif.",
   REFUND_EXCEEDS_PAYMENT: "Le remboursement ne peut pas dépasser le montant payé.",
-  REGISTRATION_ALREADY_EXISTS: "Une auto-école avec cette immatriculation existe déjà.",
+  REGISTRATION_ALREADY_EXISTS: "Cette immatriculation est déjà enregistrée.",
   REVIEW_ALREADY_EXISTS: "Vous avez déjà donné un avis.",
   REVIEW_CONDITIONS_NOT_MET: "Les conditions pour donner un avis ne sont pas remplies.",
   SCHEDULE_CONFLICT: "Ce créneau est en conflit avec le planning.",

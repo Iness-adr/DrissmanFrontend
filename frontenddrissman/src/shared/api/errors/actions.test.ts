@@ -11,7 +11,7 @@ describe("actionFor", () => {
     expect(actionFor(error(409, "OFFER_NOT_AVAILABLE"), context)).toMatchObject({ href: "/sites/s1" });
     expect(actionFor(error(409, "INSTALLMENT_ALREADY_PAID"))).toEqual({ label: "Actualiser", callback: "retry" });
     expect(actionFor(error(409, "ACTIVE_ENROLLMENT_EXISTS"))).toMatchObject({ href: "/eleve/inscriptions" });
-    expect(actionFor(error(409, "REGISTRATION_ALREADY_EXISTS"))).toMatchObject({ href: "/eleve/inscriptions" });
+    expect(actionFor(error(409, "REGISTRATION_ALREADY_EXISTS"))).toBeNull();
     expect(actionFor(error(422, "DOCUMENTS_NOT_ALL_VALID"))).toMatchObject({ href: "#pieces" });
   });
 

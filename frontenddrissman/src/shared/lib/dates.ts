@@ -61,3 +61,26 @@ export function formatCalendarDate(value: string): string {
   if (!match) throw new RangeError("Date de calendrier AAAA-MM-JJ attendue.");
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
+
+// Douala est à UTC+1 toute l'année (pas d'heure d'été).
+const DOUALA_OFFSET = "+01:00";
+
+/** Saisie « 2027-01-15 » et « 09:00 » à l'heure de Douala → instant ISO en UTC, comme l'attend l'API. */
+export function doualaToIso(date: string, time: string): string {
+  const instant = new Date(`${date}T${time}:00${DOUALA_OFFSET}`);
+  if (Number.isNaN(instant.getTime())) throw new RangeError("Date et heure attendues.");
+  return instant.toISOString();
+}
+
+/** Instant de l'API → valeurs des champs date et heure, à l'heure de Douala. */
+export function isoToDouala(value: string): { date: string; time: string } {
+  const local = new Date(parseInstant(value).getTime() + 3_600_000).toISOString();
+  return { date: local.slice(0, 10), time: local.slice(11, 16) };
+}
+
+/** Période de `days` jours à partir d'une date de Douala (aujourd'hui par défaut), en instants UTC. */
+export function todayRange(days: number, date?: string): { date: string; from: string; to: string } {
+  const start = date && CALENDAR_DATE.test(date) ? date : isoToDouala(new Date().toISOString()).date;
+  const from = doualaToIso(start, "00:00");
+  return { date: start, from, to: new Date(Date.parse(from) + days * 86_400_000).toISOString() };
+}

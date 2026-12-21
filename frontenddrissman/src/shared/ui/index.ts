@@ -8,6 +8,8 @@ export { Field } from "./Field";
 export type { FieldProps } from "./Field";
 export { Modal } from "./Modal";
 export type { ModalProps } from "./Modal";
+export { TextArea } from "./TextArea";
+export type { TextAreaProps } from "./TextArea";
 export { Select } from "./Select";
 export type { SelectOption, SelectProps } from "./Select";
 export { StatusBadge } from "./StatusBadge";
