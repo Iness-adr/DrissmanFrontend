@@ -155,3 +155,22 @@ Les maquettes montrent un tunnel en 6 puis 4 étapes (compte, devis, CGV, pièce
 
 ### Écarts avec les maquettes
 « Ma progression 67 % » (code, conduite, créneau), « Paiement en attente de confirmation » en pastille, « Mes résultats », « Mes avis », cloche de notifications : non repris (phases suivantes, ou non calculables depuis le contrat). Le tableau de bord ne montre aucune valeur chiffrée qui ne vienne pas d'une opération MVP.
+
+## Espace secrétaire (prompt 9)
+
+### Décisions
+- **Deux niveaux de décision** : d'abord chaque pièce (`decideEnrollmentDocument`), ensuite le dossier (`decideEnrollmentFile`). Aucun bouton « Valider » global.
+- **Motifs** : obligatoire au rejet d'une pièce et pour un dossier incomplet (contrat), et pour toute décision sur un justificatif. Contrôlé à l'écran ; le serveur reste juge (`REASON_REQUIRED`).
+- **Boutons affichés** : décision de pièce seulement sur une pièce `PENDING`, décision de dossier seulement sur une inscription `SUBMITTED` dont le dossier n'est ni `COMPLETE` ni `REFUSED`. Le contrat ne dit pas si une pièce déjà décidée peut être revue : à confirmer.
+- **Compteurs** : `totalItems` des listes du contrat (une requête de taille 1 par état), décision 7.
+- **Visionneuse** : les fichiers passent par le BFF en `octet-stream` ; le format est reconnu aux premiers octets. Seuls PDF, JPEG et PNG sont affichés (URL locale `blob:`), les autres sont téléchargeables. L'image est rendue par `<img>` (URL locale, `next/image` ne s'applique pas), d'où l'avertissement de lint.
+- **Filtres** : `status` et `fileStatus` dans l'adresse, appliqués par le serveur (formulaire GET).
+
+### Écarts avec la maquette et limites du contrat
+- Colonne « Offre » : `Enrollment` ne porte pas le nom de l'offre, la catégorie de permis est affichée.
+- Recherche par nom de candidat : aucun paramètre au contrat, non faite.
+- Justificatif : la secrétaire n'a pas le droit de lire les séances (`getLesson`), seule la date du signalement est affichée.
+- « Valider / Relancer » dans la liste : remplacés par « Voir » ; les décisions se prennent dans la fiche.
+
+### Questions au backend
+1. Une décision sur une pièce ou un dossier peut-elle être revue ? 2. Exposer le nom de l'offre et la date de la séance (absence) au secrétariat. 3. Un paramètre de recherche par nom de candidat.

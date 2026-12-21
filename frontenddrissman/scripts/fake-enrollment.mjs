@@ -15,7 +15,7 @@ export function createEnrollmentBackend({ offers, port }) {
   const states = new Map();
   const payments = new Map(); // id -> { token, payment, polls, plan }
   const stateOf = token => {
-    if (!states.has(token)) states.set(token, { quotes: new Map(), enrollments: new Map(), replay: new Map(), requests: [], lessons: [], absences: new Map() });
+    if (!states.has(token)) states.set(token, { quotes: new Map(), enrollments: new Map(), replay: new Map(), requests: [], lessons: [], absences: new Map(), seeded: false });
     return states.get(token);
   };
 
@@ -67,6 +67,39 @@ export function createEnrollmentBackend({ offers, port }) {
     const link = result => `/pay/${id}/done?result=${result}&return=${encodeURIComponent(back)}`;
     return send(response, 200, `<!doctype html><html lang="fr"><meta charset="utf-8"><title>Faux fournisseur de carte</title><h1>Faux fournisseur de carte</h1><p>Montant : ${entry.payment.amount.amount} XAF</p><p><a href="${link("ok")}">Payer</a></p><p><a href="${link("ko")}">Refuser</a></p>`, "text/html; charset=utf-8");
   }
+
+  /** Dossiers et absences de démonstration pour le secrétariat (créés à la première lecture d'un site). */
+  function seedSite(state, siteId) {
+    if (state.seeded) return;
+    state.seeded = true;
+    const dossier = (name, index, extra = {}) => {
+      const id = randomUUID();
+      const documents = REQUIRED.map(type => ({ id: randomUUID(), documentType: type, versionNumber: 1, fileName: `${type.toLowerCase()}.pdf`, status: "PENDING", uploadedAt: iso(Date.now()) }));
+      state.enrollments.set(id, {
+        id, student: { id: randomUUID(), displayName: name }, organizationId: "00000000-0000-4000-8000-00000000000a", siteId, offerVersionId: randomUUID(), quoteId: randomUUID(), licenceCategory: "B",
+        status: "SUBMITTED", fileStatus: "UNDER_REVIEW", createdAt: iso(Date.now() - index * 60_000), submittedAt: iso(Date.now() - index * 60_000), documents, payments: [], account: null, ...extra
+      });
+    };
+    dossier("Candidate Alpha", 1);
+    dossier("Candidat Bravo", 2);
+    dossier("Candidate Charlie", 3, { fileStatus: "COMPLETE" });
+    for (const [name, status] of [["Candidat Delta", "JUSTIFICATION_SUBMITTED"], ["Candidate Echo", "AWAITING_JUSTIFICATION"]]) {
+      const id = randomUUID();
+      state.absences.set(id, { id, siteId, lessonId: randomUUID(), reportedBy: { id: randomUUID(), displayName: name }, reason: "Rendez-vous médical", type: "LATE_CANCELLATION", reportedAt: iso(Date.now() - 3_600_000), justificationDeadline: iso(Date.now() + 86_400_000), status, restoredMinutes: 0 });
+    }
+  }
+
+  const findDocument = (state, documentId) => {
+    for (const enrollment of state.enrollments.values()) {
+      const document = enrollment.documents.find(item => item.id === documentId);
+      if (document) return { enrollment, document };
+    }
+    return null;
+  };
+  const sendFile = response => {
+    response.writeHead(200, { "Content-Type": "application/octet-stream" });
+    response.end(PDF);
+  };
 
   /** Retourne `true` si la requête a été traitée. */
   async function handle(request, url, token, send, response) {
@@ -120,6 +153,17 @@ export function createEnrollmentBackend({ offers, port }) {
     }
     if (path === "/me/enrollments") return page([...state.enrollments.values()].reverse().map(publicEnrollment));
 
+    if (parts[0] === "enrollments" && parts[1] && parts[2] === "file-decisions" && method === "POST") {
+      const enrollment = state.enrollments.get(parts[1]);
+      if (!enrollment) return missing();
+      const input = JSON.parse((await readBody(request)).toString() || "{}");
+      if (enrollment.status !== "SUBMITTED") return problem(send, response, 409, "INVALID_STATUS_TRANSITION", "Transition impossible");
+      if (input.decision === "COMPLETE" && !REQUIRED.every(type => enrollment.documents.some(document => document.documentType === type && document.status === "VALID"))) return problem(send, response, 422, "DOCUMENTS_NOT_ALL_VALID", "Pièces non validées");
+      if (input.decision === "INCOMPLETE" && !input.reason) return problem(send, response, 422, "REASON_REQUIRED", "Motif requis");
+      enrollment.fileStatus = input.decision;
+      if (input.reason) enrollment.fileDecisionReason = input.reason;
+      return send(response, 200, publicEnrollment(enrollment));
+    }
     if (parts[0] === "enrollments" && parts[1]) {
       const enrollment = state.enrollments.get(parts[1]);
       if (!enrollment) return missing();
@@ -238,6 +282,42 @@ export function createEnrollmentBackend({ offers, port }) {
       await readBody(request);
       report.status = "JUSTIFICATION_SUBMITTED";
       return send(response, 201, report);
+    }
+
+    if (parts[0] === "sites" && parts[2] === "enrollments" && method === "GET") {
+      seedSite(state, parts[1]);
+      const { status, fileStatus } = Object.fromEntries(url.searchParams);
+      const size = Number(url.searchParams.get("size") ?? 20);
+      const number = Number(url.searchParams.get("page") ?? 0);
+      const found = [...state.enrollments.values()].filter(item => item.siteId === parts[1] && (!status || item.status === status) && (!fileStatus || item.fileStatus === fileStatus)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      return send(response, 200, { items: found.slice(number * size, (number + 1) * size).map(publicEnrollment), page: number, size, totalItems: found.length });
+    }
+    if (parts[0] === "sites" && parts[2] === "absence-reports" && method === "GET") {
+      seedSite(state, parts[1]);
+      const wanted = url.searchParams.get("status");
+      return page([...state.absences.values()].filter(item => item.siteId === parts[1] && (!wanted || item.status === wanted)));
+    }
+    if (parts[0] === "enrollment-documents" && parts[1]) {
+      const found = findDocument(state, parts[1]);
+      if (!found) return missing();
+      if (parts[2] === "content") return sendFile(response);
+      if (parts[2] === "decisions" && method === "POST") {
+        const input = JSON.parse((await readBody(request)).toString() || "{}");
+        if (input.decision === "REJECT" && !input.reason) return problem(send, response, 422, "REASON_REQUIRED", "Motif requis");
+        if (found.document.status !== "PENDING") return problem(send, response, 409, "INVALID_STATUS_TRANSITION", "Pièce déjà traitée");
+        found.document.status = input.decision === "VALIDATE" ? "VALID" : "REFUSED";
+        if (input.decision === "REJECT") found.document.rejectionReason = input.reason;
+        return send(response, 200, found.document);
+      }
+    }
+    if (parts[0] === "absence-reports" && parts[1] && (parts[2] === "document" || parts[2] === "decisions")) {
+      const report = state.absences.get(parts[1]);
+      if (!report) return missing();
+      if (parts[2] === "document") return sendFile(response);
+      const input = JSON.parse((await readBody(request)).toString() || "{}");
+      if (report.status !== "JUSTIFICATION_SUBMITTED") return problem(send, response, 409, "JUSTIFICATION_NOT_SUBMITTED", "Aucun justificatif");
+      report.status = input.decision === "JUSTIFY" ? "JUSTIFIED" : "JUSTIFICATION_REJECTED";
+      return send(response, 200, report);
     }
 
     if (parts[0] === "payments" && parts[1]) {

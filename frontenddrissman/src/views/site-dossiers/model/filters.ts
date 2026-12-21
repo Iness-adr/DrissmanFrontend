@@ -1,0 +1,18 @@
+import type { EnrollmentStatus, FileStatus } from "@/shared/api";
+
+export const ENROLLMENT_STATUSES = ["DRAFT", "SUBMITTED", "ACTIVE", "REFUSED", "TERMINATED", "COMPLETED"] as const satisfies readonly EnrollmentStatus[];
+export const FILE_STATUSES = ["PENDING", "UNDER_REVIEW", "INCOMPLETE", "COMPLETE", "REFUSED"] as const satisfies readonly FileStatus[];
+
+export type DossierFilters = { status?: EnrollmentStatus; fileStatus?: FileStatus };
+
+/** Une valeur inconnue dans l'adresse est ignorée (pas de 400 pour un lien modifié à la main). */
+export function parseFilters(params: { status?: string | undefined; fileStatus?: string | undefined }): DossierFilters {
+  const status = ENROLLMENT_STATUSES.find(value => value === params.status);
+  const fileStatus = FILE_STATUSES.find(value => value === params.fileStatus);
+  return { ...(status ? { status } : {}), ...(fileStatus ? { fileStatus } : {}) };
+}
+
+export function dossiersHref(filters: DossierFilters, page: number): string {
+  const query = new URLSearchParams({ ...filters, ...(page > 0 ? { page: String(page) } : {}) }).toString();
+  return query ? `/secretaire/dossiers?${query}` : "/secretaire/dossiers";
+}
