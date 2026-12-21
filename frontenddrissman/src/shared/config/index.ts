@@ -1,4 +1,5 @@
 export { EnvError, getPublicEnv, getServerEnv } from "./env";
+export { CONTACT } from "./contact";
 export type { PublicEnv, ServerEnv } from "./env";
 export { isDevUiEnabled } from "./dev-ui";
 export { serverEnvSchema } from "./env";

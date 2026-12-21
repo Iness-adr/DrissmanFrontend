@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { countUnread } from "@/entities/notification/server";
 import type { Role } from "@/shared/api";
 import { getActiveSite, getSessionContext, rolesOf } from "@/shared/auth";
 import { menuFor, SPACES } from "@/shared/config";
 import { EmptyState } from "@/shared/ui";
+import { AccountLinks } from "@/widgets/account-links";
 import { AppShell } from "@/widgets/app-shell";
 import { RoleNavigation } from "@/widgets/role-navigation";
 import { SiteSwitcher } from "@/widgets/site-switcher";
@@ -21,6 +23,8 @@ export async function SpaceLayout({ role, children }: { role: Role; children: Re
 
   const { active: activeSite, choices: sites } = allowed ? await getActiveSite(context, role) : { active: undefined, choices: [] };
 
+  const unread = await countUnread();
+
   const links = allowed
     ? [{ href: space.path, label: "Accueil" }, ...menuFor(role).map(item => ({ href: `${space.path}/${item.slug}`, label: item.label }))]
     : [];
@@ -28,7 +32,7 @@ export async function SpaceLayout({ role, children }: { role: Role; children: Re
 
   return (
     <AppShell
-      userName={context.displayName}
+      accountLinks={<AccountLinks userName={context.displayName} unread={unread} />}
       spaceLabel={space.label}
       siteSwitcher={activeSite ? <SiteSwitcher sites={sites} activeId={activeSite.id} /> : undefined}
       navigation={

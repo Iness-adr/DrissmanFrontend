@@ -3,9 +3,8 @@
 import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ApiError, downloadEnrollmentDocument, downloadJustification, toApiError } from "@/shared/api";
-import { useHydrated } from "@/shared/lib";
+import { sniffType, useHydrated, type ViewableType } from "@/shared/lib";
 import { ApiErrorPanel, Button, Modal } from "@/shared/ui";
-import { sniffType, type ViewableType } from "../model/sniff";
 import styles from "./DocumentViewer.module.css";
 
 export type DocumentSource = { kind: "enrollment-document" | "justification"; id: string };

@@ -8,7 +8,8 @@ import { cx, useHydrated } from "@/shared/lib";
 import styles from "./AppShell.module.css";
 
 export type AppShellProps = {
-  userName: string;
+  /** Cloche et lien de profil (en-tête). */
+  accountLinks: ReactNode;
   spaceLabel: string;
   navigation: ReactNode;
   siteSwitcher?: ReactNode;
@@ -16,7 +17,7 @@ export type AppShellProps = {
 };
 
 /** Coque des espaces connectés : sidebar bleu nuit (repliée sur mobile), en-tête et contenu. */
-export function AppShell({ userName, spaceLabel, navigation, siteSwitcher, children }: AppShellProps) {
+export function AppShell({ accountLinks, spaceLabel, navigation, siteSwitcher, children }: AppShellProps) {
   const pathname = usePathname();
   const hydrated = useHydrated();
   // Le menu mobile se ferme de lui-même dès que l'adresse change.
@@ -49,7 +50,7 @@ export function AppShell({ userName, spaceLabel, navigation, siteSwitcher, child
       <div className={styles.body}>
         <header className={styles.header}>
           {siteSwitcher ?? <span />}
-          <p className={styles.user}>{userName}</p>
+          <div className={styles.user}>{accountLinks}</div>
         </header>
         <main className={styles.content}>{children}</main>
       </div>
