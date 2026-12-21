@@ -295,3 +295,11 @@ Aucun changement de parcours, de filtre, d'appel d'API ni de donnée.
 - Notes aux barèmes du contrat (véhicule /5, circulation /8, créneau /7), et non « /5 » partout ou en étoiles comme sur les maquettes.
 - « Élèves à encadrer » et la page des quotas se déduisent des séances à venir : le contrat n'a pas de liste des élèves d'un moniteur. **Question au backend.**
 - Non repris : « Taux de réussite » (aucune opération), « Avis d’aptitude » (écran non dessiné), « Messagerie ».
+
+## Espaces super-gérant et super-administrateur d'après les maquettes (`feat/maquette-reseau-admin`, 21/12/2026)
+- Super-gérant : tableau de bord du réseau, sites (ajout), personnel par site (le super-gérant nomme aussi les gérants).
+- Super-administrateur : supervision, demandes d'intégration (pièces, décision motivée), utilisateurs (rôles de plateforme), modération des avis signalés, commissions (barèmes et liste).
+- Opérations hors MVP affichées en mode maquette : `getOrganizationDashboard`, `getPlatformDashboard`, commissions (APRES_MVP), modération des avis (SEMESTRE_2).
+- La répartition par ville est calculée à partir des inscriptions actives des sites du tableau de bord.
+- Non repris : « Flotte globale » et « Examens » (SEMESTRE_2), « Statistiques » et « Paramètres » (aucune opération), « Importer les résultats » (sessions d'examen non construites).
+- **Question au backend** : `listRoleAssignments` ne renvoie que l'identifiant du compte, pas le nom de la personne ; l'interface en affiche les 8 premiers caractères.

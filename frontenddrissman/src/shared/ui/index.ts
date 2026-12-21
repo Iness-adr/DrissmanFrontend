@@ -45,3 +45,7 @@ export { ProgressRing } from "./ProgressRing";
 export { default as dashboardStyles } from "./dashboard.module.css";
 export { LineChart } from "./LineChart";
 export type { LinePoint } from "./LineChart";
+export { ReasonAction } from "./ReasonAction";
+export type { ReasonActionProps } from "./ReasonAction";
+export { DonutChart } from "./DonutChart";
+export type { DonutSlice } from "./DonutChart";

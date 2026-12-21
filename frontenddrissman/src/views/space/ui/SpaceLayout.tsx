@@ -34,7 +34,8 @@ export async function SpaceLayout({ role, children }: { role: Role; children: Re
     <AppShell
       accountLinks={<AccountLinks userName={context.displayName} unread={unread} />}
       spaceLabel={space.label}
-      siteSwitcher={activeSite ? <SiteSwitcher sites={sites} activeId={activeSite.id} /> : undefined}
+      // Le super-gérant pilote tout le réseau : un « site actif » n'aurait aucun effet.
+      siteSwitcher={activeSite && role !== "SUPER_GERANT" ? <SiteSwitcher sites={sites} activeId={activeSite.id} /> : undefined}
       navigation={
         <>
           <RoleNavigation label={`Menu ${space.label}`} links={links} />

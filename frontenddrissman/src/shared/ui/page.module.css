@@ -60,8 +60,12 @@
   padding: var(--space-1) 0;
 }
 
-.row a[aria-current="true"] {
+.row a[aria-current="true"],
+.row a[aria-current="page"] {
+  border-bottom: 3px solid var(--color-blue);
+  color: var(--text-main);
   font-weight: 700;
+  text-decoration: none;
 }
 
 .hours {

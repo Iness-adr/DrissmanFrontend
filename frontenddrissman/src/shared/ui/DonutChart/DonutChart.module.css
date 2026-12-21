@@ -1,0 +1,45 @@
+.donut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.donut svg {
+  width: 9rem;
+  height: 9rem;
+  transform: rotate(-90deg);
+}
+
+.donut circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.donut ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.donut li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.donut li span {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+}
+
+.donut circle:nth-child(1) { stroke: var(--color-blue); }
+.donut circle:nth-child(2) { stroke: var(--color-teal); }
+.donut circle:nth-child(3) { stroke: var(--color-blue-night); }
+.donut circle:nth-child(4) { stroke: var(--color-steel); }
+.donut li:nth-child(1) span { background: var(--color-blue); }
+.donut li:nth-child(2) span { background: var(--color-teal); }
+.donut li:nth-child(3) span { background: var(--color-blue-night); }
+.donut li:nth-child(4) span { background: var(--color-steel); }

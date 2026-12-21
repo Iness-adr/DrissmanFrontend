@@ -7,12 +7,16 @@ import { ApiError, createAssignment, toApiError, type LicenceCode } from "@/shar
 import { useHydrated } from "@/shared/lib";
 import { ApiErrorPanel, Button, Checkbox, Field, Select, pageStyles as styles } from "@/shared/ui";
 
-/** createAssignment – ORG-003. La nomination d'un gérant est réservée au super-gérant : rôle non proposé. */
-export function AddAssignment({ siteId }: { siteId: string }) {
+type StaffRole = "MONITEUR" | "SECRETAIRE" | "GERANT";
+const STAFF_LABELS: Record<StaffRole, string> = { MONITEUR: "Moniteur", SECRETAIRE: "Secrétaire", GERANT: "Gérant" };
+const SITE_ROLES: StaffRole[] = ["MONITEUR", "SECRETAIRE"];
+
+/** createAssignment – ORG-003. La nomination d'un gérant est réservée au super-gérant : proposée seulement sur demande. */
+export function AddAssignment({ siteId, roles = SITE_ROLES }: { siteId: string; roles?: StaffRole[] }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [userId, setUserId] = useState("");
-  const [role, setRole] = useState<"MONITEUR" | "SECRETAIRE">("MONITEUR");
+  const [role, setRole] = useState<StaffRole>(roles[0] ?? "MONITEUR");
   const [categories, setCategories] = useState<LicenceCode[]>([]);
   const [errors, setErrors] = useState<{ userId?: string; categories?: string }>({});
   const [state, setState] = useState<"idle" | "pending" | "done">("idle");
@@ -48,11 +52,8 @@ export function AddAssignment({ siteId }: { siteId: string }) {
       <Select
         label="Rôle"
         value={role}
-        onChange={event => setRole(event.target.value as "MONITEUR" | "SECRETAIRE")}
-        options={[
-          { value: "MONITEUR", label: "Moniteur" },
-          { value: "SECRETAIRE", label: "Secrétaire" }
-        ]}
+        onChange={event => setRole(event.target.value as StaffRole)}
+        options={roles.map(value => ({ value, label: STAFF_LABELS[value] }))}
       />
       {role === "MONITEUR" ? (
         <fieldset className={styles.row}>

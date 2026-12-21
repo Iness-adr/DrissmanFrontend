@@ -63,9 +63,11 @@ export const SPACES: Readonly<Record<Role, Space>> = {
     path: "/admin",
     label: "Administration",
     items: [
-      { slug: "auto-ecoles", label: "Auto-écoles à instruire", phase: "MVP" },
-      { slug: "roles", label: "Rôles", phase: "MVP" },
-      { slug: "tableau-de-bord", label: "Tableau de bord", phase: "APRES_MVP" },
+      { slug: "auto-ecoles", label: "Auto-écoles", phase: "MVP" },
+      { slug: "roles", label: "Utilisateurs", phase: "MVP" },
+      // mode maquette : modération (contrat : SEMESTRE_2) et commissions (APRES_MVP) sont affichées.
+      { slug: "moderation", label: "Modération", phase: "MVP" },
+      { slug: "commissions", label: "Commissions", phase: "MVP" },
       { slug: "litiges", label: "Litiges", phase: "SEMESTRE_2" }
     ]
   }

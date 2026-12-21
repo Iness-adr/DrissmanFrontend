@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BookOpen, Building2, CalendarDays, Car, ClipboardList, CreditCard, FileCheck, Gauge, LayoutDashboard, ListChecks, Scale, ShieldCheck, Tag, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, Building2, CalendarDays, Car, ClipboardList, CreditCard, FileCheck, Gauge, LayoutDashboard, ListChecks, Percent, Scale, ShieldCheck, Star, Tag, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./RoleNavigation.module.css";
@@ -11,7 +11,7 @@ export type NavigationLink = { href: string; label: string };
 const ICONS: Record<string, LucideIcon> = {
   inscriptions: ClipboardList, planning: CalendarDays, paiements: CreditCard, theorie: BookOpen, dossiers: FileCheck,
   justificatifs: ListChecks, finances: Wallet, flotte: Car, offres: Tag, personnel: Users, sites: Building2, quotas: Gauge,
-  "auto-ecoles": Building2, roles: ShieldCheck, litiges: Scale, profil: UserRound, notifications: Bell
+  "auto-ecoles": Building2, roles: ShieldCheck, litiges: Scale, moderation: Star, commissions: Percent, profil: UserRound, notifications: Bell
 };
 
 const iconFor = (href: string): LucideIcon => ICONS[href.split("/")[2] ?? href.slice(1)] ?? LayoutDashboard;
