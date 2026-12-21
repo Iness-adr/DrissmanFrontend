@@ -19,5 +19,7 @@ export function getAuthSetup(): { provider: AuthProvider; appBaseUrl: string } |
   if (!env.success) return null;
   const { AUTH_PROVIDER, FAKE_KERNEL_URL, APP_BASE_URL } = env.data;
   if (AUTH_PROVIDER !== "fake" || !FAKE_KERNEL_URL || !APP_BASE_URL) return null;
+  // Le faux Kernel connecte n'importe qui : en production il faut le demander explicitement (tests e2e).
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_FAKE_AUTH !== "true") return null;
   return { provider: createFakeProvider(FAKE_KERNEL_URL), appBaseUrl: APP_BASE_URL };
 }

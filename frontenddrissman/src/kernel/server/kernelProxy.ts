@@ -13,37 +13,44 @@ import { NextRequest, NextResponse } from "next/server";
  *     les identifiants du serveur.
  */
 
-/** En-têtes de la requête navigateur qu'on accepte de relayer au Kernel. */
-const FORWARDABLE_REQUEST_HEADERS = [
-  "accept",
-  "accept-language",
-  "content-type",
-  // Session utilisateur (JWT Kernel) : c'est bien l'utilisateur qui s'authentifie, pas le serveur.
-  "authorization",
-  // Contexte métier : le Kernel les revalide contre la session signée.
-  "x-organization-id",
-  "x-agency-id"
-];
+/**
+ * En-têtes de la requête navigateur relayés. Ni jeton ni contexte (organisation, agence, tenant) :
+ * le navigateur n'en détient aucun, et le relais ajoute la clé du serveur.
+ */
+const FORWARDABLE_REQUEST_HEADERS = ["accept", "accept-language", "content-type"];
+
+/** Ni « .. », ni « % » (double encodage), ni « ; », ni « \\ ». */
+const SAFE_SEGMENT = /^[A-Za-z0-9._~-]+$/;
+const SAFE_METHODS = ["GET", "HEAD"];
+const MAX_BODY_BYTES = 1024 * 1024;
 
 /** En-têtes de réponse à ne jamais renvoyer tels quels au navigateur. */
-const STRIPPED_RESPONSE_HEADERS = ["content-encoding", "content-length", "transfer-encoding", "connection"];
+const STRIPPED_RESPONSE_HEADERS = ["content-encoding", "content-length", "transfer-encoding", "connection", "set-cookie"];
 
 function kernelBaseUrl(): string {
   return (process.env.KERNEL_BASE_URL ?? "https://kernel-core.yowyob.com").replace(/\/$/, "");
 }
 
 function allowedPathPrefixes(): string[] {
-  return (process.env.KERNEL_ALLOWED_PATH_PREFIXES ?? "api/")
+  return (process.env.KERNEL_ALLOWED_PATH_PREFIXES ?? "")
     .split(",")
     .map(prefix => prefix.trim().replace(/^\//, ""))
     .filter(Boolean);
 }
 
-/** Bloque la traversée de chemin et tout endpoint hors périmètre déclaré. */
-function isPathAllowed(suffix: string): boolean {
-  if (suffix.includes("..")) return false;
+/** Même règle que le relais Drissman (cette couche ne peut pas importer `shared`). */
+function isSameOrigin(request: NextRequest): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  if (site) return site === "same-origin";
+  const origin = request.headers.get("origin");
+  return origin !== null && URL.canParse(origin) && new URL(origin).host === request.headers.get("host");
+}
+
+/** Fermé par défaut : sans périmètre déclaré, rien n'est relayé. */
+function isPathAllowed(path: string[]): boolean {
+  if (!path.every(segment => SAFE_SEGMENT.test(segment) && segment !== "." && segment !== "..")) return false;
+  const suffix = path.join("/");
   const prefixes = allowedPathPrefixes();
-  if (prefixes.length === 0) return true;
   return prefixes.some(prefix => suffix === prefix.replace(/\/$/, "") || suffix.startsWith(prefix));
 }
 
@@ -60,9 +67,8 @@ function buildHeaders(request: NextRequest): Headers {
   if (clientId) headers.set("X-Client-Id", clientId);
   if (apiKey) headers.set("X-Api-Key", apiKey);
 
-  // Le tenant peut venir de la session (en-tête client) mais le Kernel le revalide ; à défaut on
-  // retombe sur le tenant configuré côté serveur.
-  const tenantId = request.headers.get("x-tenant-id") ?? process.env.KERNEL_TENANT_ID;
+  // Le tenant vient de la configuration du serveur, jamais d'un en-tête du client.
+  const tenantId = process.env.KERNEL_TENANT_ID;
   if (tenantId) headers.set("X-Tenant-Id", tenantId);
 
   return headers;
@@ -70,15 +76,13 @@ function buildHeaders(request: NextRequest): Headers {
 
 export async function proxyKernelRequest(request: NextRequest, path: string[]): Promise<NextResponse> {
   const suffix = path.join("/");
-  if (!isPathAllowed(suffix)) {
-    return NextResponse.json(
-      { success: false, message: "Chemin Kernel non autorisé par le BFF.", errorCode: "PATH_NOT_ALLOWED" },
-      { status: 403 }
-    );
-  }
+  const refuse = (status: number, errorCode: string, message: string) => NextResponse.json({ success: false, message, errorCode }, { status });
+  if (!isPathAllowed(path)) return refuse(403, "PATH_NOT_ALLOWED", "Chemin Kernel non autorisé par le BFF.");
+  if (!SAFE_METHODS.includes(request.method) && !isSameOrigin(request)) return refuse(403, "CROSS_ORIGIN", "Origine refusée.");
 
   const target = `${kernelBaseUrl()}/${suffix}${request.nextUrl.search}`;
-  const body = ["GET", "HEAD"].includes(request.method) ? undefined : await request.arrayBuffer();
+  const body = SAFE_METHODS.includes(request.method) ? undefined : await request.arrayBuffer();
+  if (body && body.byteLength > MAX_BODY_BYTES) return refuse(413, "BODY_TOO_LARGE", "Corps trop volumineux.");
 
   const response = await fetch(target, {
     method: request.method,
@@ -90,6 +94,10 @@ export async function proxyKernelRequest(request: NextRequest, path: string[]): 
 
   const responseHeaders = new Headers(response.headers);
   for (const name of STRIPPED_RESPONSE_HEADERS) responseHeaders.delete(name);
+
+  responseHeaders.set("Cache-Control", "no-store");
+  responseHeaders.set("X-Content-Type-Options", "nosniff");
+  responseHeaders.set("Content-Security-Policy", "default-src 'none'; sandbox");
 
   return new NextResponse(response.body, {
     status: response.status,

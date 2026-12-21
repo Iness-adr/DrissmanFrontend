@@ -317,3 +317,10 @@ Aucun changement de parcours, de filtre, d'appel d'API ni de donnée.
 - Connexion : **le formulaire e-mail et mot de passe et les boutons Google et Facebook des maquettes ne sont pas repris.** La connexion est déléguée au service de connexion (SSO) ; Drissman ne voit jamais un mot de passe.
 - Contact : pas d'icônes de réseaux sociaux, faute de comptes réels. Coordonnées toujours fictives.
 - FAQ : réponses rédigées à partir du contrat, à faire valider avant mise en ligne.
+
+## Durcissement de la sécurité (`fix/security-hardening`, 21/12/2026, demande explicite)
+- **Relais du Kernel** (`src/kernel/server/kernelProxy.ts`, fichier du squelette, modifié à la demande) : fermé par défaut ; ne relaie plus `Authorization`, organisation, agence ni tenant du navigateur ; écritures limitées à la même origine ; `Set-Cookie` retiré. **Quand le Kernel sera activé**, déclarer les préfixes et revoir avec l'équipe Core les en-têtes à relayer.
+- **En-têtes** : politique de sécurité du contenu, HSTS, Permissions-Policy. `script-src` garde `'unsafe-inline'` (Next en a besoin sans nonce) : protection partielle contre l'injection de script.
+- **Débit** : 5 écritures publiques par minute et par adresse, 60 au total, en mémoire et par instance. La limite de référence reste à poser sur le serveur frontal et le backend.
+- **Faux fournisseur de connexion** : refusé en production sauf `ALLOW_FAKE_AUTH=true` (tests e2e).
+- **Reste ouvert** : la déconnexion n'efface que le cookie ; révoquer le jeton exige une opération du Kernel, inconnue à ce jour.

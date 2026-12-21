@@ -34,6 +34,9 @@ export default defineConfig({
       env: {
         ENABLE_DEV_UI: "true",
         AUTH_PROVIDER: "fake",
+        ALLOW_FAKE_AUTH: "true",
+        // Aucun test ne doit atteindre le vrai Kernel, quel que soit le .env.local.
+        KERNEL_ALLOWED_PATH_PREFIXES: "",
         FAKE_KERNEL_URL: fakeKernel,
         DRISSMAN_API_URL: fakeKernel,
         APP_BASE_URL: `http://localhost:${port}`

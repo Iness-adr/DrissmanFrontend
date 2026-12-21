@@ -143,3 +143,15 @@ describe("relais BFF", () => {
     expect(response.status).toBe(502);
   });
 });
+
+describe("limite de débit des écritures publiques", () => {
+  it("répond 429 à la sixième écriture de la même adresse en une minute", async () => {
+    vi.stubEnv("DRISSMAN_API_URL", "http://backend.limit");
+    server.use(http.post("http://backend.limit/*", () => new HttpResponse(null, { status: 202 })));
+    const send = () =>
+      proxyBffRequest(new NextRequest("http://app.local/api/bff/api/v1/public/contact-messages", { method: "POST", headers: { "sec-fetch-site": "same-origin", "x-forwarded-for": "203.0.113.9" } }), ["api", "v1", "public", "contact-messages"]);
+    const statuses: number[] = [];
+    for (let index = 0; index < 6; index += 1) statuses.push((await send()).status);
+    expect(statuses).toEqual([202, 202, 202, 202, 202, 429]);
+  });
+});

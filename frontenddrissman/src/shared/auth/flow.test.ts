@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "../../../tests/mocks/server";
 import { handleCallback, logout, startLogin } from "./flow";
+import { getAuthSetup } from "./provider";
 import { safeNextPath } from "./request";
 
 beforeEach(() => {
@@ -72,5 +73,15 @@ describe("connexion", () => {
     vi.stubEnv("AUTH_PROVIDER", "");
     const response = startLogin(new NextRequest("http://app.local/login/start"));
     expect(response.headers.get("location")).toBe("http://app.local/login");
+  });
+});
+
+describe("faux fournisseur de connexion", () => {
+  it("est refusé en production sans accord explicite", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(getAuthSetup()).toBeNull();
+    vi.stubEnv("ALLOW_FAKE_AUTH", "true");
+    expect(getAuthSetup()).not.toBeNull();
+    vi.unstubAllEnvs();
   });
 });

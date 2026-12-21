@@ -37,7 +37,7 @@ export const serverEnvSchema = z.object({
   /** Préfixes de chemins Kernel atteignables, séparés par des virgules. */
   KERNEL_ALLOWED_PATH_PREFIXES: z
     .string()
-    .default("api/")
+    .default("")
     .transform(value =>
       value
         .split(",")

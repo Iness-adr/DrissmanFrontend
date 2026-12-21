@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { serverEnvSchema, SESSION_COOKIE } from "@/shared/config";
 import { COOKIE_OPTIONS } from "./cookies";
+import { createRateLimiter } from "./rateLimit";
 import { isSameOrigin } from "./request";
 
 /** En-têtes du navigateur relayés. Tout le reste (tenant, Authorization, Cookie…) est abandonné. */
@@ -13,6 +14,9 @@ const SAFE_METHODS = ["GET", "HEAD"];
 const TIMEOUT_MS = 30_000;
 /** Taille maximale d'un corps relayé (pièces comprises). Le contrat n'en fixe aucune : à confirmer. */
 export const MAX_BODY_BYTES = 10 * 1024 * 1024;
+/** Écritures sans compte (message de contact) : par adresse, puis toutes adresses confondues. */
+const perClient = createRateLimiter(5, 60_000);
+const everyone = createRateLimiter(60, 60_000);
 
 function problem(status: number, code: string, title: string): NextResponse {
   return NextResponse.json({ title, status, code }, { status, headers: { "Content-Type": "application/problem+json", "Cache-Control": "no-store" } });
@@ -33,6 +37,11 @@ export async function proxyBffRequest(request: NextRequest, segments: string[]):
   if (!isAllowedPath(segments)) return problem(404, "PATH_NOT_ALLOWED", "Chemin non relayé");
   if (!SAFE_METHODS.includes(request.method) && !isSameOrigin(request)) {
     return problem(403, "CROSS_ORIGIN", "Origine refusée");
+  }
+  if (!SAFE_METHODS.includes(request.method) && segments[2] === "public") {
+    // La dernière adresse est ajoutée par notre serveur frontal ; les précédentes viennent du client.
+    const client = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "inconnu";
+    if (!perClient(client) || !everyone("public")) return problem(429, "TOO_MANY_REQUESTS", "Trop de demandes, réessayez dans une minute");
   }
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
     return problem(413, "BODY_TOO_LARGE", "Fichier trop volumineux");
