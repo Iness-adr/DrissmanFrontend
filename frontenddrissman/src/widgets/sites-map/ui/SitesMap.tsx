@@ -118,7 +118,7 @@ export function SitesMap({ points, showCard = true, label }: { points: MapPoint[
       <div ref={container} className={styles.map} role="region" aria-label={label} />
       {showCard && current ? (
         <div className={styles.popup}>
-          <div className={styles.thumb}>{current.photoUrl?.startsWith("/") ? <Image src={current.photoUrl} alt="" fill sizes="4rem" /> : null}</div>
+          <div className={styles.thumb}>{current.photoUrl?.startsWith("/") ? <Image src={current.photoUrl} alt="" fill sizes="8rem" /> : null}</div>
           <div className={styles.text}>
             <strong>{current.name}</strong>
             {current.rating !== undefined ? (

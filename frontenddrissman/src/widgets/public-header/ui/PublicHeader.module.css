@@ -130,6 +130,7 @@
   }
 
   .link {
-    font-size: var(--fs-small);
+    font-size: var(--fs-caption);
+    white-space: nowrap;
   }
 }

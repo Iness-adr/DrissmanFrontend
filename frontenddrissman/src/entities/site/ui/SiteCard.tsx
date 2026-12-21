@@ -10,7 +10,7 @@ import styles from "./SiteCard.module.css";
 export function SiteCard({ site }: { site: PublicSiteSummary }) {
   return (
     <article className={styles.card}>
-      <div className={styles.photo}>{site.photoUrl?.startsWith("/") ? <Image src={site.photoUrl} alt="" fill sizes="7rem" /> : null}</div>
+      <div className={styles.photo}>{site.photoUrl?.startsWith("/") ? <Image src={site.photoUrl} alt="" fill sizes="14rem" /> : null}</div>
       <div className={styles.body}>
         <div className={styles.head}>
           <h3 className={styles.name}>

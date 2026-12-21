@@ -81,3 +81,11 @@ test("mobile : les filtres se replient et les résultats sont visibles sans les 
   await page.getByRole("button", { name: "Appliquer les filtres" }).click();
   await expect(page).toHaveURL(/ville=Douala/);
 });
+
+test("mobile : les quatre entrées du menu tiennent sur une rangée", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Navigation principale" });
+  const tops = await Promise.all([nav.getByRole("link", { name: "Rechercher" }), nav.getByText("Pour les auto-écoles")].map(async item => (await item.boundingBox())!.y));
+  expect(Math.abs(tops[0]! - tops[1]!)).toBeLessThan(5);
+});
