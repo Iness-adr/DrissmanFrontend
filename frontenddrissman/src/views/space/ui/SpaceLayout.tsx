@@ -1,9 +1,8 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Role } from "@/shared/api";
-import { getSessionContext, getSiteChoices, rolesOf } from "@/shared/auth";
-import { ACTIVE_SITE_COOKIE, menuFor, SPACES } from "@/shared/config";
+import { getActiveSite, getSessionContext, rolesOf } from "@/shared/auth";
+import { menuFor, SPACES } from "@/shared/config";
 import { EmptyState } from "@/shared/ui";
 import { AppShell } from "@/widgets/app-shell";
 import { RoleNavigation } from "@/widgets/role-navigation";
@@ -20,9 +19,7 @@ export async function SpaceLayout({ role, children }: { role: Role; children: Re
   // L'élève n'a pas d'affectation : il est autorisé parce que son dossier lui appartient (contrat).
   const allowed = role === "ELEVE" || roles.includes(role);
 
-  const sites = allowed ? await getSiteChoices(context, role) : [];
-  const preferred = (await cookies()).get(ACTIVE_SITE_COOKIE)?.value;
-  const activeSite = sites.find(site => site.id === preferred) ?? sites[0];
+  const { active: activeSite, choices: sites } = allowed ? await getActiveSite(context, role) : { active: undefined, choices: [] };
 
   const links = allowed
     ? [{ href: space.path, label: "Accueil" }, ...menuFor(role).map(item => ({ href: `${space.path}/${item.slug}`, label: item.label }))]

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { ApiError, getMyContext, getSite, listOrganizationSites, type Role, type UserContext } from "@/shared/api";
-import { SESSION_COOKIE } from "@/shared/config";
+import { ACTIVE_SITE_COOKIE, SESSION_COOKIE } from "@/shared/config";
 
 export type SiteChoice = { id: string; label: string };
 
@@ -58,4 +58,11 @@ export async function getSiteChoices(context: UserContext, role: Role): Promise<
     ]);
   }
   return [...named].map(([id, name], index) => ({ id, label: name ?? `Site ${index + 1}` }));
+}
+
+/** Site choisi dans le sélecteur (cookie), sinon le premier site du rôle. `undefined` : aucune affectation de site. */
+export async function getActiveSite(context: UserContext, role: Role): Promise<{ active: SiteChoice | undefined; choices: SiteChoice[] }> {
+  const choices = await getSiteChoices(context, role);
+  const preferred = (await cookies()).get(ACTIVE_SITE_COOKIE)?.value;
+  return { active: choices.find(site => site.id === preferred) ?? choices[0], choices };
 }

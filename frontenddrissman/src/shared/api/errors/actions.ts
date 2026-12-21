@@ -14,13 +14,14 @@ export function actionFor(error: ApiError, context: ErrorContext = {}): ErrorAct
       return context.siteId ? { label: "Voir les autres offres de l’auto-école", href: `/sites/${context.siteId}` } : { label: "Chercher une offre", href: "/sites" };
     case "INSTALLMENT_ALREADY_PAID":
     case "INVALID_STATUS_TRANSITION":
+    case "JUSTIFICATION_NOT_SUBMITTED":
       return { label: "Actualiser", callback: "retry" };
     case "ACTIVE_ENROLLMENT_EXISTS":
     case "REGISTRATION_ALREADY_EXISTS":
       return { label: "Voir mes inscriptions", href: "/eleve/inscriptions" };
     case "DOCUMENTS_NOT_ALL_VALID":
     case "CONSENT_MISSING":
-      return { label: "Vérifier mon dossier", href: "#pieces" };
+      return { label: "Voir les pièces", href: "#pieces" };
   }
   switch (error.kind) {
     case "unauthorized":
