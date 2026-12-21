@@ -1,0 +1,42 @@
+/* La colonne des critères reste visible quand le tableau défile. */
+.region th[scope="row"],
+.region thead th:first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  background: var(--card-bg);
+}
+
+.region td,
+.region thead th + th {
+  min-width: 11rem;
+}
+
+.region tbody tr:nth-child(even) > * {
+  background: var(--color-blue-faint);
+}
+
+.compare aside h2 {
+  font-size: var(--fs-h4);
+}
+
+.hint {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  .compare h1 {
+    font-size: var(--fs-h3);
+  }
+
+  .hint {
+    display: block;
+    color: var(--text-body);
+    font-size: var(--fs-small);
+  }
+
+  .region th[scope="row"],
+  .region thead th:first-child {
+    max-width: 7rem;
+  }
+}

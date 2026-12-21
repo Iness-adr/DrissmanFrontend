@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Comparateur d’offres",
   description: "Comparez jusqu’à trois offres de formation au permis de conduire : prix, heures, pièces et conditions.",
-  alternates: { canonical: "/comparateur" }
+  alternates: { canonical: "/comparateur" },
+  openGraph: { title: "Comparateur d’offres", description: "Comparez jusqu’à trois offres de formation au permis de conduire.", url: "/comparateur", siteName: "Drissman", locale: "fr_CM", type: "website" }
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ offre?: string | string[] }> }) {

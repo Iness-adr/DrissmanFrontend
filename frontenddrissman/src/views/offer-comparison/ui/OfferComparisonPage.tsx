@@ -4,7 +4,9 @@ import { DOCUMENT_LABELS, getComparison, installmentLabel, OfferColumn } from "@
 import { CompareBar, RemoveFromComparison, SyncSelection } from "@/features/compare-offers";
 import type { PublicOffer } from "@/shared/api";
 import { formatDate, formatDuration, formatMoney } from "@/shared/lib";
+import { cx } from "@/shared/lib";
 import { ButtonLink, EmptyState, pageStyles as styles } from "@/shared/ui";
+import local from "./OfferComparisonPage.module.css";
 
 const list = (items: string[]): ReactNode =>
   items.length === 0 ? (
@@ -37,7 +39,7 @@ export async function OfferComparisonPage({ offerIds }: { offerIds: string[] }) 
   const offers = await getComparison(offerIds);
 
   return (
-    <main className={styles.page}>
+    <main className={cx(styles.page, local.compare)}>
       <h1>Comparateur d’offres</h1>
       {offers === null ? (
         <EmptyState
@@ -68,7 +70,8 @@ export async function OfferComparisonPage({ offerIds }: { offerIds: string[] }) 
               </li>
             ))}
           </ul>
-          <div className={styles.scroll} role="region" aria-label="Tableau comparatif" tabIndex={0}>
+          {offers.length > 1 ? <p className={local.hint}>Faites défiler le tableau de côté pour comparer les offres.</p> : null}
+          <div className={cx(styles.scroll, local.region)} role="region" aria-label="Tableau comparatif" tabIndex={0}>
             <table className={styles.table}>
               <caption className="sr-only">Comparaison des offres sélectionnées</caption>
               <thead>

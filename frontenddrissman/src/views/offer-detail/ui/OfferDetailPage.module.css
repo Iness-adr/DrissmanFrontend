@@ -144,3 +144,21 @@
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
+
+/* Le comparateur reste sous les yeux pendant la lecture des conditions. */
+@media (min-width: 64rem) {
+  .columns > aside {
+    position: sticky;
+    top: var(--space-3);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .price {
+    font-size: var(--fs-h3);
+  }
+
+  .compare {
+    grid-template-columns: 1fr;
+  }
+}
