@@ -11,6 +11,11 @@
 | Accueil (05) | `PublicSiteSummary.startingPrice` | « À partir de … FCFA » | MVP |
 | Accueil (05) | `GET /public/offers` (`listPublicOffers`) | Onglet « Offres » et son compteur | MVP |
 | Accueil (05) | `GET /public/locations` (`listPublicLocations`), schéma `PublicLocation` | Listes « Ville » et « Quartier » | MVP |
+| Recherche (10) | `GET /public/sites` : `licenceCategories`, `maxPrice`, `examFeeIncluded`, `openNow` ; valeurs de `sort` : `relevance`, `distance`, `rating`, `price` | Filtres et tri de la recherche | MVP |
+| Recherche (10) | `PublicSiteSummary.location` | Repères sur la carte | MVP |
+| Fiche (10) | `PublicSite` : `photos`, `description`, `highlights`, `yearsExperience`, `successRate` | Mosaïque, « À propos », chiffres clés | souhaitable |
+| Fiche (10) | `PublicSite` : `ratingBreakdown`, `team`, `vehicles`, `faq` | Avis, onglets « Équipe », « Véhicules », « FAQ » | souhaitable |
+| Offres et détail (10, 05) | `PublicOffer` : `photoUrl`, `description`, `validityMonths`, `popular` | Photo, accroche, validité, badge « Populaire » | souhaitable |
 
 ## Libellés écrits faute de libellé au contrat
 
@@ -28,7 +33,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 
 ```diff
 --- docs/api/drissman-openapi.yaml	2026-12-19 18:52:12.000000000 +0100
-+++ docs/api/drissman-openapi.maquette.yaml	2026-12-21 07:43:30.311580558 +0100
++++ docs/api/drissman-openapi.maquette.yaml	2026-12-21 08:29:38.700477757 +0100
 @@ -262,6 +262,84 @@
            $ref: '#/components/responses/E403'
          '502':
@@ -114,7 +119,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
    /api/v1/public/licence-categories:
      get:
        tags:
-@@ -332,6 +410,28 @@
+@@ -332,6 +410,59 @@
          required: false
          schema:
            $ref: '#/components/schemas/LicenceCode'
@@ -140,10 +145,41 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 +        x-maquette-added: true
 +        schema:
 +          type: boolean
++      # AJOUT MAQUETTE : recherche avec carte (10) – cases « Catégorie de permis » (choix multiple)
++      - name: licenceCategories
++        in: query
++        required: false
++        x-maquette-added: true
++        schema:
++          type: array
++          items:
++            $ref: '#/components/schemas/LicenceCode'
++      # AJOUT MAQUETTE : recherche avec carte (10) – « Fourchette de prix »
++      - name: maxPrice
++        in: query
++        required: false
++        x-maquette-added: true
++        schema:
++          type: integer
++          format: int64
++      # AJOUT MAQUETTE : recherche avec carte (10) – « Frais d’examen inclus »
++      - name: examFeeIncluded
++        in: query
++        required: false
++        x-maquette-added: true
++        schema:
++          type: boolean
++      # AJOUT MAQUETTE : recherche avec carte (10) – « Ouvert maintenant »
++      - name: openNow
++        in: query
++        required: false
++        x-maquette-added: true
++        schema:
++          type: boolean
        - $ref: '#/components/parameters/Page'
        - $ref: '#/components/parameters/Size'
        - $ref: '#/components/parameters/Sort'
-@@ -7203,6 +7303,29 @@
+@@ -7203,6 +7334,33 @@
          reviewCount:
            type: integer
            format: int32
@@ -157,6 +193,10 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 +          $ref: '#/components/schemas/Money'
 +          x-maquette-added: true
 +    # AJOUT MAQUETTE : accueil (05) – listes « Ville » et « Quartier »
++        # AJOUT MAQUETTE : recherche avec carte (10) – repères sur la carte
++        location:
++          $ref: '#/components/schemas/GeoPoint'
++          x-maquette-added: true
 +    PublicLocation:
 +      type: object
 +      x-maquette-added: true
@@ -173,6 +213,117 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      PublicSite:
        type: object
        required:
+@@ -7248,6 +7406,85 @@
+         reviewCount:
+           type: integer
+           format: int32
++        # AJOUT MAQUETTE : fiche auto-école (10) – mosaïque de photos
++        photos:
++          type: array
++          items:
++            type: string
++            format: uri-reference
++          x-maquette-added: true
++        # AJOUT MAQUETTE : fiche auto-école (10) – « À propos de nous »
++        description:
++          type: string
++          x-maquette-added: true
++        # AJOUT MAQUETTE : fiche auto-école (10) – points forts
++        highlights:
++          type: array
++          items:
++            type: string
++          x-maquette-added: true
++        # AJOUT MAQUETTE : fiche auto-école (10) – « Plus de 10 ans d’expérience »
++        yearsExperience:
++          type: integer
++          format: int32
++          x-maquette-added: true
++        # AJOUT MAQUETTE : fiche auto-école (10) – « Taux de réussite »
++        successRate:
++          type: integer
++          format: int32
++          x-maquette-added: true
++        # AJOUT MAQUETTE : fiche auto-école (10) – répartition des avis de 5 à 1 étoile
++        ratingBreakdown:
++          type: array
++          items:
++            type: integer
++            format: int32
++          x-maquette-added: true
++        # AJOUT MAQUETTE : fiche auto-école (10) – onglet « Équipe »
++        team:
++          type: array
++          items:
++            type: object
++            required:
++            - name
++            - role
++            properties:
++              name:
++                type: string
++              role:
++                type: string
++          x-maquette-added: true
++        # AJOUT MAQUETTE : fiche auto-école (10) – onglet « Véhicules »
++        vehicles:
++          type: array
++          items:
++            type: object
++            required:
++            - label
++            - licenceCategory
++            properties:
++              label:
++                type: string
++              licenceCategory:
++                $ref: '#/components/schemas/LicenceCode'
++              photoUrl:
++                type: string
++                format: uri-reference
++          x-maquette-added: true
++        # AJOUT MAQUETTE : fiche auto-école (10) – onglet « FAQ »
++        faq:
++          type: array
++          items:
++            type: object
++            required:
++            - question
++            - answer
++            properties:
++              question:
++                type: string
++              answer:
++                type: string
++          x-maquette-added: true
+     Installment:
+       type: object
+       required:
+@@ -7343,6 +7580,24 @@
+         validUntil:
+           type: string
+           format: date-time
++        # AJOUT MAQUETTE : offres et détail (10, 05) – photo de l’offre
++        photoUrl:
++          type: string
++          format: uri-reference
++          x-maquette-added: true
++        # AJOUT MAQUETTE : offres et détail (10, 05) – accroche de l’offre
++        description:
++          type: string
++          x-maquette-added: true
++        # AJOUT MAQUETTE : offres et détail (10, 05) – « Validité : 2 ans »
++        validityMonths:
++          type: integer
++          format: int32
++          x-maquette-added: true
++        # AJOUT MAQUETTE : offres et détail (10, 05) – badge « Populaire »
++        popular:
++          type: boolean
++          x-maquette-added: true
+       description: totalPrice est le montant dû à la souscription. Si examFeeIncluded est faux, examFee est un coût
+         à prévoir en plus.
+     PublicReview:
 ```
 
 ## Règles pour un ajout

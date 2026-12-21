@@ -100,7 +100,9 @@ MARKET.forEach(([name, , , , price], index) => {
     const total = price + rank * 15000;
     OFFERS.push({
       ...OFFERS[0], id: uuid("b100", index * 10 + rank + 1), siteId: uuid("9100", index + 1), offerVersionId: uuid("c100", index * 10 + rank + 1),
-      name: `Permis B – ${KINDS[rank]} (${name})`, trainingPrice: money(total - 25000), examFeeIncluded: true, totalPrice: money(total), excludedServices: [],
+      // La première auto-école propose aussi la moto.
+      ...(index === 0 && rank === 5 ? { licenceCategory: "A", minimumAge: 16, practicalMinutes: 900 } : {}),
+      name: index === 0 && rank === 5 ? `Permis A – Moto (${name})` : `Permis B – ${KINDS[rank]} (${name})`, trainingPrice: money(total - 25000), examFeeIncluded: true, totalPrice: money(total), excludedServices: [],
       // La dernière auto-école se paie en une fois, pour que le filtre « Paiement échelonné » ait un effet.
       installments: index === MARKET.length - 1
         ? [{ rank: 1, amount: money(total), dueDaysAfterSubmission: 0 }]
@@ -108,6 +110,46 @@ MARKET.forEach(([name, , , , price], index) => {
     });
   }
 });
+
+const PITCHES = ["Une formation complète pour réussir votre permis.", "Un accompagnement renforcé pour plus de confiance.", "La formule complète, avec le plus d’heures de conduite."];
+OFFERS.forEach((offer, index) => {
+  Object.assign(offer, {
+    photoUrl: offer.licenceCategory === "A" ? "/images/showcase/moto.jpg" : `/images/showcase/car-${(index % 4) + 1}.jpg`,
+    description: PITCHES[index % PITCHES.length],
+    validityMonths: 24,
+    popular: offer.name.includes("Classique")
+  });
+});
+PUBLIC_SITES.filter(site => OFFERS.some(offer => offer.siteId === site.id && offer.licenceCategory === "A")).forEach(site => (site.licenceCategories = ["B", "A"]));
+
+/** Contenu de la fiche publique (données de démonstration). */
+const profile = site => {
+  const rank = PUBLIC_SITES.indexOf(site);
+  const car = n => `/images/showcase/car-${n}.jpg`;
+  const total = site.reviewCount ?? 0;
+  const shares = [0.76, 0.14, 0.05, 0.03, 0.02].map(share => Math.round(total * share));
+  shares[0] += total - shares.reduce((sum, count) => sum + count, 0);
+  return {
+    photos: [`/images/showcase/school-${(rank % 6) + 1}.jpg`, `/images/showcase/school-${((rank + 1) % 6) + 1}.jpg`, car((rank % 4) + 1), car(((rank + 1) % 4) + 1), `/images/showcase/school-${((rank + 2) % 6) + 1}.jpg`],
+    description: `${site.name}, votre partenaire pour une conduite sûre et responsable au Cameroun. Nous vous accompagnons du code à la route jusqu’à l’obtention de votre permis.`,
+    highlights: ["Formation moderne", "Moniteurs qualifiés", "Véhicules récents", "Suivi personnalisé"],
+    yearsExperience: 10,
+    successRate: 95,
+    ratingBreakdown: shares,
+    team: [{ name: "M. Exemple Un", role: "Moniteur de conduite" }, { name: "Mme Exemple Deux", role: "Monitrice de code" }, { name: "Mme Exemple Trois", role: "Secrétaire" }],
+    vehicles: [{ label: "Berline école n° 1", licenceCategory: "B", photoUrl: car(1) }, { label: "Berline école n° 2", licenceCategory: "B", photoUrl: car(2) }, ...(site.licenceCategories.includes("A") ? [{ label: "Moto école", licenceCategory: "A", photoUrl: "/images/showcase/moto.jpg" }] : [])],
+    faq: [{ question: "Quand puis-je commencer ?", answer: "Dès que votre dossier est validé par l’auto-école." }, { question: "Puis-je payer en plusieurs fois ?", answer: "Oui, lorsque l’offre prévoit un échéancier." }]
+  };
+};
+
+/** Heure de Douala : UTC+1, sans heure d'été. */
+const openNow = site => {
+  const now = new Date(Date.now() + 3_600_000);
+  const day = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"][now.getUTCDay()];
+  const time = now.toISOString().slice(11, 16);
+  return site.openingHours.some(slot => slot.day === day && slot.opensAt <= time && time < slot.closesAt);
+};
+const siteOffers = site => OFFERS.filter(offer => offer.siteId === site.id);
 
 /** Photo d'illustration et prix d'appel d'un site. */
 const extras = site => {
@@ -119,6 +161,10 @@ const matches = query => site =>
   (!query.get("district") || site.address.district.toLowerCase() === query.get("district").toLowerCase()) &&
   (query.get("verified") !== "true" || site.verified) &&
   (!query.get("minRating") || (site.averageRating ?? 0) >= Number(query.get("minRating"))) &&
+  (!query.get("maxPrice") || siteOffers(site).some(offer => offer.totalPrice.amount <= Number(query.get("maxPrice")))) &&
+  (query.get("examFeeIncluded") !== "true" || siteOffers(site).some(offer => offer.examFeeIncluded)) &&
+  (query.get("openNow") !== "true" || openNow(site)) &&
+  (query.getAll("licenceCategories").length === 0 || query.getAll("licenceCategories").some(code => site.licenceCategories.includes(code))) &&
   (query.get("installments") !== "true" || OFFERS.some(offer => offer.siteId === site.id && offer.installments.length > 1));
 
 const CATEGORIES = [
@@ -143,6 +189,7 @@ const summary = query => site => ({
   averageRating: site.averageRating,
   reviewCount: site.reviewCount,
   ...extras(site),
+  ...(site.address.location ? { location: site.address.location } : {}),
   ...(query.has("latitude") ? { distanceMeters: 500 + PUBLIC_SITES.indexOf(site) * 300 } : {})
 });
 
@@ -154,6 +201,9 @@ function publicApi(url, send, response) {
   if (path === "/sites") {
     const found = PUBLIC_SITES.filter(site => matches(query)(site) && (!query.get("licenceCategory") || site.licenceCategories.includes(query.get("licenceCategory"))));
     // Pertinence : les auto-écoles les plus commentées d'abord ; sinon, ordre d'enregistrement.
+    const price = site => Math.min(...siteOffers(site).map(offer => offer.totalPrice.amount));
+    if (query.get("sort") === "rating") found.sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0));
+    if (query.get("sort") === "price") found.sort((a, b) => price(a) - price(b));
     if (query.get("sort") === "relevance") found.sort((a, b) => (b.reviewCount ?? 0) - (a.reviewCount ?? 0));
     return send(response, 200, paginate(found.map(summary(query)), query));
   }
@@ -177,7 +227,12 @@ function publicApi(url, send, response) {
   }
   const site = kind === "sites" && PUBLIC_SITES.find(item => item.id === id);
   if (!site) return missing();
-  return send(response, 200, sub === "offers" ? paginate(OFFERS.filter(offer => offer.siteId === id), query) : site);
+  if (sub === "offers") return send(response, 200, paginate(siteOffers(site), query));
+  if (sub === "reviews") {
+    const comments = ["Moniteurs patients et ponctuels.", "Bon suivi, dossier traité rapidement.", "Les horaires du samedi seraient un plus."];
+    return send(response, 200, paginate(site.reviewCount ? comments.map((comment, index) => ({ id: uuid("d100", index + 1), rating: 5 - (index % 3), comment, moderated: true, publishedAt: `2026-11-0${index + 1}T10:00:00Z` })) : [], query));
+  }
+  return send(response, 200, { ...site, ...profile(site) });
 }
 
 const enrollmentBackend = createEnrollmentBackend({ offers: OFFERS, port: PORT });

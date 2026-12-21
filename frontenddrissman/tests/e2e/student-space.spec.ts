@@ -14,7 +14,7 @@ async function signInAsStudent(page: Page) {
 
 async function openEnrollment(page: Page) {
   await page.goto(`/offres/${OFFER}`);
-  await page.getByRole("link", { name: "Souscrire à cette offre" }).click();
+  await page.getByRole("link", { name: "Souscrire cette offre" }).click();
   await page.getByRole("button", { name: "Obtenir mon devis" }).click();
   await page.getByRole("button", { name: "Créer mon dossier" }).click();
   await expect(page).toHaveURL(/\/eleve\/inscriptions\/[0-9a-f-]{36}$/);

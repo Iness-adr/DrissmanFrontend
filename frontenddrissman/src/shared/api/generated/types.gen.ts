@@ -140,6 +140,7 @@ export type PublicSiteSummary = {
     reviewCount?: number;
     photoUrl?: string;
     startingPrice?: Money;
+    location?: GeoPoint;
 };
 
 export type PublicLocation = {
@@ -160,6 +161,25 @@ export type PublicSite = {
     verified: boolean;
     averageRating?: number;
     reviewCount?: number;
+    photos?: Array<string>;
+    description?: string;
+    highlights?: Array<string>;
+    yearsExperience?: number;
+    successRate?: number;
+    ratingBreakdown?: Array<number>;
+    team?: Array<{
+        name: string;
+        role: string;
+    }>;
+    vehicles?: Array<{
+        label: string;
+        licenceCategory: LicenceCode;
+        photoUrl?: string;
+    }>;
+    faq?: Array<{
+        question: string;
+        answer: string;
+    }>;
 };
 
 /**
@@ -200,6 +220,10 @@ export type PublicOffer = {
     requiredDocuments: Array<DocumentType>;
     installments: Array<Installment>;
     validUntil: string;
+    photoUrl?: string;
+    description?: string;
+    validityMonths?: number;
+    popular?: boolean;
 };
 
 export type PublicReview = {
@@ -1906,6 +1930,10 @@ export type SearchSitesData = {
         minRating?: number;
         verified?: boolean;
         installments?: boolean;
+        licenceCategories?: Array<LicenceCode>;
+        maxPrice?: number;
+        examFeeIncluded?: boolean;
+        openNow?: boolean;
         /**
          * Numéro de page, à partir de 0.
          */

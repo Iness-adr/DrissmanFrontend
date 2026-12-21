@@ -432,6 +432,37 @@ paths:
         x-maquette-added: true
         schema:
           type: boolean
+      # AJOUT MAQUETTE : recherche avec carte (10) – cases « Catégorie de permis » (choix multiple)
+      - name: licenceCategories
+        in: query
+        required: false
+        x-maquette-added: true
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/LicenceCode'
+      # AJOUT MAQUETTE : recherche avec carte (10) – « Fourchette de prix »
+      - name: maxPrice
+        in: query
+        required: false
+        x-maquette-added: true
+        schema:
+          type: integer
+          format: int64
+      # AJOUT MAQUETTE : recherche avec carte (10) – « Frais d’examen inclus »
+      - name: examFeeIncluded
+        in: query
+        required: false
+        x-maquette-added: true
+        schema:
+          type: boolean
+      # AJOUT MAQUETTE : recherche avec carte (10) – « Ouvert maintenant »
+      - name: openNow
+        in: query
+        required: false
+        x-maquette-added: true
+        schema:
+          type: boolean
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/Size'
       - $ref: '#/components/parameters/Sort'
@@ -7313,6 +7344,10 @@ components:
           $ref: '#/components/schemas/Money'
           x-maquette-added: true
     # AJOUT MAQUETTE : accueil (05) – listes « Ville » et « Quartier »
+        # AJOUT MAQUETTE : recherche avec carte (10) – repères sur la carte
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+          x-maquette-added: true
     PublicLocation:
       type: object
       x-maquette-added: true
@@ -7371,6 +7406,85 @@ components:
         reviewCount:
           type: integer
           format: int32
+        # AJOUT MAQUETTE : fiche auto-école (10) – mosaïque de photos
+        photos:
+          type: array
+          items:
+            type: string
+            format: uri-reference
+          x-maquette-added: true
+        # AJOUT MAQUETTE : fiche auto-école (10) – « À propos de nous »
+        description:
+          type: string
+          x-maquette-added: true
+        # AJOUT MAQUETTE : fiche auto-école (10) – points forts
+        highlights:
+          type: array
+          items:
+            type: string
+          x-maquette-added: true
+        # AJOUT MAQUETTE : fiche auto-école (10) – « Plus de 10 ans d’expérience »
+        yearsExperience:
+          type: integer
+          format: int32
+          x-maquette-added: true
+        # AJOUT MAQUETTE : fiche auto-école (10) – « Taux de réussite »
+        successRate:
+          type: integer
+          format: int32
+          x-maquette-added: true
+        # AJOUT MAQUETTE : fiche auto-école (10) – répartition des avis de 5 à 1 étoile
+        ratingBreakdown:
+          type: array
+          items:
+            type: integer
+            format: int32
+          x-maquette-added: true
+        # AJOUT MAQUETTE : fiche auto-école (10) – onglet « Équipe »
+        team:
+          type: array
+          items:
+            type: object
+            required:
+            - name
+            - role
+            properties:
+              name:
+                type: string
+              role:
+                type: string
+          x-maquette-added: true
+        # AJOUT MAQUETTE : fiche auto-école (10) – onglet « Véhicules »
+        vehicles:
+          type: array
+          items:
+            type: object
+            required:
+            - label
+            - licenceCategory
+            properties:
+              label:
+                type: string
+              licenceCategory:
+                $ref: '#/components/schemas/LicenceCode'
+              photoUrl:
+                type: string
+                format: uri-reference
+          x-maquette-added: true
+        # AJOUT MAQUETTE : fiche auto-école (10) – onglet « FAQ »
+        faq:
+          type: array
+          items:
+            type: object
+            required:
+            - question
+            - answer
+            properties:
+              question:
+                type: string
+              answer:
+                type: string
+          x-maquette-added: true
     Installment:
       type: object
       required:
@@ -7466,6 +7580,24 @@ components:
         validUntil:
           type: string
           format: date-time
+        # AJOUT MAQUETTE : offres et détail (10, 05) – photo de l’offre
+        photoUrl:
+          type: string
+          format: uri-reference
+          x-maquette-added: true
+        # AJOUT MAQUETTE : offres et détail (10, 05) – accroche de l’offre
+        description:
+          type: string
+          x-maquette-added: true
+        # AJOUT MAQUETTE : offres et détail (10, 05) – « Validité : 2 ans »
+        validityMonths:
+          type: integer
+          format: int32
+          x-maquette-added: true
+        # AJOUT MAQUETTE : offres et détail (10, 05) – badge « Populaire »
+        popular:
+          type: boolean
+          x-maquette-added: true
       description: totalPrice est le montant dû à la souscription. Si examFeeIncluded est faux, examFee est un coût
         à prévoir en plus.
     PublicReview:

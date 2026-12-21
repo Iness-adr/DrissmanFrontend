@@ -6,14 +6,14 @@ export function CreditsPage() {
   return (
     <main className={styles.page}>
       <h1>Crédits des photos</h1>
-      <p>Photos d’illustration issues de Wikimedia Commons, recadrées et compressées, sous licence CC BY-SA 4.0. Elles ne représentent aucune auto-école de la plateforme.</p>
+      <p>Photos d’illustration issues de Wikimedia Commons, recadrées et compressées, sous la licence indiquée pour chacune. Elles ne représentent aucune auto-école de la plateforme.</p>
       <ul className={styles.list}>
         {PHOTO_CREDITS.map(photo => (
           <li key={photo.source}>
             <a href={photo.source} rel="noreferrer">
               {photo.title}
             </a>
-            , par {photo.author}
+            , par {photo.author} ({photo.license})
           </li>
         ))}
       </ul>

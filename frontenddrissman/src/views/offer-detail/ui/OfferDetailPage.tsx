@@ -60,7 +60,7 @@ export async function OfferDetailPage({ offerId }: { offerId: string }) {
         </p>
         <p>Offre valable jusqu’au {formatDate(offer.validUntil)}</p>
         <ButtonLink href={`/souscrire/${offer.id}`} variant="primary">
-          Souscrire à cette offre
+          Souscrire cette offre
         </ButtonLink>
         <CompareButton offerId={offer.id} offerName={offer.name} />
       </section>

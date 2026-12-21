@@ -8,8 +8,8 @@ import styles from "./PublicHeader.module.css";
 export function PublicNav() {
   const pathname = usePathname();
   const links = [
-    { href: "/", label: "Rechercher", active: pathname === "/" },
-    { href: "/sites", label: "Auto-écoles", active: pathname.startsWith("/sites") },
+    { href: "/sites", label: "Rechercher", active: pathname === "/sites" },
+    { href: "/", label: "Auto-écoles", active: pathname === "/" || pathname.startsWith("/sites/") },
     { href: "/?onglet=offres", label: "Offres", active: pathname.startsWith("/offres") || pathname === "/comparateur" }
   ];
   return (
