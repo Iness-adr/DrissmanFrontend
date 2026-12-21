@@ -327,3 +327,59 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.hero h1 {
+  text-wrap: balance;
+}
+
+@media (max-width: 47.99rem) {
+  .hero h1 {
+    font-size: var(--fs-h3);
+  }
+
+  .hero br {
+    display: none;
+  }
+
+  .hero p {
+    font-size: var(--fs-small);
+  }
+
+  /* Onglets puis affichage, chacun sur toute la largeur. */
+  .tabs,
+  .views {
+    width: 100%;
+  }
+
+  .tab,
+  .view {
+    flex: 1;
+    min-width: 0;
+    padding: 0 var(--space-2);
+  }
+}
+
+/* Vue « Liste » : photo à gauche dès que la place le permet. */
+@media (min-width: 40rem) {
+  .list .card {
+    flex-direction: row;
+  }
+
+  .list .photo {
+    flex: 0 0 15rem;
+    aspect-ratio: auto;
+  }
+
+  .list .cardBody {
+    padding-top: var(--space-3);
+  }
+
+  .list .logo {
+    margin-top: 0;
+  }
+
+  .list .cardLink {
+    align-self: flex-start;
+    padding: 0 var(--space-4);
+  }
+}

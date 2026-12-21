@@ -70,3 +70,14 @@ test("clavier : un lien permet de sauter l'en-tête", async ({ page }) => {
   await skip.press("Enter");
   await expect(page).toHaveURL(/#contenu$/);
 });
+
+test("mobile : les filtres se replient et les résultats sont visibles sans les parcourir", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await expect(page.getByLabel("Ville")).toBeHidden();
+  await expect(page.getByRole("article").first()).toBeInViewport();
+  await page.getByRole("button", { name: "Afficher les filtres" }).click();
+  await page.getByLabel("Ville").selectOption("Douala");
+  await page.getByRole("button", { name: "Appliquer les filtres" }).click();
+  await expect(page).toHaveURL(/ville=Douala/);
+});

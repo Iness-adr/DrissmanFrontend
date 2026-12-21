@@ -70,3 +70,13 @@
   color: var(--color-orange);
   letter-spacing: 0.15em;
 }
+
+.pending {
+  margin: 0;
+  color: var(--text-body);
+  font-size: var(--fs-small);
+}
+
+.pending:empty {
+  position: absolute;
+}

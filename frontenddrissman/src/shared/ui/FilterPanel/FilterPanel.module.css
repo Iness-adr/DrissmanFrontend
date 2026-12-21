@@ -1,0 +1,36 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.toggle {
+  display: none;
+}
+
+@media (max-width: 47.99rem) and (scripting: enabled) {
+  .toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+    background: var(--card-bg);
+    color: var(--text-main);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .open .chevron {
+    rotate: 180deg;
+  }
+
+  .panel:not(.open) .content {
+    display: none;
+  }
+}

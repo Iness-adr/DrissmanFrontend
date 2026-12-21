@@ -40,3 +40,4 @@ export { ApiErrorPanel } from "./ApiErrorPanel";
 export type { ApiErrorPanelProps } from "./ApiErrorPanel";
 export { NumberedPagination } from "./NumberedPagination";
 export type { NumberedPaginationProps } from "./NumberedPagination";
+export { FilterPanel } from "./FilterPanel";

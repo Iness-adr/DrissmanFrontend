@@ -3,7 +3,7 @@
 import { Funnel } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { formatMoney } from "@/shared/lib";
 import { Alert, Button, Checkbox, Select } from "@/shared/ui";
 import { MAX_PRICE, MAX_RADIUS_KM, parseSearch, searchHref, SORT_CHOICES, type SiteSearch, type SortChoice } from "../model/params";
@@ -45,6 +45,7 @@ export function SortSelect({ value }: { value: SortChoice }) {
  */
 export function SearchForm({ search, categories, locations }: SearchFormProps) {
   const router = useRouter();
+  const [pending, startTransition] = useTransition();
   const [price, setPrice] = useState(search.maxPrice ?? MAX_PRICE);
   const [radius, setRadius] = useState(search.position?.radiusKm ?? MAX_RADIUS_KM);
   const [locationError, setLocationError] = useState(false);
@@ -61,7 +62,8 @@ export function SearchForm({ search, categories, locations }: SearchFormProps) {
   }
 
   function apply(form: HTMLFormElement) {
-    router.push(searchHref(read(form)), { scroll: false });
+    const href = searchHref(read(form));
+    startTransition(() => router.push(href, { scroll: false }));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -106,6 +108,9 @@ export function SearchForm({ search, categories, locations }: SearchFormProps) {
         </h2>
         <Link href="/sites">Réinitialiser</Link>
       </div>
+      <p role="status" className={styles.pending}>
+        {pending ? "Mise à jour des résultats…" : ""}
+      </p>
       <Select label="Ville" name="ville" defaultValue={search.city ?? ""} options={[{ value: "", label: "Toutes les villes" }, ...locations.map(item => ({ value: item.city, label: item.city }))]} />
       <Select label="Quartier" name="quartier" defaultValue={search.district ?? ""} options={[{ value: "", label: "Tous les quartiers" }, ...districts.map(value => ({ value, label: value }))]} />
       {search.position ? (

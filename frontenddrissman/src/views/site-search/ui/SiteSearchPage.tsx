@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { findSites, getLicenceCategories, getLocations, SiteCard } from "@/entities/site";
 import { parseSearch, PAGE_SIZE, SearchForm, searchHref, SortSelect, toSiteQuery } from "@/features/search-sites";
-import { Alert, EmptyState, NumberedPagination } from "@/shared/ui";
+import { Alert, EmptyState, FilterPanel, NumberedPagination } from "@/shared/ui";
 import { SitesMap, type MapPoint } from "@/widgets/sites-map";
 import styles from "./SiteSearchPage.module.css";
 
@@ -22,8 +22,7 @@ export async function SiteSearchPage({ params }: { params: Record<string, string
         <Image src="/images/showcase/hero-city.jpg" alt="" fill priority sizes="100vw" />
         <div>
           <h1>
-            Trouvez une auto-école
-            <br />
+            Trouvez une auto-école <br />
             près de chez vous
           </h1>
           <p>Utilisez nos filtres pour trouver l’auto-école idéale</p>
@@ -31,7 +30,9 @@ export async function SiteSearchPage({ params }: { params: Record<string, string
       </div>
       <div className={styles.columns}>
         {/* La clé remet le formulaire à l'état de l'adresse (lien « Réinitialiser », retour arrière). */}
-        <SearchForm key={searchHref({ ...search, page: 0 })} search={search} categories={categories} locations={locations} />
+        <FilterPanel className={styles.filters}>
+          <SearchForm key={searchHref({ ...search, page: 0 })} search={search} categories={categories} locations={locations} />
+        </FilterPanel>
         <section className={styles.results} aria-label="Résultats">
           {mapUnavailable ? (
             <Alert variant="warning">

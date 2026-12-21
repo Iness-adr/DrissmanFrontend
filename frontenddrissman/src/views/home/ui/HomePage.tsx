@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { findOffers, OfferCard } from "@/entities/offer";
 import { findSites, getLocations } from "@/entities/site";
-import { Button, Checkbox, EmptyState, NumberedPagination, Select } from "@/shared/ui";
+import { Button, Checkbox, EmptyState, FilterPanel, NumberedPagination, Select } from "@/shared/ui";
 import { homeHref, parseHome, RATING_CHOICES, type HomeParams } from "../model/params";
 import { SchoolCard } from "./SchoolCard";
 import styles from "./HomePage.module.css";
@@ -49,8 +49,7 @@ export async function HomePage({ params }: { params: HomeParams }) {
         </div>
         <div className={styles.heroText}>
           <h1>
-            Notre marketplace
-            <br />
+            Notre marketplace <br />
             d’auto-écoles au Cameroun
           </h1>
           <p>Des établissements fiables, des offres adaptées à vos besoins.</p>
@@ -76,37 +75,43 @@ export async function HomePage({ params }: { params: HomeParams }) {
       </div>
 
       <div className={styles.columns}>
-        {/* Formulaire GET : fonctionne sans JavaScript. La clé le réinitialise quand l'adresse change. */}
-        <form action="/" method="get" className={styles.filters} aria-labelledby="filtres-titre" key={homeHref(search)}>
-          <h2 id="filtres-titre">Filtres</h2>
-          <input type="hidden" name="filtres" value="1" />
-          {search.tab === "offres" ? <input type="hidden" name="onglet" value="offres" /> : null}
-          {search.view === "liste" ? <input type="hidden" name="vue" value="liste" /> : null}
-          <Select label="Ville" name="ville" defaultValue={search.city} options={[{ value: "", label: "Toutes les villes" }, ...locations.map(item => ({ value: item.city, label: item.city }))]} />
-          <Select label="Quartier" name="quartier" defaultValue={search.district} options={[{ value: "", label: "Tous les quartiers" }, ...districts.map(value => ({ value, label: value }))]} />
-          <div className={styles.rating}>
-            <span className={styles.stars} aria-hidden="true">
-              {[1, 2, 3, 4, 5].map(star => (
-                <Star key={star} size={16} className={styles.star} />
-              ))}
-            </span>
-            <Select label="Note minimale" name="note" defaultValue={search.minRating} options={RATING_CHOICES} />
-          </div>
-          <Checkbox label="Établissement vérifié" name="verifie" value="1" defaultChecked={search.verified} />
-          <Checkbox label="Paiement échelonné" name="echelonne" value="1" defaultChecked={search.installments} />
-          <hr className={styles.separator} />
-          <Button type="submit" variant="primary">
-            Appliquer les filtres
-          </Button>
-          <Link href="/" className={styles.reset}>
-            <RotateCcw size={16} aria-hidden="true" focusable="false" />
-            Réinitialiser
-          </Link>
-        </form>
+        <FilterPanel>
+          {/* Formulaire GET : fonctionne sans JavaScript. La clé le réinitialise quand l'adresse change. */}
+          <form action="/" method="get" className={styles.filters} aria-labelledby="filtres-titre" key={homeHref(search)}>
+            <h2 id="filtres-titre">Filtres</h2>
+            <input type="hidden" name="filtres" value="1" />
+            {search.tab === "offres" ? <input type="hidden" name="onglet" value="offres" /> : null}
+            {search.view === "liste" ? <input type="hidden" name="vue" value="liste" /> : null}
+            <Select label="Ville" name="ville" defaultValue={search.city} options={[{ value: "", label: "Toutes les villes" }, ...locations.map(item => ({ value: item.city, label: item.city }))]} />
+            <Select label="Quartier" name="quartier" defaultValue={search.district} options={[{ value: "", label: "Tous les quartiers" }, ...districts.map(value => ({ value, label: value }))]} />
+            <div className={styles.rating}>
+              <span className={styles.stars} aria-hidden="true">
+                {[1, 2, 3, 4, 5].map(star => (
+                  <Star key={star} size={16} className={styles.star} />
+                ))}
+              </span>
+              <Select label="Note minimale" name="note" defaultValue={search.minRating} options={RATING_CHOICES} />
+            </div>
+            <Checkbox label="Établissement vérifié" name="verifie" value="1" defaultChecked={search.verified} />
+            <Checkbox label="Paiement échelonné" name="echelonne" value="1" defaultChecked={search.installments} />
+            <hr className={styles.separator} />
+            <Button type="submit" variant="primary">
+              Appliquer les filtres
+            </Button>
+            <Link href="/" className={styles.reset}>
+              <RotateCcw size={16} aria-hidden="true" focusable="false" />
+              Réinitialiser
+            </Link>
+          </form>
+        </FilterPanel>
 
         <div className={styles.results}>
           {total === 0 ? (
-            <EmptyState title="Aucun résultat" description="Élargissez la recherche ou réinitialisez les filtres." />
+            <EmptyState
+              title="Aucun résultat"
+              description="Élargissez la recherche ou réinitialisez les filtres."
+              action={<Link href="/?filtres=1&note=0">Voir toutes les auto-écoles</Link>}
+            />
           ) : schoolsTab ? (
             <ul className={layout}>
               {schools.items.map(site => (

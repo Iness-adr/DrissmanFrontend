@@ -47,10 +47,6 @@
   padding: var(--space-3);
 }
 
-.columns > form {
-  align-self: start;
-}
-
 .results {
   min-width: 0;
 }
@@ -89,7 +85,7 @@
 }
 
 /* Mobile et tablette : la carte précède les résultats. */
-.columns > form {
+.filters {
   order: 0;
 }
 
@@ -153,5 +149,23 @@
 
   .columns:has([data-map="off"]) > .results {
     grid-column: 2;
+  }
+}
+
+.hero h1 {
+  text-wrap: balance;
+}
+
+@media (max-width: 47.99rem) {
+  .hero h1 {
+    font-size: var(--fs-h3);
+  }
+
+  .hero br {
+    display: none;
+  }
+
+  .hero p {
+    font-size: var(--fs-small);
   }
 }
