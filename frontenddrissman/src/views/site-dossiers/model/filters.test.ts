@@ -11,3 +11,10 @@ describe("filtres des dossiers", () => {
     expect(dossiersHref({}, 0)).toBe("/secretaire/dossiers");
   });
 });
+
+describe("recherche d'un dossier", () => {
+  it("garde le nom saisi, sans les espaces", () => {
+    expect(parseFilters({ q: "  Alpha " })).toEqual({ q: "Alpha" });
+    expect(parseFilters({ q: "   " })).toEqual({});
+  });
+});

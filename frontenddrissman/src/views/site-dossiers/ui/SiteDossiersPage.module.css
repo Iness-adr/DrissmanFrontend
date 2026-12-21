@@ -1,0 +1,83 @@
+.title {
+  font-size: var(--fs-h3);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.search {
+  display: flex;
+  flex: 1 1 16rem;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+}
+
+.search:focus-within {
+  outline: 2px solid var(--field-focus-border);
+  outline-offset: 2px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+}
+
+.tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tabs a[aria-current="page"] {
+  border-color: var(--color-blue);
+  background: var(--color-blue);
+  color: var(--text-inverse);
+}
+
+.card {
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: var(--card-bg);
+}
+
+/* La coque ajoute déjà une marge : pas de seconde marge sur petit écran. */
+@media (max-width: 47.99rem) {
+  .title {
+    font-size: var(--fs-h4);
+  }
+
+  div:has(> .title) {
+    padding-inline: 0;
+  }
+}

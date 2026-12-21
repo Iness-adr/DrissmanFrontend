@@ -114,3 +114,27 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     if (process.env.CAPTURE) await page.screenshot({ path: `docs/captures/secretariat-${name}.png`, fullPage: true });
   });
 }
+
+test("recherche par nom et onglets avec compteurs", async ({ page }) => {
+  test.slow();
+  await signInAsSecretary(page);
+  await page.goto("/secretaire/dossiers");
+  const tabs = page.getByRole("navigation", { name: "Dossiers par état" });
+  await expect(tabs.getByRole("link", { name: "Tous (3)" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("searchbox", { name: "Rechercher un dossier" }).fill("bravo");
+  await page.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page.getByRole("rowheader")).toHaveText(["Candidat Bravo"]);
+  await expect(tabs.getByRole("link", { name: "Tous (1)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Vérifier le dossier de Candidat Bravo" })).toBeVisible();
+});
+
+for (const [name, width] of [["mobile", 375], ["bureau", 1280]] as const) {
+  test(`les actions des dossiers sont visibles sans défiler (${name})`, async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width, height: 800 });
+    await signInAsSecretary(page);
+    await page.goto("/secretaire/dossiers");
+    const box = (await page.getByRole("link", { name: "Vérifier le dossier de Candidate Alpha" }).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  });
+}

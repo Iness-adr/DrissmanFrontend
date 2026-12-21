@@ -275,3 +275,9 @@ Aucun changement de parcours, de filtre, d'appel d'API ni de donnée.
 - Phases : en mode maquette, le radar (`listEvaluations`, APRES_MVP) et l'étape « Prêt pour l'examen » (`getExamEligibility`, SEMESTRE_2) sont affichés. Ces opérations sont au contrat officiel.
 - La progression se calcule depuis les minutes effectuées sur les minutes achetées (quotas), sans opération nouvelle.
 - Non repris : barre de recherche de l'en-tête (aucune recherche globale au contrat), pages « Mes résultats » et « Mes avis » (menu présent sur la maquette 03, aucun écran dessiné), photo d'une personne (remplacée par une photo de voiture et la ville).
+
+## Espace secrétaire d'après les maquettes (`feat/maquette-secretaire`, 21/12/2026)
+- Maquettes 02, 03 et 08 : accueil avec repères et derniers dossiers ; liste avec recherche, onglets à compteurs et tableau ; fiche avec la décision à côté des pièces.
+- Ajouts au contrat de travail : paramètre `q` et champ `Enrollment.offerName` (voir `API-DEMANDES.md`).
+- **Écart voulu** : pas de « Valider / Rejeter » dans la liste (maquette 02). La décision se prend pièce par pièce, dans la fiche.
+- Non repris : entrées « Pièces », « Paiements », « Rapports », « Messages », « Élèves », « Supports » du menu (aucune opération pour le secrétaire, aucun écran dessiné).

@@ -2322,6 +2322,13 @@ paths:
         required: false
         schema:
           $ref: '#/components/schemas/FileStatus'
+      # AJOUT MAQUETTE : dossiers du secrétariat (03) – « Rechercher un dossier » par nom du candidat
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+        x-maquette-added: true
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/Size'
       - $ref: '#/components/parameters/Sort'
@@ -8544,6 +8551,10 @@ components:
         quoteId:
           type: string
           format: uuid
+        # AJOUT MAQUETTE : dossiers du secrétariat (02, 03) – colonne « Offre »
+        offerName:
+          type: string
+          x-maquette-added: true
         licenceCategory:
           $ref: '#/components/schemas/LicenceCode'
         status:

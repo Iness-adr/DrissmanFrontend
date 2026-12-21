@@ -4,7 +4,7 @@ import { parseFilters, SiteDossiersPage } from "@/views/site-dossiers";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dossiers d’inscription" };
 
-type Props = { searchParams: Promise<{ status?: string; fileStatus?: string; page?: string }> };
+type Props = { searchParams: Promise<{ status?: string; fileStatus?: string; q?: string; page?: string }> };
 
 export default async function Page({ searchParams }: Props) {
   const params = await searchParams;

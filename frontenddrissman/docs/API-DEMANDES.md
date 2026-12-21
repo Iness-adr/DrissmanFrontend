@@ -17,6 +17,9 @@
 | Fiche (10) | `PublicSite` : `ratingBreakdown`, `team`, `vehicles`, `faq` | Avis, onglets « Équipe », « Véhicules », « FAQ » | souhaitable |
 | Offres et détail (10, 05) | `PublicOffer` : `photoUrl`, `description`, `validityMonths`, `popular` | Photo, accroche, validité, badge « Populaire » | souhaitable |
 
+| Dossiers du secrétariat | paramètre `q` sur `GET /sites/{siteId}/enrollments` | champ « Rechercher un dossier » | souhaitable |
+| Dossiers du secrétariat | champ `Enrollment.offerName` | colonne « Offre » du tableau | souhaitable |
+
 ## Libellés écrits faute de libellé au contrat
 
 Accueil : « Toutes les notes », « 3 et plus », « 4.5 et plus » (options de la note minimale, seule « 4 et plus » est lisible) ; « Nous contacter » et « Se connecter » (menu « Pour les auto-écoles », jamais ouvert sur les maquettes).
@@ -183,7 +186,21 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - $ref: '#/components/parameters/Page'
        - $ref: '#/components/parameters/Size'
        - $ref: '#/components/parameters/Sort'
-@@ -7203,6 +7334,33 @@
+@@ -2191,6 +2322,13 @@
+         required: false
+         schema:
+           $ref: '#/components/schemas/FileStatus'
++      # AJOUT MAQUETTE : dossiers du secrétariat (03) – « Rechercher un dossier » par nom du candidat
++      - name: q
++        in: query
++        required: false
++        schema:
++          type: string
++        x-maquette-added: true
+       - $ref: '#/components/parameters/Page'
+       - $ref: '#/components/parameters/Size'
+       - $ref: '#/components/parameters/Sort'
+@@ -7203,6 +7341,33 @@
          reviewCount:
            type: integer
            format: int32
@@ -217,7 +234,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      PublicSite:
        type: object
        required:
-@@ -7248,6 +7406,85 @@
+@@ -7248,6 +7413,85 @@
          reviewCount:
            type: integer
            format: int32
@@ -303,7 +320,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Installment:
        type: object
        required:
-@@ -7343,6 +7580,24 @@
+@@ -7343,6 +7587,24 @@
          validUntil:
            type: string
            format: date-time
@@ -328,6 +345,17 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        description: totalPrice est le montant dû à la souscription. Si examFeeIncluded est faux, examFee est un coût
          à prévoir en plus.
      PublicReview:
+@@ -8289,6 +8551,10 @@
+         quoteId:
+           type: string
+           format: uuid
++        # AJOUT MAQUETTE : dossiers du secrétariat (02, 03) – colonne « Offre »
++        offerName:
++          type: string
++          x-maquette-added: true
+         licenceCategory:
+           $ref: '#/components/schemas/LicenceCode'
+         status:
 ```
 
 ## Règles pour un ajout

@@ -577,6 +577,7 @@ export type Enrollment = {
     siteId: string;
     offerVersionId: string;
     quoteId: string;
+    offerName?: string;
     licenceCategory: LicenceCode;
     status: EnrollmentStatus;
     fileStatus: FileStatus;
@@ -3994,6 +3995,7 @@ export type ListSiteEnrollmentsData = {
     query?: {
         status?: EnrollmentStatus;
         fileStatus?: FileStatus;
+        q?: string;
         /**
          * Numéro de page, à partir de 0.
          */

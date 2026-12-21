@@ -1,0 +1,32 @@
+.review h1 {
+  font-size: var(--fs-h3);
+}
+
+.review h2 {
+  font-size: var(--fs-h4);
+}
+
+.columns {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 68rem) {
+  .columns {
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+  }
+
+  .decision {
+    position: sticky;
+    top: var(--space-3);
+  }
+}
+
+.decision button {
+  width: 100%;
+}
+
+.decision button + button {
+  margin-top: var(--space-2);
+}

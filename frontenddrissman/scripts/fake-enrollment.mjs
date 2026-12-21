@@ -76,7 +76,7 @@ export function createEnrollmentBackend({ offers, port }) {
       const id = randomUUID();
       const documents = REQUIRED.map(type => ({ id: randomUUID(), documentType: type, versionNumber: 1, fileName: `${type.toLowerCase()}.pdf`, status: "PENDING", uploadedAt: iso(Date.now()) }));
       state.enrollments.set(id, {
-        id, student: { id: randomUUID(), displayName: name }, organizationId: "00000000-0000-4000-8000-00000000000a", siteId, offerVersionId: randomUUID(), quoteId: randomUUID(), licenceCategory: "B",
+        id, student: { id: randomUUID(), displayName: name }, organizationId: "00000000-0000-4000-8000-00000000000a", siteId, offerVersionId: randomUUID(), quoteId: randomUUID(), licenceCategory: "B", offerName: index === 2 ? "Permis B – Confort" : "Permis B – Classique",
         status: "SUBMITTED", fileStatus: "UNDER_REVIEW", createdAt: iso(Date.now() - index * 60_000), submittedAt: iso(Date.now() - index * 60_000), documents, payments: [], account: null, ...extra
       });
     };
@@ -144,7 +144,7 @@ export function createEnrollmentBackend({ offers, port }) {
         const offer = offers.find(item => item.id === quote.offerId);
         const enrollment = {
           id: randomUUID(), student: { id: "00000000-0000-4000-8000-0000000000ff", displayName: "Compte de test" }, organizationId: "00000000-0000-4000-a000-000000000001",
-          siteId: offer.siteId, offerVersionId: quote.offerVersionId, quoteId: quote.id, licenceCategory: "B", status: "DRAFT", fileStatus: "PENDING", createdAt: iso(Date.now()),
+          siteId: offer.siteId, offerName: offer.name, offerVersionId: quote.offerVersionId, quoteId: quote.id, licenceCategory: "B", status: "DRAFT", fileStatus: "PENDING", createdAt: iso(Date.now()),
           documents: [], payments: [], account: null
         };
         state.enrollments.set(enrollment.id, enrollment);
@@ -291,10 +291,11 @@ export function createEnrollmentBackend({ offers, port }) {
 
     if (parts[0] === "sites" && parts[2] === "enrollments" && method === "GET") {
       seedSite(state, parts[1]);
-      const { status, fileStatus } = Object.fromEntries(url.searchParams);
+      const { status, fileStatus, q } = Object.fromEntries(url.searchParams);
+      const wanted = q?.trim().toLowerCase();
       const size = Number(url.searchParams.get("size") ?? 20);
       const number = Number(url.searchParams.get("page") ?? 0);
-      const found = [...state.enrollments.values()].filter(item => item.siteId === parts[1] && (!status || item.status === status) && (!fileStatus || item.fileStatus === fileStatus)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const found = [...state.enrollments.values()].filter(item => item.siteId === parts[1] && (!status || item.status === status) && (!fileStatus || item.fileStatus === fileStatus) && (!wanted || item.student.displayName.toLowerCase().includes(wanted))).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       return send(response, 200, { items: found.slice(number * size, (number + 1) * size).map(publicEnrollment), page: number, size, totalItems: found.length });
     }
     if (parts[0] === "sites" && parts[2] === "absence-reports" && method === "GET") {
