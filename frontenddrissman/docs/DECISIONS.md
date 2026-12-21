@@ -237,3 +237,27 @@ Les maquettes montrent un tunnel en 6 puis 4 étapes (compte, devis, CGV, pièce
 - **Secours** : tuiles indisponibles (échec ou 10 s sans réponse) ou `MAP_SERVICE_UNAVAILABLE` : liste seule et message. Une image de blocage renvoyée en code 200 ne peut pas être détectée par le navigateur.
 - **Aucune clé** n'est nécessaire. Avant la mise en ligne, les serveurs publics d'OpenStreetMap restent à remplacer par un fournisseur adapté au trafic.
 - **Développement** : par `127.0.0.1` ou l'adresse réseau, Next bloque ses ressources et la page reste inerte ; utiliser `localhost` (ou `allowedDevOrigins`, non ajouté).
+
+### Finitions des pages (partie 2)
+Aucun changement de parcours, de filtre, d'appel d'API ni de donnée.
+- **Mobile** : en-tête sur deux rangées (menu en `--fs-caption` sous 30rem), filtres repliables sur l'accueil et la recherche (affichés sans JavaScript), titres raccourcis, carte d'identité de la fiche sous les vignettes.
+- **Lisibilité** : notes et nombres d'avis au format français partout ; vue « Liste » en cartes horizontales ; point fort non répété quand un chiffre clé le dit déjà.
+- **États** : message pendant la mise à jour de la recherche, rubriques vides de la fiche, page d'erreur avec titre et retour à l'accueil. Pas de `loading.tsx` : le rendu en flux cacherait les pages sans JavaScript et transformerait les 404 en 200.
+- **Accessibilité** : lien « Aller au contenu », focus autour de la carte entière, colonne des critères figée dans le comparateur.
+- **Référencement** : titres, descriptions et Open Graph ; images de la fiche en données structurées ; pages d'offres des sites au plan du site.
+- Captures avant/après : `captures/polish-*` et `captures/carte-*`.
+
+### À vérifier avant la mise en ligne
+« Moniteurs qualifiés » (fiche) et « Auto-écoles vérifiées, suivi en temps réel, paiement sécurisé » (page des offres) sont des textes fixes repris des maquettes, affichés quelle que soit l'auto-école.
+
+### Fonctionnalités proposées (non construites, accord attendu)
+| Proposition | Intérêt | Effort | Opération absente du contrat |
+|---|---|---|---|
+| Appeler ou écrire sur WhatsApp depuis la fiche | Contacter l'auto-école sans chercher le numéro | faible | aucune (`PublicSite.phone`) |
+| « Itinéraire » vers le site | Savoir comment s'y rendre | faible | aucune (lien vers un service de cartes) |
+| Survol d'un résultat : repère mis en évidence | Relier la liste et la carte | faible | aucune |
+| Différences mises en évidence dans le comparateur | Choisir plus vite | faible | aucune |
+| Bouton « Souscrire » fixé en bas sur mobile (détail d'offre) | Agir sans remonter la page | faible | aucune |
+| Filtres actifs en étiquettes à retirer | Voir pourquoi la liste est courte | faible | aucune |
+| Recherche par nom d'auto-école | Retrouver un établissement connu | moyen | paramètre `q` sur `GET /public/sites` |
+| Favoris | Reprendre sa comparaison plus tard | moyen | `GET/PUT/DELETE /me/favorites` (ou navigateur seul, sans opération) |
