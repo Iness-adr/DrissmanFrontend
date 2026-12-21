@@ -6,6 +6,7 @@ export { createIdempotencyIntent, createStoredIntent } from "./idempotency";
 export type { IdempotencyIntent, StoredIdempotencyIntent } from "./idempotency";
 export { usePersistentIntent } from "./usePersistentIntent";
 export { formatMoney } from "./money";
+export { pageNumbers } from "./pageNumbers";
 export { pageQuery, sortToParam } from "./pagination";
 export { useHydrated } from "./useHydrated";
 export type { PageRequest, SortDirection, SortState } from "./pagination";

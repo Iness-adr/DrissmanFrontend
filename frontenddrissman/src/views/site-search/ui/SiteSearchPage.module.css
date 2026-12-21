@@ -1,0 +1,118 @@
+.search {
+  max-width: 84rem;
+  margin: 0 auto;
+  padding-bottom: var(--space-5);
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 9rem;
+  overflow: hidden;
+}
+
+.hero img {
+  object-fit: cover;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--color-blue-night) 0%, color-mix(in srgb, var(--color-blue-night) 85%, transparent) 40%, transparent 75%);
+}
+
+.hero div {
+  position: relative;
+  z-index: 1;
+  padding: var(--space-4);
+  color: var(--text-inverse);
+}
+
+.hero h1 {
+  margin: 0 0 var(--space-2);
+  color: var(--text-inverse);
+  font-size: var(--fs-h2);
+  line-height: 1.2;
+}
+
+.hero p {
+  margin: 0;
+}
+
+.columns {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.columns > form {
+  align-self: start;
+}
+
+.results {
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.bar h2 {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+
+/* Le libellé de la liste de tri est déjà dit par ses options. */
+.bar label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map {
+  min-height: 24rem;
+}
+
+@media (min-width: 48rem) {
+  .columns {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+
+  .map {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 68rem) {
+  .columns {
+    grid-template-columns: 14rem minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .map {
+    grid-column: auto;
+    position: sticky;
+    top: var(--space-3);
+    align-self: start;
+    height: calc(100vh - 2 * var(--space-3));
+    max-height: 46rem;
+  }
+}

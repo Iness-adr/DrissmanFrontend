@@ -38,3 +38,5 @@ export { JsonLd } from "./JsonLd";
 export { default as pageStyles } from "./page.module.css";
 export { ApiErrorPanel } from "./ApiErrorPanel";
 export type { ApiErrorPanelProps } from "./ApiErrorPanel";
+export { NumberedPagination } from "./NumberedPagination";
+export type { NumberedPaginationProps } from "./NumberedPagination";

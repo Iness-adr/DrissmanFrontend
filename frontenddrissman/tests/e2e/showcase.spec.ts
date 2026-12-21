@@ -10,12 +10,30 @@ async function expectAccessible(page: Page) {
   expect(results.violations.map(violation => `${violation.id} : ${violation.nodes.map(node => node.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 
+// Les fonds de carte viennent d'OpenStreetMap : les tests ne les demandent pas.
+test.beforeEach(async ({ page }) => {
+  await page.route(/tile\.openstreetmap\./, route => route.abort());
+});
+
+test("la carte et les filtres de la recherche", async ({ page }) => {
+  await page.goto("/sites");
+  const map = page.getByRole("region", { name: "Carte des auto-écoles" });
+  await map.getByRole("button", { name: "Auto-École Horizon" }).click();
+  await expect(page.getByRole("link", { name: "Voir Auto-École Horizon" })).toBeVisible();
+  await page.getByLabel("Permis A").check();
+  await expect(page).toHaveURL(/permis=A/);
+  await page.getByLabel("Ordre des résultats").selectOption("price");
+  await expect(page).toHaveURL(/tri=price/);
+});
+
 test("recherche → fiche → offre → comparaison", async ({ page }) => {
   test.slow();
   await page.goto("/sites");
-  await page.getByLabel("Ville").fill("Douala");
-  await page.getByLabel("Quartier").fill("Akwa");
-  await page.getByRole("button", { name: "Rechercher" }).click();
+  // Chaque filtre met l'adresse à jour dès qu'il change.
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Ville").selectOption("Douala");
+  await expect(page).toHaveURL(/\/sites\?ville=Douala/);
+  await page.getByLabel("Quartier").selectOption("Akwa");
   await expect(page).toHaveURL(/\/sites\?ville=Douala&quartier=Akwa/);
   await expect(page.getByText("4 résultats")).toBeVisible();
 
@@ -38,7 +56,7 @@ test("recherche → fiche → offre → comparaison", async ({ page }) => {
 });
 
 test("la pagination et les critères sont dans l'adresse, rendus par le serveur", async ({ page, request }) => {
-  const html = await (await request.get("/sites?page=2&vue=liste")).text();
+  const html = await (await request.get("/sites?page=2")).text();
   expect(html).toContain("Auto-école fictive 13");
   expect(html).not.toContain("Auto-école fictive 01<");
 

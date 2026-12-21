@@ -1,51 +1,68 @@
+import Image from "next/image";
 import Link from "next/link";
-import { findSites, getLicenceCategories, SiteCard } from "@/entities/site";
-import { parseSearch, PAGE_SIZE, SearchForm, searchHref, toSiteQuery } from "@/features/search-sites";
-import { Alert, EmptyState, Pagination, pageStyles as styles } from "@/shared/ui";
+import { findSites, getLicenceCategories, getLocations, SiteCard } from "@/entities/site";
+import { parseSearch, PAGE_SIZE, SearchForm, searchHref, SortSelect, toSiteQuery } from "@/features/search-sites";
+import { Alert, EmptyState, NumberedPagination } from "@/shared/ui";
+import { SitesMap, type MapPoint } from "@/widgets/sites-map";
+import styles from "./SiteSearchPage.module.css";
 
+/** Recherche avec carte (maquette 10, en haut à gauche). */
 export async function SiteSearchPage({ params }: { params: Record<string, string | string[] | undefined> }) {
   const search = parseSearch(params);
-  const [{ page, mapUnavailable }, categories] = await Promise.all([findSites(toSiteQuery(search)), getLicenceCategories()]);
+  const [{ page, mapUnavailable }, categories, locations] = await Promise.all([findSites(toSiteQuery(search)), getLicenceCategories(), getLocations()]);
+  const points: MapPoint[] = page.items.flatMap(site =>
+    site.location
+      ? [{ id: site.id, name: site.name, ...site.location, photoUrl: site.photoUrl, rating: site.averageRating, reviews: site.reviewCount, price: site.startingPrice?.amount }]
+      : []
+  );
 
   return (
-    <main className={styles.page}>
-      <h1>Auto-écoles{search.city ? ` à ${search.city}` : ""}</h1>
-      <div className={styles.panel}>
-        <SearchForm search={search} categories={categories} />
+    <main className={styles.search}>
+      <div className={styles.hero}>
+        <Image src="/images/showcase/hero-city.jpg" alt="" fill priority sizes="100vw" />
+        <div>
+          <h1>
+            Trouvez une auto-école
+            <br />
+            près de chez vous
+          </h1>
+          <p>Utilisez nos filtres pour trouver l’auto-école idéale</p>
+        </div>
       </div>
-      {mapUnavailable ? (
-        <Alert variant="warning">La recherche autour de vous est momentanément indisponible. Recherchez par ville ou par quartier.</Alert>
-      ) : null}
-      <div className={styles.row}>
-        <p>
-          {page.totalItems} résultat{page.totalItems > 1 ? "s" : ""}
-        </p>
-        <nav aria-label="Affichage" className={styles.row}>
-          {(["grille", "liste"] as const).map(view => (
-            <Link key={view} href={searchHref({ ...search, view })} aria-current={search.view === view ? "true" : undefined}>
-              {view === "grille" ? "Grille" : "Liste"}
-            </Link>
-          ))}
-        </nav>
+      <div className={styles.columns}>
+        {/* La clé remet le formulaire à l'état de l'adresse (lien « Réinitialiser », retour arrière). */}
+        <SearchForm key={searchHref({ ...search, page: 0 })} search={search} categories={categories} locations={locations} />
+        <section className={styles.results} aria-label="Résultats">
+          {mapUnavailable ? (
+            <Alert variant="warning">La recherche autour de vous est momentanément indisponible. Recherchez par ville ou par quartier.</Alert>
+          ) : null}
+          <div className={styles.bar}>
+            <h2>
+              {page.totalItems} résultat{page.totalItems > 1 ? "s" : ""} trouvé{page.totalItems > 1 ? "s" : ""}
+            </h2>
+            <SortSelect value={search.sort} />
+          </div>
+          {page.items.length === 0 ? (
+            <EmptyState
+              title="Aucune auto-école trouvée"
+              description="Élargissez la recherche : autre ville, autre quartier ou rayon plus grand."
+              action={<Link href="/sites">Effacer les critères</Link>}
+            />
+          ) : (
+            <ul className={styles.list}>
+              {page.items.map(site => (
+                <li key={site.id}>
+                  <SiteCard site={site} />
+                </li>
+              ))}
+            </ul>
+          )}
+          <NumberedPagination page={search.page} size={PAGE_SIZE} totalItems={page.totalItems} hrefFor={target => searchHref({ ...search, page: target })} />
+        </section>
+        <div className={styles.map}>
+          <SitesMap points={points} label="Carte des auto-écoles" />
+        </div>
       </div>
-      {page.items.length === 0 ? (
-        <EmptyState
-          title="Aucune auto-école trouvée"
-          description="Élargissez la recherche : autre ville, autre quartier ou rayon plus grand."
-          action={<Link href="/sites">Effacer les critères</Link>}
-        />
-      ) : (
-        <ul className={search.view === "liste" ? styles.list : styles.grid}>
-          {page.items.map(site => (
-            <li key={site.id}>
-              <SiteCard site={site} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {page.totalItems > PAGE_SIZE ? (
-        <Pagination page={search.page} size={PAGE_SIZE} totalItems={page.totalItems} hrefFor={target => searchHref({ ...search, page: target })} />
-      ) : null}
     </main>
   );
 }

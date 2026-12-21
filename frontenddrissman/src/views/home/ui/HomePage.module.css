@@ -318,40 +318,6 @@
   background: var(--btn-tertiary-hover);
 }
 
-.pages {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.page {
-  display: inline-grid;
-  place-items: center;
-  min-width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 50%;
-  color: var(--text-main);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.arrow {
-  border: 1px solid var(--card-border);
-  background: var(--card-bg);
-}
-
-.page[aria-current] {
-  background: var(--btn-secondary-bg);
-  color: var(--btn-secondary-text);
-}
-
-.pageOff {
-  color: var(--text-disabled);
-}
-
 @media (min-width: 60rem) {
   .columns {
     grid-template-columns: 16rem 1fr;

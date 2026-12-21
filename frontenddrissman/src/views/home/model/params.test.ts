@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeHref, pageNumbers, parseHome } from "./params";
+import { homeHref, parseHome } from "./params";
 
 describe("filtres de l'accueil", () => {
   it("reprend l'état de départ de la maquette", () => {
@@ -13,11 +13,5 @@ describe("filtres de l'accueil", () => {
     const search = parseHome({ filtres: "1", ville: "Douala", note: "3", page: "2", onglet: "offres" });
     expect(search.page).toBe(1);
     expect(parseHome(Object.fromEntries(new URL(homeHref(search), "http://a").searchParams))).toEqual(search);
-  });
-  it("abrège la pagination", () => {
-    expect(pageNumbers(1, 5)).toEqual([1, 2, 3, null, 5]);
-    expect(pageNumbers(5, 5)).toEqual([1, null, 3, 4, 5]);
-    expect(pageNumbers(5, 9)).toEqual([1, null, 4, 5, 6, null, 9]);
-    expect(pageNumbers(1, 2)).toEqual([1, 2]);
   });
 });

@@ -1,47 +1,14 @@
-import { ChevronLeft, ChevronRight, LayoutGrid, List, RotateCcw, Star } from "lucide-react";
+import { LayoutGrid, List, RotateCcw, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { findOffers, OfferCard } from "@/entities/offer";
 import { findSites, getLocations } from "@/entities/site";
-import { cx } from "@/shared/lib";
-import { Button, Checkbox, EmptyState, Select } from "@/shared/ui";
-import { homeHref, pageNumbers, parseHome, RATING_CHOICES, type HomeParams, type HomeSearch } from "../model/params";
+import { Button, Checkbox, EmptyState, NumberedPagination, Select } from "@/shared/ui";
+import { homeHref, parseHome, RATING_CHOICES, type HomeParams } from "../model/params";
 import { SchoolCard } from "./SchoolCard";
 import styles from "./HomePage.module.css";
 
 const PAGE_SIZE = 6;
-
-function Pages({ search, total }: { search: HomeSearch; total: number }) {
-  const pages = Math.ceil(total / PAGE_SIZE);
-  if (pages <= 1) return null;
-  const current = search.page + 1;
-  const to = (page: number) => homeHref({ ...search, page: page - 1 });
-  const arrow = (page: number, label: string, icon: React.ReactNode) =>
-    page >= 1 && page <= pages ? (
-      <Link href={to(page)} className={cx(styles.page, styles.arrow)} aria-label={label}>
-        {icon}
-      </Link>
-    ) : (
-      <span className={cx(styles.page, styles.arrow, styles.pageOff)} aria-hidden="true">
-        {icon}
-      </span>
-    );
-  return (
-    <nav aria-label="Pagination" className={styles.pages}>
-      {arrow(current - 1, "Page précédente", <ChevronLeft size={16} aria-hidden="true" />)}
-      {pageNumbers(current, pages).map((page, index) =>
-        page === null ? (
-          <span key={`gap-${index}`}>…</span>
-        ) : (
-          <Link key={page} href={to(page)} className={styles.page} aria-label={`Page ${page}`} aria-current={page === current ? "page" : undefined}>
-            {page}
-          </Link>
-        )
-      )}
-      {arrow(current + 1, "Page suivante", <ChevronRight size={16} aria-hidden="true" />)}
-    </nav>
-  );
-}
 
 /** Accueil : marché des auto-écoles (maquette 05, en haut à droite). */
 export async function HomePage({ params }: { params: HomeParams }) {
@@ -157,7 +124,7 @@ export async function HomePage({ params }: { params: HomeParams }) {
               ))}
             </ul>
           )}
-          <Pages search={search} total={total} />
+          <NumberedPagination page={search.page} size={PAGE_SIZE} totalItems={total} hrefFor={page => homeHref({ ...search, page })} />
         </div>
       </div>
     </main>

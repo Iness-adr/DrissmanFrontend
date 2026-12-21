@@ -89,7 +89,7 @@ PUBLIC_SITES.push(...MARKET.map(([name, district, rating, reviews], index) => ({
   organizationId: uuid("a100", index + 1),
   organizationName: `Auto-École ${name}`,
   name: `Auto-École ${name}`,
-  address: { line: `${index + 1} avenue de la Démonstration`, district, city: "Yaoundé", location: { latitude: 3.86 + index / 1000, longitude: 11.52 } },
+  address: { line: `${index + 1} avenue de la Démonstration`, district, city: "Yaoundé", location: { latitude: 3.83 + (index % 5) * 0.02, longitude: 11.47 + Math.floor(index / 5) * 0.025 + (index % 2) * 0.01 } },
   verified: true,
   averageRating: rating,
   reviewCount: reviews
@@ -169,7 +169,8 @@ const matches = query => site =>
 
 const CATEGORIES = [
   { code: "A", label: "Permis A (moto)", minimumAge: 18 },
-  { code: "B", label: "Permis B (voiture)", minimumAge: 18 }
+  { code: "B", label: "Permis B (voiture)", minimumAge: 18 },
+  { code: "C", label: "Permis C (poids lourd)", minimumAge: 21 }
 ];
 
 function paginate(items, query) {
