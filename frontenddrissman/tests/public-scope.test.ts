@@ -19,7 +19,7 @@ const PUBLIC_CODE = [
   "src/features/compare-offers"
 ];
 
-const contract = parse(readFileSync("docs/api/drissman-openapi.yaml", "utf8"), { maxAliasCount: -1 }) as {
+const contract = parse(readFileSync("docs/api/drissman-openapi.maquette.yaml", "utf8"), { maxAliasCount: -1 }) as {
   paths: Record<string, Record<string, { operationId: string; tags: string[] }>>;
 };
 const operations = Object.values(contract.paths).flatMap(item => Object.values(item));

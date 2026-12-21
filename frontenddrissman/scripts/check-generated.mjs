@@ -48,7 +48,7 @@ const expected = existsSync(LOCK_FILE) ? readFileSync(LOCK_FILE, "utf8").trim() 
 if (expected !== digest) {
   console.error(
     `check-generated : ${GENERATED_DIR} ne correspond pas à ${LOCK_FILE}.\n` +
-      "Ce dossier est généré : ne pas l'éditer à la main. Régénérer depuis docs/api/drissman-openapi.yaml."
+      "Ce dossier est généré : ne pas l'éditer à la main. Régénérer depuis docs/api/drissman-openapi.maquette.yaml."
   );
   process.exit(1);
 }

@@ -208,3 +208,13 @@ Les maquettes montrent un tunnel en 6 puis 4 étapes (compte, devis, CGV, pièce
 
 ### Limites du contrat et questions au backend
 1. Aucune opération pour marquer une notification comme lue : le compteur ne baisse pas depuis le site. 2. Une notification n'a ni lien ni catégorie. 3. Limites et formats de la photo ? 4. `photoUrl` : adresse publique ou protégée par jeton ? Protégée, elle ne s'afficherait pas.
+
+## Mode maquette (21/12/2026)
+
+- **Nouvel ordre de priorité** (CLAUDE.md §1bis) : maquettes, charte, contrat, `ARCHITECTURE.md`, `DECISIONS.md`.
+- **Deux contrats** : l'officiel reste intact ; le code est généré depuis `docs/api/drissman-openapi.maquette.yaml`. Écart avec `ARCHITECTURE.md` (ligne 10, « copie unique du contrat ») : assumé. Un test refuse toute suppression, modification ou ajout non marqué.
+- **Décisions par défaut annulées** (CLAUDE.md §7) pour les éléments présents sur les maquettes : filtres de recherche (2), onglet « Offres » (3), favoris, « Contacter » et formulaire de contact (4), répartition des avis (5), et les autres éléments listés en fin de `maquettes/INDEX.md`. Rien n'est encore construit.
+- **Restent valables** sauf avis contraire : la connexion par le Kernel (6), car elle relève de la sécurité, et les phases (§6).
+
+### À confirmer
+1. Les maquettes montrent « Google / Facebook » et un formulaire de création de compte : à construire malgré la décision 6 ? 2. Elles montrent des écrans de phases futures : les activer ? 3. La maquette planifie-t-elle une réservation par l'élève (décision 10) à rétablir ?

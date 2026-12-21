@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 
-const input = process.env.OPENAPI_INPUT ?? "docs/api/drissman-openapi.yaml";
+const input = process.env.OPENAPI_INPUT ?? "docs/api/drissman-openapi.maquette.yaml";
 const output = process.env.OPENAPI_OUTPUT ?? "src/shared/api/generated";
 const contract = parse(readFileSync(input, "utf8"), { maxAliasCount: -1 });
 const HEADER = "// Fichier généré depuis le contrat d'API (`npm run generate:api`) : ne pas éditer.\n";

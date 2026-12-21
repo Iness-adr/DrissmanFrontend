@@ -7,7 +7,7 @@ import { mockHandlers } from "./contract";
 import { server } from "./server";
 
 type Operation = { operationId: string; "x-phase": string; tags: string[] };
-const contract = parse(readFileSync("docs/api/drissman-openapi.yaml", "utf8"), { maxAliasCount: -1 }) as {
+const contract = parse(readFileSync("docs/api/drissman-openapi.maquette.yaml", "utf8"), { maxAliasCount: -1 }) as {
   paths: Record<string, Record<string, Operation>>;
 };
 const operations = Object.values(contract.paths).flatMap(item => Object.values(item));

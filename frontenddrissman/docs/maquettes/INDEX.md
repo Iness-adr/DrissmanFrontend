@@ -43,4 +43,4 @@ Les dix images sont des planches qui regroupent plusieurs écrans ; beaucoup son
 
 ## Éléments des maquettes sans équivalent dans le contrat
 
-À ne pas coder sans décision (voir `CLAUDE.md` section 7 et `docs/DECISIONS.md`) : forfaits d'auto-école Essentiel/Pro/Réseau, filtres prix/note/frais d'examen/paiement échelonné/ouvert/vérifié, onglet « Offres » global, favoris, bouton « Contacter », formulaire de contact, connexion Google/Facebook, onglets Équipe/Véhicules/FAQ de la fiche, répartition des avis par étoiles, compteur d'utilisateurs de l'admin, statistiques du moniteur.
+Depuis le mode maquette (21/12/2026, `CLAUDE.md` §1bis), ces éléments sont à construire avec le contrat de travail. Contexte (voir `CLAUDE.md` section 7 et `docs/DECISIONS.md`) : forfaits d'auto-école Essentiel/Pro/Réseau, filtres prix/note/frais d'examen/paiement échelonné/ouvert/vérifié, onglet « Offres » global, favoris, bouton « Contacter », formulaire de contact, connexion Google/Facebook, onglets Équipe/Véhicules/FAQ de la fiche, répartition des avis par étoiles, compteur d'utilisateurs de l'admin, statistiques du moniteur.
