@@ -131,6 +131,22 @@ Inventaire détaillé au début de leur lot. Aucun n'a encore été comparé él
 
 ## Différences restantes après reconstruction
 
+### Recherche, fiche, offres, détail et comparateur (10 et 05) – reconstruits
+
+Captures : `captures/vitrine-{sites,site,offres,offre,comparateur,accueil-offres}-{bureau,mobile}.png`. Les tableaux d'écarts plus haut décrivent l'état **avant** reconstruction.
+
+| Écran | Différence restante | Raison |
+|---|---|---|
+| Tous | Photos de Wikimedia Commons : façades sans le nom de l'auto-école, voitures photographiées hors du Cameroun (plaques étrangères), volant d'une voiture ancienne | Images d'illustration, à remplacer par les photos des établissements |
+| Tous | Aucun portrait de personne | Pas de portrait d'une personne réelle |
+| Recherche | Vraie carte OpenStreetMap au lieu du dessin ; pas de regroupement des repères | Regroupement à ajouter quand les volumes réels seront connus |
+| Recherche | Curseur de rayon : demande la position au premier usage ; note minimale sans valeur par défaut | Le rayon n'a de sens qu'autour d'une position |
+| Fiche | Chaque rubrique s'ouvre par l'adresse (`?onglet=`) ; « Sites » reprend le bloc « Nos agences » | Pages partageables, sans JavaScript |
+| Offres | Chaque carte a une photo et un bouton « Comparer » (maquette 04), en plus du contenu de la maquette 10 | Demande du 21/12/2026 : des images sur les offres |
+| Prix | En bleu et non en orange | Charte : pas de texte orange sur blanc |
+| Comparateur | Tableau complet des critères sous les trois colonnes | Toutes les conditions restent comparables |
+| Favoris, « Contacter » | Non construits | Absents de la maquette 10, retenue ; présents sur 05 et 01 |
+
 ### Accueil « marketplace » (05, en haut à droite) – reconstruit
 
 Captures : `captures/vitrine-accueil-bureau.png` et `captures/vitrine-accueil-mobile.png`.

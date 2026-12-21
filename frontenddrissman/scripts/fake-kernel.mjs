@@ -35,7 +35,7 @@ const PUBLIC_SITES = Array.from({ length: 14 }, (_, index) => {
     organizationId: uuid("a000", Math.floor(index / 2) + 1),
     organizationName: `Groupe fictif ${Math.floor(index / 2) + 1}`,
     name: `Auto-école fictive ${String(index + 1).padStart(2, "0")}`,
-    address: { line: `${index + 1} rue des Essais`, district, city, location: { latitude: 4.05 + index / 1000, longitude: 9.7 } },
+    address: { line: `${index + 1} rue des Essais`, district, city, location: { latitude: 4.03 + (index % 4) * 0.03, longitude: 9.68 + index * 0.012 } },
     phone: "+237600000000",
     email: "contact@exemple.cm",
     openingHours: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"].map(day => ({ day, opensAt: "08:00", closesAt: "17:00" })),
@@ -102,7 +102,7 @@ MARKET.forEach(([name, , , , price], index) => {
       ...OFFERS[0], id: uuid("b100", index * 10 + rank + 1), siteId: uuid("9100", index + 1), offerVersionId: uuid("c100", index * 10 + rank + 1),
       // La première auto-école propose aussi la moto.
       ...(index === 0 && rank === 5 ? { licenceCategory: "A", minimumAge: 16, practicalMinutes: 900 } : {}),
-      name: index === 0 && rank === 5 ? `Permis A – Moto (${name})` : `Permis B – ${KINDS[rank]} (${name})`, trainingPrice: money(total - 25000), examFeeIncluded: true, totalPrice: money(total), excludedServices: [],
+      name: index === 0 && rank === 5 ? `Permis A – Moto (${name})` : `Permis B – ${KINDS[rank]} (${name})`, practicalMinutes: 1200 + rank * 180, trainingPrice: money(total - 25000), examFeeIncluded: true, totalPrice: money(total), excludedServices: [],
       // La dernière auto-école se paie en une fois, pour que le filtre « Paiement échelonné » ait un effet.
       installments: index === MARKET.length - 1
         ? [{ rank: 1, amount: money(total), dueDaysAfterSubmission: 0 }]
@@ -115,7 +115,7 @@ const PITCHES = ["Une formation complète pour réussir votre permis.", "Un acco
 OFFERS.forEach((offer, index) => {
   Object.assign(offer, {
     photoUrl: offer.licenceCategory === "A" ? "/images/showcase/moto.jpg" : `/images/showcase/car-${(index % 4) + 1}.jpg`,
-    description: PITCHES[index % PITCHES.length],
+    description: PITCHES[offer.name.includes("Confort") ? 1 : offer.name.includes("Premium") ? 2 : 0],
     validityMonths: 24,
     popular: offer.name.includes("Classique")
   });
@@ -210,7 +210,9 @@ function publicApi(url, send, response) {
   }
   if (path === "/offers") {
     const ids = new Set(PUBLIC_SITES.filter(matches(query)).map(site => site.id));
-    return send(response, 200, paginate(OFFERS.filter(offer => ids.has(offer.siteId)), query));
+    // Les auto-écoles les plus commentées d'abord, comme pour les sites.
+    const reviews = offer => PUBLIC_SITES.find(site => site.id === offer.siteId)?.reviewCount ?? 0;
+    return send(response, 200, paginate(OFFERS.filter(offer => ids.has(offer.siteId)).sort((a, b) => reviews(b) - reviews(a)), query));
   }
   if (path === "/locations") {
     const cities = [...new Set(PUBLIC_SITES.map(site => site.address.city))].sort();

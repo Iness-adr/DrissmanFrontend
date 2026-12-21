@@ -89,7 +89,7 @@
   list-style: none;
 }
 
-.cards li {
+.cards > li {
   display: flex;
   flex-direction: column;
 }

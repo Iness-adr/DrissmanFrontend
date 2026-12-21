@@ -133,7 +133,9 @@ function Rating({ site }: { site: PublicSite }) {
                   <span>
                     {stars} étoile{stars > 1 ? "s" : ""}
                   </span>
-                  <progress max={100} value={percent} aria-label={`${stars} étoiles`} />
+                  <span className={styles.track} aria-hidden="true">
+                    <span style={{ width: `${percent}%` }} />
+                  </span>
                   <span>{percent} %</span>
                 </li>
               );

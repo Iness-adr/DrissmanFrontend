@@ -21,6 +21,10 @@
 
 Accueil : « Toutes les notes », « 3 et plus », « 4.5 et plus » (options de la note minimale, seule « 4 et plus » est lisible) ; « Nous contacter » et « Se connecter » (menu « Pour les auto-écoles », jamais ouvert sur les maquettes).
 
+Vitrine (10) : « Trier par : Meilleure note », « Prix croissant », « Distance » ; contenus des rubriques « Équipe », « Véhicules », « FAQ » et « Bon à savoir ».
+
+À noter pour le backend : la fiche appelle `GET /public/sites/{siteId}/reviews`, présent au contrat officiel mais en phase `SEMESTRE_2`.
+
 ## Différence entre les deux contrats
 
 Commande (depuis la racine du projet) :

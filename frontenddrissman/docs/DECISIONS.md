@@ -221,5 +221,9 @@ Les maquettes montrent un tunnel en 6 puis 4 étapes (compte, devis, CGV, pièce
 - **Logo** : « MAN » en orange sur blanc, comme la maquette. Dessiné en image (SVG), les logos étant exemptés de la règle de contraste (WCAG 1.4.3) ; le texte courant n'est jamais en orange.
 - **Filtres par défaut de l'accueil** : « 4 et plus » et « Établissement vérifié », comme sur la maquette. Les compteurs des onglets en tiennent compte.
 
+- **Carte** : Leaflet (1.9.4) et fonds OpenStreetMap, sans clé. Le navigateur des visiteurs charge les fonds chez OpenStreetMap, qui reçoit leur adresse IP : à mentionner dans la politique de confidentialité ; les règles d'usage des tuiles publiques ne conviennent pas à un fort trafic (prévoir un fournisseur avant la mise en ligne).
+- **Navigation** : « Rechercher » ouvre la recherche avec carte (`/sites`), « Auto-écoles » le marché (`/`), « Offres » l'onglet des offres. Les offres d'un site ont leur page (`/sites/{id}/offres`).
+- **Avis sur la fiche** : `listSiteReviews` est marqué `SEMESTRE_2` au contrat, mais la maquette les montre ; la liste reste vide si le backend ne répond pas.
+
 ### À confirmer
 1. Les maquettes montrent « Google / Facebook » et un formulaire de création de compte : à construire malgré la décision 6 ? 2. Elles montrent des écrans de phases futures : les activer ? 3. La maquette planifie-t-elle une réservation par l'élève (décision 10) à rétablir ?
