@@ -24,7 +24,7 @@ test("le gérant arrive sur son menu, change de site puis se déconnecte", async
 
   await expect(page).toHaveURL("http://localhost:3000/gerant/offres");
   await expect(page.getByRole("heading", { level: 1, name: "Offres" })).toBeVisible();
-  await expect(menu(page, "Gérant")).toHaveText(["Tableau de bord", "Planning du site", "Véhicules", "Offres", "Inscriptions", "Personnel"]);
+  await expect(menu(page, "Gérant")).toHaveText(["Tableau de bord", "Finances", "Planning du site", "Véhicules", "Offres", "Inscriptions", "Personnel"]);
 
   const session = (await context.cookies()).find(cookie => cookie.name === "__Host-drissman_session");
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
@@ -78,11 +78,11 @@ test.describe("coque sur mobile", () => {
   test("le menu s'ouvre, se ferme après navigation et reste accessible", async ({ page }) => {
     await signIn(page, "Gérant (deux sites)");
     const toggle = page.getByRole("button", { name: "Menu" });
-    await expect(page.getByRole("link", { name: "Véhicules" })).toBeHidden();
+    await expect(page.getByRole("link", { name: "Véhicules", exact: true })).toBeHidden();
     await toggle.click();
     await expectNoViolations(page);
     if (process.env.CAPTURE) await page.screenshot({ path: "docs/captures/shell-mobile.png", fullPage: true });
-    await page.getByRole("link", { name: "Véhicules" }).click();
+    await page.getByRole("link", { name: "Véhicules", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Véhicules" })).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   });

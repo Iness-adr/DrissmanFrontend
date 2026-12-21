@@ -5,9 +5,8 @@ import { countSiteEnrollments, getSiteEnrollments } from "@/entities/dossier-que
 import type { FileStatus } from "@/shared/api";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
 import { getStatusDefinition } from "@/shared/theme";
-import { EmptyState } from "@/shared/ui";
+import { dashboardStyles as styles, EmptyState } from "@/shared/ui";
 import { DossierTable } from "@/widgets/dossier-table";
-import styles from "./SecretaryHomePage.module.css";
 
 const CARDS: { status: FileStatus; icon: typeof FileText }[] = [
   { status: "PENDING", icon: FileText },

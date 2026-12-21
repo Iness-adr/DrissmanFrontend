@@ -131,7 +131,7 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     test.slow();
     await page.setViewportSize(size);
     await signInAsManager(page);
-    for (const path of ["/gerant", "/gerant/offres", "/gerant/offres/nouvelle", "/gerant/planning", "/gerant/planning/nouvelle", "/gerant/flotte", "/gerant/personnel", "/gerant/inscriptions"]) {
+    for (const path of ["/gerant", "/gerant/finances", "/gerant/offres", "/gerant/offres/nouvelle", "/gerant/planning", "/gerant/planning/nouvelle", "/gerant/flotte", "/gerant/personnel", "/gerant/inscriptions"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoViolations(page);
@@ -139,3 +139,17 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     if (process.env.CAPTURE) await page.screenshot({ path: `docs/captures/gerant-${name}.png`, fullPage: true });
   });
 }
+
+test("tableau de bord et finances : encaissements, impayés, paiements et retards", async ({ page }) => {
+  test.slow();
+  await signInAsManager(page);
+  await page.goto("/gerant");
+  await expect(page.getByRole("img", { name: /Encaissements nets des six derniers mois/ })).toBeVisible();
+  await page.getByRole("link", { name: "Voir les finances" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /Finances/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Liste des paiements" }).getByRole("rowheader")).toHaveCount(3);
+  await expect(page.getByRole("cell", { name: "MTN Mobile Money" })).toBeVisible();
+  await expect(page.getByText(/12 jours de retard/)).toBeVisible();
+  await page.getByRole("link", { name: "Seulement les retards" }).click();
+  await expect(page.getByText("Candidate Golf")).toHaveCount(0);
+});

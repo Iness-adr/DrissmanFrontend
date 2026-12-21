@@ -131,3 +131,11 @@
 .help:hover {
   background: var(--sidebar-hover);
 }
+
+.content h1 {
+  font-size: var(--fs-h3);
+}
+
+.content h2 {
+  font-size: var(--fs-h4);
+}

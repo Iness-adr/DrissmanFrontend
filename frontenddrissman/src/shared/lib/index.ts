@@ -12,3 +12,5 @@ export { useHydrated } from "./useHydrated";
 export type { PageRequest, SortDirection, SortState } from "./pagination";
 export { sniffType } from "./sniff";
 export type { ViewableType } from "./sniff";
+export { lastMonths } from "./months";
+export type { Month } from "./months";

@@ -8,7 +8,7 @@ describe("menu par rôle et par phase", () => {
   });
 
   it("masque les entrées des phases inactives", () => {
-    expect(menuFor("GERANT").map(item => item.slug)).toEqual(["planning", "flotte", "offres", "inscriptions", "personnel"]);
+    expect(menuFor("GERANT").map(item => item.slug)).toEqual(["finances", "planning", "flotte", "offres", "inscriptions", "personnel"]);
     expect(findEntry("GERANT", "examens")).toBeUndefined();
     expect(findEntry("MONITEUR", "offres")).toBeUndefined();
     expect(findEntry("ELEVE", "paiements")?.label).toBe("Paiements");

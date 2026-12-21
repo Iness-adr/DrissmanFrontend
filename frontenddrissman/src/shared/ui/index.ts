@@ -42,3 +42,6 @@ export { NumberedPagination } from "./NumberedPagination";
 export type { NumberedPaginationProps } from "./NumberedPagination";
 export { FilterPanel } from "./FilterPanel";
 export { ProgressRing } from "./ProgressRing";
+export { default as dashboardStyles } from "./dashboard.module.css";
+export { LineChart } from "./LineChart";
+export type { LinePoint } from "./LineChart";

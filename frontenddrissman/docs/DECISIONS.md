@@ -281,3 +281,10 @@ Aucun changement de parcours, de filtre, d'appel d'API ni de donnée.
 - Ajouts au contrat de travail : paramètre `q` et champ `Enrollment.offerName` (voir `API-DEMANDES.md`).
 - **Écart voulu** : pas de « Valider / Rejeter » dans la liste (maquette 02). La décision se prend pièce par pièce, dans la fiche.
 - Non repris : entrées « Pièces », « Paiements », « Rapports », « Messages », « Élèves », « Supports » du menu (aucune opération pour le secrétaire, aucun écran dessiné).
+
+## Espace gérant d'après les maquettes (`feat/maquette-gerant`, 21/12/2026)
+- Maquettes 02, 03 et 08 : accueil avec encaissements, impayés, courbe des six derniers mois, planning du jour et flotte ; nouvelle page « Finances ».
+- Opérations du contrat officiel en phase APRES_MVP, affichées en mode maquette : `getSiteDashboard`, `listSitePayments`, `listSiteReceivables`. L'entrée « Créances » devient « Finances ».
+- La courbe fait un appel `getSiteDashboard` par mois : le contrat ne donne pas de série. **Question au backend** : une série mensuelle en un appel.
+- Le contrat ne dit pas si un véhicule est actif ou en maintenance : l'accueil donne le nombre total, pas « 12 / 15 ».
+- Non repris : « Examens » (semestre 2, aucun écran dessiné), « Maintenance », « Rapports » et « Messages » (aucun écran dessiné).

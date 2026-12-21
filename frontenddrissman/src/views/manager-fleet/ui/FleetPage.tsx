@@ -1,8 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import { getVehicles } from "@/entities/vehicle/server";
 import { SaveVehicle } from "@/features/save-vehicle";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
-import { EmptyState, Pagination, pageStyles as styles } from "@/shared/ui";
+import { dashboardStyles, EmptyState, Pagination, pageStyles as styles } from "@/shared/ui";
 
 const PAGE_SIZE = 20;
 
@@ -17,9 +18,12 @@ export async function FleetPage({ page }: { page: number }) {
         <EmptyState title="Aucun véhicule" description="Ajoutez le premier véhicule du site." />
       ) : (
         <>
-          <ul className={styles.list}>
-            {result.items.map(vehicle => (
+          <ul className={styles.grid}>
+            {result.items.map((vehicle, index) => (
               <li key={vehicle.id} className={styles.panel}>
+                <div className={dashboardStyles.picture}>
+                  <Image src={`/images/showcase/car-${(index % 4) + 1}.jpg`} alt="" fill sizes="(max-width: 48rem) 100vw, 18rem" />
+                </div>
                 <h2>
                   <Link href={`/gerant/flotte/${vehicle.id}`}>{vehicle.registration}</Link>
                 </h2>

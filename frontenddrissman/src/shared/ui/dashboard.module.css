@@ -86,3 +86,47 @@
     background: var(--card-bg);
   }
 }
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.value {
+  color: var(--text-main);
+  font-size: var(--fs-h4);
+  font-weight: 700;
+}
+
+.alert svg {
+  color: var(--status-pending);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  border-top: 1px solid var(--card-border);
+  padding: var(--space-2) 0;
+}
+
+.picture {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-card);
+}
+
+.picture img {
+  object-fit: cover;
+}

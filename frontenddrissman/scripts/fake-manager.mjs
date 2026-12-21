@@ -78,9 +78,23 @@ export function createManagerBackend(enrollmentBackend) {
       return JSON.parse(Buffer.concat(chunks).toString() || "{}");
     };
 
-    if (root === "sites" && ["offers", "lessons", "vehicles", "assignments", "available-slots", "enrollments"].includes(sub)) {
+    if (root === "sites" && ["offers", "lessons", "vehicles", "assignments", "available-slots", "enrollments", "dashboard", "payments", "receivables"].includes(sub)) {
       enrollmentState.seeded = true; // pas de données du secrétariat pour le gérant
       seed(state, enrollmentState.enrollments, id);
+    }
+
+    // --- Finances (montants fictifs, stables d'un appel à l'autre)
+    if (root === "sites" && sub === "dashboard") {
+      const from = url.searchParams.get("from") ?? iso(Date.now()).slice(0, 10);
+      const net = 700_000 + (Number(from.slice(5, 7)) % 6) * 90_000;
+      return reply(200, { siteId: id, from, to: url.searchParams.get("to") ?? from, activeEnrollments: 1, pendingFiles: 0, lessonsPlanned: 4, lessonsCompleted: 2, grossCollected: money(net + 25_000), netCollected: money(net), overdueAmount: money(120_000) });
+    }
+    if (root === "sites" && sub === "payments") {
+      return page([["ORANGE_MONEY", "SUCCEEDED", 75_000], ["MTN_MOBILE_MONEY", "SUCCEEDED", 140_000], ["CARD", "PENDING", 50_000]].map(([method, status, amount], index) => ({ id: randomUUID(), enrollmentId: randomUUID(), installmentId: randomUUID(), amount: money(amount), method, status, createdAt: iso(Date.now() - index * 86_400_000) })));
+    }
+    if (root === "sites" && sub === "receivables") {
+      const rows = [["Candidat Hotel", 80_000, 12], ["Candidate Golf", 40_000, 0]].map(([name, amount, daysLate]) => ({ enrollmentId: randomUUID(), student: { id: randomUUID(), displayName: name }, installment: { id: randomUUID(), rank: 2, amount: money(amount), dueDate: iso(Date.now() - daysLate * 86_400_000).slice(0, 10), status: daysLate ? "OVERDUE" : "DUE" }, daysLate }));
+      return page(url.searchParams.get("overdueOnly") === "true" ? rows.filter(row => row.daysLate > 0) : rows);
     }
 
     // --- Offres

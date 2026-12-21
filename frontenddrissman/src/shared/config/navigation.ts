@@ -40,12 +40,13 @@ export const SPACES: Readonly<Record<Role, Space>> = {
     path: "/gerant",
     label: "Gérant",
     items: [
+      // mode maquette : « Finances » (contrat : APRES_MVP) est affiché.
+      { slug: "finances", label: "Finances", phase: "MVP" },
       { slug: "planning", label: "Planning du site", phase: "MVP" },
       { slug: "flotte", label: "Véhicules", phase: "MVP" },
       { slug: "offres", label: "Offres", phase: "MVP" },
       { slug: "inscriptions", label: "Inscriptions", phase: "MVP" },
       { slug: "personnel", label: "Personnel", phase: "MVP" },
-      { slug: "creances", label: "Créances", phase: "APRES_MVP" },
       { slug: "examens", label: "Sessions d’examen", phase: "SEMESTRE_2" }
     ]
   },
