@@ -1,5 +1,6 @@
 "use client";
 
+import { CreditCard, Smartphone } from "lucide-react";
 import { useState } from "react";
 import type { Payment, PaymentMethod } from "@/shared/api";
 import { formatMoney, useHydrated } from "@/shared/lib";
@@ -92,10 +93,11 @@ export function PayInstallment({ enrollmentId, installmentId, amount, existingPa
     <form className={styles.form} onSubmit={onSubmit} noValidate aria-label={`Payer ${formatMoney(amount)}`}>
       {state.phase === "error" ? <ApiErrorPanel error={state.error} onRetry={retry} /> : null}
       <fieldset className={styles.methods}>
-        <legend>Mode de paiement</legend>
+        <legend>Choisissez un moyen de paiement</legend>
         {PAYMENT_METHODS.map(option => (
           <label key={option.value} className={styles.method}>
             <input type="radio" name={`method-${installmentId}`} value={option.value} checked={method === option.value} onChange={() => setMethod(option.value)} />
+            {needsPhone(option.value) ? <Smartphone size={20} aria-hidden="true" focusable="false" /> : <CreditCard size={20} aria-hidden="true" focusable="false" />}
             {option.label}
           </label>
         ))}

@@ -1,10 +1,20 @@
 "use client";
 
+import { Bell, BookOpen, Building2, CalendarDays, Car, ClipboardList, CreditCard, FileCheck, Gauge, LayoutDashboard, ListChecks, Scale, ShieldCheck, Tag, UserRound, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./RoleNavigation.module.css";
 
 export type NavigationLink = { href: string; label: string };
+
+// Icône déduite du dernier segment de l'adresse ; l'accueil d'un espace prend celle du tableau de bord.
+const ICONS: Record<string, LucideIcon> = {
+  inscriptions: ClipboardList, planning: CalendarDays, paiements: CreditCard, theorie: BookOpen, dossiers: FileCheck,
+  justificatifs: ListChecks, flotte: Car, offres: Tag, personnel: Users, sites: Building2, quotas: Gauge,
+  "auto-ecoles": Building2, roles: ShieldCheck, litiges: Scale, profil: UserRound, notifications: Bell
+};
+
+const iconFor = (href: string): LucideIcon => ICONS[href.split("/")[2] ?? href.slice(1)] ?? LayoutDashboard;
 
 /** Menu d'un espace. Les entrées sont déjà filtrées par rôle et par phase côté serveur. */
 export function RoleNavigation({ label, links }: { label: string; links: NavigationLink[] }) {
@@ -12,13 +22,17 @@ export function RoleNavigation({ label, links }: { label: string; links: Navigat
   return (
     <nav aria-label={label}>
       <ul className={styles.list}>
-        {links.map(link => (
-          <li key={link.href}>
-            <Link href={link.href} className={styles.link} aria-current={pathname === link.href ? "page" : undefined}>
-              {link.label}
-            </Link>
-          </li>
-        ))}
+        {links.map(link => {
+          const Icon = iconFor(link.href);
+          return (
+            <li key={link.href}>
+              <Link href={link.href} className={styles.link} aria-current={pathname === link.href ? "page" : undefined}>
+                <Icon size={18} aria-hidden="true" focusable="false" />
+                {link.label}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

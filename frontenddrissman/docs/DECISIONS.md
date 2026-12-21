@@ -268,3 +268,10 @@ Aucun changement de parcours, de filtre, d'appel d'API ni de donnée.
 - Aucune opération ajoutée. **Écart** : le contrat n'a pas de document « CGV » ; l'étape affiche les conditions d'annulation et de remboursement de l'offre, acceptées à la soumission (`termsVersion` = version de l'offre).
 - L'étape « CGV » précède le dépôt des pièces, et le dossier est créé à la fin du devis : les pièces ne peuvent être déposées que sur un dossier existant.
 - Captures : `captures/tunnel-*`.
+
+## Espace élève d'après les maquettes (`feat/maquette-eleve`, 21/12/2026)
+- Maquettes 02, 03 et 09. Coque commune à tous les espaces : logo, icônes, « Tableau de bord », « Aide / FAQ ».
+- Tableau de bord : bandeau, quatre repères, anneau des heures effectuées, radar des compétences, échéancier avec « Payer maintenant ». Suivi : parcours en quatre étapes et progression globale.
+- Phases : en mode maquette, le radar (`listEvaluations`, APRES_MVP) et l'étape « Prêt pour l'examen » (`getExamEligibility`, SEMESTRE_2) sont affichés. Ces opérations sont au contrat officiel.
+- La progression se calcule depuis les minutes effectuées sur les minutes achetées (quotas), sans opération nouvelle.
+- Non repris : barre de recherche de l'en-tête (aucune recherche globale au contrat), pages « Mes résultats » et « Mes avis » (menu présent sur la maquette 03, aucun écran dessiné), photo d'une personne (remplacée par une photo de voiture et la ville).

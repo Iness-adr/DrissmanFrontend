@@ -1,0 +1,36 @@
+.radar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.radar svg {
+  width: 100%;
+  max-width: 13rem;
+  margin: 0 auto;
+}
+
+.grid {
+  fill: none;
+  stroke: var(--card-border);
+  stroke-width: 0.6;
+}
+
+.shape {
+  fill: var(--color-blue);
+  fill-opacity: 0.25;
+  stroke: var(--color-blue);
+  stroke-width: 1.2;
+}
+
+.radar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.radar li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

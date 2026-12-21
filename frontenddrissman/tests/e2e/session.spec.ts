@@ -24,7 +24,7 @@ test("le gérant arrive sur son menu, change de site puis se déconnecte", async
 
   await expect(page).toHaveURL("http://localhost:3000/gerant/offres");
   await expect(page.getByRole("heading", { level: 1, name: "Offres" })).toBeVisible();
-  await expect(menu(page, "Gérant")).toHaveText(["Accueil", "Planning du site", "Véhicules", "Offres", "Inscriptions", "Personnel"]);
+  await expect(menu(page, "Gérant")).toHaveText(["Tableau de bord", "Planning du site", "Véhicules", "Offres", "Inscriptions", "Personnel"]);
 
   const session = (await context.cookies()).find(cookie => cookie.name === "__Host-drissman_session");
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
@@ -48,9 +48,9 @@ test("le gérant arrive sur son menu, change de site puis se déconnecte", async
 });
 
 for (const [persona, label, entries] of [
-  ["Élève", "Élève", ["Accueil", "Mes inscriptions", "Mon planning", "Paiements"]],
-  ["Moniteur", "Moniteur", ["Accueil", "Mon planning", "Quotas des élèves"]],
-  ["Super-administrateur", "Administration", ["Accueil", "Auto-écoles à instruire", "Rôles"]]
+  ["Élève", "Élève", ["Tableau de bord", "Mes inscriptions", "Mon planning", "Paiements"]],
+  ["Moniteur", "Moniteur", ["Tableau de bord", "Mon planning", "Quotas des élèves"]],
+  ["Super-administrateur", "Administration", ["Tableau de bord", "Auto-écoles à instruire", "Rôles"]]
 ] as const) {
   test(`menu adapté au rôle : ${persona}`, async ({ page }) => {
     await signIn(page, persona);

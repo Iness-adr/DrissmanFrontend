@@ -1,0 +1,14 @@
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.tracking h1 {
+  font-size: var(--fs-h3);
+}
+
+.tracking h2 {
+  font-size: var(--fs-h4);
+}

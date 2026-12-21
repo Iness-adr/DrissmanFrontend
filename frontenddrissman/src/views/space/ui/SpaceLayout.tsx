@@ -26,7 +26,7 @@ export async function SpaceLayout({ role, children }: { role: Role; children: Re
   const unread = await countUnread();
 
   const links = allowed
-    ? [{ href: space.path, label: "Accueil" }, ...menuFor(role).map(item => ({ href: `${space.path}/${item.slug}`, label: item.label }))]
+    ? [{ href: space.path, label: "Tableau de bord" }, ...menuFor(role).map(item => ({ href: `${space.path}/${item.slug}`, label: item.label }))]
     : [];
   const otherSpaces = roles.filter(other => other !== role);
 

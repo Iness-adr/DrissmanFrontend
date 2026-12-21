@@ -216,6 +216,11 @@ export function createEnrollmentBackend({ offers, port }) {
         const balance = (purchased, planned) => ({ purchasedMinutes: purchased, plannedMinutes: planned, completedMinutes: sum("COMPLETED"), cancelledMinutes: sum("CANCELLED"), remainingMinutes: purchased - planned - sum("COMPLETED") });
         return send(response, 200, { theory: balance(quote.theoryMinutes, 0), practice: balance(quote.practicalMinutes, sum("PLANNED")), movements: [] });
       }
+      if (sub === "evaluations" && method === "GET") {
+        const lesson = state.lessons.find(item => item.enrollmentId === enrollment.id);
+        return page(enrollment.status === "ACTIVE" && lesson ? [{ id: randomUUID(), lessonId: lesson.id, versionNumber: 1, vehicleKnowledge: 4, traffic: 6, parking: 4.5, total: 14.5, thresholdsMet: true, evaluatedAt: enrollment.activatedAt }] : []);
+      }
+      if (sub === "exam-eligibility" && method === "GET") return send(response, 200, { fileComplete: enrollment.fileStatus === "COMPLETE", accountCompliant: true, theoryValidated: false, favorableOpinion: false, eligible: false, upcomingSessions: [], presentations: [] });
       if (sub === "__test-activate" && method === "POST") {
         enrollment.status = "ACTIVE";
         enrollment.fileStatus = "COMPLETE";

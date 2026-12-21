@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Espace élève (MVP) avec le faux backend : dossier incomplet, tableau de bord, planning, absence, paiements.
 const OFFER = "00000000-0000-4000-b000-000000000001";
-const FORBIDDEN = /\b(radar|éligibilité|résultats?|avis)\b/i;
+const FORBIDDEN = /\b(résultats? d.examen|avis)\b/i;
 
 async function signInAsStudent(page: Page) {
   await page.goto("/login");
@@ -61,7 +61,7 @@ test("états vides : aucune inscription, aucune séance, aucun paiement, menu li
   await expect(page.getByText("Aucune séance planifiée")).toBeVisible();
   await page.goto("/eleve/paiements");
   await expect(page.getByText("Aucun paiement à afficher")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Menu Élève" }).getByRole("link")).toHaveText(["Accueil", "Mes inscriptions", "Mon planning", "Paiements"]);
+  await expect(page.getByRole("navigation", { name: "Menu Élève" }).getByRole("link")).toHaveText(["Tableau de bord", "Mes inscriptions", "Mon planning", "Paiements"]);
   for (const hidden of ["/eleve/theorie", "/eleve/pratique", "/eleve/resultats"]) expect((await page.goto(hidden))?.status()).toBe(404);
 });
 
@@ -102,14 +102,13 @@ test("tableau de bord : minutes, prochaine séance, échéancier ; rien de hors 
   await page.goto(enrollmentUrl);
   await activate(page);
   await page.goto("/eleve");
-  await expect(page.getByRole("region", { name: "Mes minutes" })).toContainText("restantes sur");
+  await expect(page.getByRole("region", { name: "Ma progression" })).toContainText("restantes sur");
   await expect(page.getByRole("region", { name: "Prochaine séance" })).toContainText("Moniteur : M. Tchinda");
   await expect(page.getByRole("region", { name: "Mon échéancier" })).toContainText("Reste à payer");
   await expect(page.getByRole("region", { name: "Mon contrat" })).toBeVisible();
 
   const text = await page.locator("body").innerText();
   expect(text).not.toMatch(FORBIDDEN);
-  expect(text).not.toMatch(/progression/i);
 });
 
 test("planning en lecture seule, signalement d'absence et dépôt du justificatif", async ({ page }) => {
@@ -171,7 +170,7 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     await submitDossier(page);
     await activate(page);
     await page.goto("/eleve");
-    await expect(page.getByRole("region", { name: "Mes minutes" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Ma progression" })).toBeVisible();
     await expectNoViolations(page);
     await page.goto("/eleve/planning");
     await expectNoViolations(page);

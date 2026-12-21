@@ -41,3 +41,4 @@ export type { ApiErrorPanelProps } from "./ApiErrorPanel";
 export { NumberedPagination } from "./NumberedPagination";
 export type { NumberedPaginationProps } from "./NumberedPagination";
 export { FilterPanel } from "./FilterPanel";
+export { ProgressRing } from "./ProgressRing";

@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Menu, X } from "lucide-react";
+import { CircleHelp, LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -29,7 +29,7 @@ export function AppShell({ accountLinks, spaceLabel, navigation, siteSwitcher, c
       <aside className={styles.sidebar}>
         <div className={styles.brandRow}>
           <Link href="/" className={styles.brand}>
-            DRISSMAN
+            DRISS<span className={styles.accent}>MAN</span>
           </Link>
           <button type="button" className={styles.toggle} disabled={!hydrated} aria-expanded={open} aria-controls="space-menu" onClick={() => setOpenedAt(open ? null : pathname)}>
             {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
@@ -39,6 +39,12 @@ export function AppShell({ accountLinks, spaceLabel, navigation, siteSwitcher, c
         <div id="space-menu" className={cx(styles.menu, open && styles.menuOpen)}>
           <p className={styles.space}>{spaceLabel}</p>
           {navigation}
+          <nav aria-label="Assistance">
+            <Link href="/faq" className={styles.help}>
+              <CircleHelp size={18} aria-hidden="true" focusable="false" />
+              Aide / FAQ
+            </Link>
+          </nav>
           <form action="/logout" method="post" className={styles.logoutForm}>
             <button type="submit" className={styles.logout}>
               <LogOut size={18} aria-hidden="true" />

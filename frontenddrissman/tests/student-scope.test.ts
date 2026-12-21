@@ -11,10 +11,12 @@ const ALLOWED = new Set([
   // tunnel d'inscription (prompt 7)
   "createQuote", "getQuote", "createEnrollment", "submitEnrollment",
   // vitrine publique, utilisée pour l'offre et ses conditions
-  "getPublicOffer", "getPublicSite"
+  "getPublicOffer", "getPublicSite",
+  // mode maquette : radar de compétences et étape « Prêt pour l'examen » (APRES_MVP et SEMESTRE_2)
+  "listEvaluations", "getExamEligibility"
 ]);
-const ROOTS = ["src/views/student-home", "src/views/my-planning", "src/views/lesson-detail", "src/views/my-payments", "src/views/my-enrollments", "src/views/enrollment-tracking", "src/features/report-absence", "src/features/pay-installment", "src/features/download-receipt", "src/features/upload-enrollment-document", "src/features/submit-enrollment", "src/entities/lesson", "src/entities/quota", "src/entities/contract", "src/entities/payment", "src/entities/enrollment", "src/widgets/payment-history", "src/widgets/payment-schedule", "src/widgets/document-checklist", "src/widgets/student-dashboard"];
-const HIDDEN_WORDS = /progression du code|radar|éligibilité|résultats d.examen|avis d.aptitude/i;
+const ROOTS = ["src/views/student-home", "src/views/my-planning", "src/views/lesson-detail", "src/views/my-payments", "src/views/my-enrollments", "src/views/enrollment-tracking", "src/features/report-absence", "src/features/pay-installment", "src/features/download-receipt", "src/features/upload-enrollment-document", "src/features/submit-enrollment", "src/entities/evaluation", "src/entities/lesson", "src/entities/quota", "src/entities/contract", "src/entities/payment", "src/entities/enrollment", "src/widgets/payment-history", "src/widgets/payment-schedule", "src/widgets/document-checklist", "src/widgets/student-dashboard"];
+const HIDDEN_WORDS = /résultats d.examen|avis d.aptitude/i;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
