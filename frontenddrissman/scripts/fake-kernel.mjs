@@ -74,6 +74,53 @@ const OFFERS = PUBLIC_SITES.slice(0, -1).flatMap((site, index) =>
     };
   })
 );
+// Marché de démonstration de l'accueil (maquette 05) : 21 auto-écoles vérifiées, affichées en premier.
+const KINDS = ["Classique", "Confort", "Premium", "Accélérée", "Intensive", "Soirée"];
+const AREAS = ["Bastos", "Mvan", "Essos", "Mokolo", "Biyem-Assi"];
+const MARKET = [
+  ["Le Progrès", "Bastos", 4.7, 1240, 280000], ["Horizon", "Mvan", 4.6, 980, 270000], ["Étoile", "Essos", 4.5, 743, 260000],
+  ["Universelle", "Biyem-Assi", 4.4, 632, 250000], ["Conduite Plus", "Mokolo", 4.3, 487, 240000], ["Moderne", "Nkolbisson", 4.2, 421, 230000],
+  ...["Excellence", "Avenir", "Sérénité", "Capitale", "Prestige", "Réussite", "Confiance", "Liberté", "Trajectoire", "Volant d’Or", "La Référence", "Boussole", "Élan", "Harmonie", "Pionnière"]
+    .map((name, index) => [name, AREAS[index % AREAS.length], 4 + (index % 2) / 10, 300 - index * 11, 225000 - index * 2000])
+];
+PUBLIC_SITES.push(...MARKET.map(([name, district, rating, reviews], index) => ({
+  ...PUBLIC_SITES.at(-1),
+  id: uuid("9100", index + 1),
+  organizationId: uuid("a100", index + 1),
+  organizationName: `Auto-École ${name}`,
+  name: `Auto-École ${name}`,
+  address: { line: `${index + 1} avenue de la Démonstration`, district, city: "Yaoundé", location: { latitude: 3.86 + index / 1000, longitude: 11.52 } },
+  verified: true,
+  averageRating: rating,
+  reviewCount: reviews
+})));
+// Assez d'offres pour atteindre 120 avec les 14 offres des auto-écoles vérifiées déjà présentes.
+MARKET.forEach(([name, , , , price], index) => {
+  for (let rank = 0; rank < (index === 0 ? 6 : 5); rank++) {
+    const total = price + rank * 15000;
+    OFFERS.push({
+      ...OFFERS[0], id: uuid("b100", index * 10 + rank + 1), siteId: uuid("9100", index + 1), offerVersionId: uuid("c100", index * 10 + rank + 1),
+      name: `Permis B – ${KINDS[rank]} (${name})`, trainingPrice: money(total - 25000), examFeeIncluded: true, totalPrice: money(total), excludedServices: [],
+      // La dernière auto-école se paie en une fois, pour que le filtre « Paiement échelonné » ait un effet.
+      installments: index === MARKET.length - 1
+        ? [{ rank: 1, amount: money(total), dueDaysAfterSubmission: 0 }]
+        : [{ rank: 1, amount: money(100000), dueDaysAfterSubmission: 0 }, { rank: 2, amount: money(total - 100000), dueDaysAfterSubmission: 30 }]
+    });
+  }
+});
+
+/** Photo d'illustration et prix d'appel d'un site. */
+const extras = site => {
+  const prices = OFFERS.filter(offer => offer.siteId === site.id).map(offer => offer.totalPrice.amount);
+  return { photoUrl: `/images/showcase/school-${(PUBLIC_SITES.indexOf(site) % 6) + 1}.jpg`, ...(prices.length ? { startingPrice: money(Math.min(...prices)) } : {}) };
+};
+const matches = query => site =>
+  (!query.get("city") || site.address.city.toLowerCase() === query.get("city").toLowerCase()) &&
+  (!query.get("district") || site.address.district.toLowerCase() === query.get("district").toLowerCase()) &&
+  (query.get("verified") !== "true" || site.verified) &&
+  (!query.get("minRating") || (site.averageRating ?? 0) >= Number(query.get("minRating"))) &&
+  (query.get("installments") !== "true" || OFFERS.some(offer => offer.siteId === site.id && offer.installments.length > 1));
+
 const CATEGORIES = [
   { code: "A", label: "Permis A (moto)", minimumAge: 18 },
   { code: "B", label: "Permis B (voiture)", minimumAge: 18 }
@@ -95,6 +142,7 @@ const summary = query => site => ({
   verified: site.verified,
   averageRating: site.averageRating,
   reviewCount: site.reviewCount,
+  ...extras(site),
   ...(query.has("latitude") ? { distanceMeters: 500 + PUBLIC_SITES.indexOf(site) * 300 } : {})
 });
 
@@ -104,12 +152,18 @@ function publicApi(url, send, response) {
   const missing = (status = 404) => send(response, status, { title: "Introuvable", status, code: "FAKE" }, "application/problem+json");
   if (path === "/licence-categories") return send(response, 200, CATEGORIES);
   if (path === "/sites") {
-    const same = (value, wanted) => !wanted || value.toLowerCase() === wanted.toLowerCase();
-    const found = PUBLIC_SITES.filter(
-      site => same(site.address.city, query.get("city")) && same(site.address.district, query.get("district")) &&
-        (!query.get("licenceCategory") || site.licenceCategories.includes(query.get("licenceCategory")))
-    );
+    const found = PUBLIC_SITES.filter(site => matches(query)(site) && (!query.get("licenceCategory") || site.licenceCategories.includes(query.get("licenceCategory"))));
+    // Pertinence : les auto-écoles les plus commentées d'abord ; sinon, ordre d'enregistrement.
+    if (query.get("sort") === "relevance") found.sort((a, b) => (b.reviewCount ?? 0) - (a.reviewCount ?? 0));
     return send(response, 200, paginate(found.map(summary(query)), query));
+  }
+  if (path === "/offers") {
+    const ids = new Set(PUBLIC_SITES.filter(matches(query)).map(site => site.id));
+    return send(response, 200, paginate(OFFERS.filter(offer => ids.has(offer.siteId)), query));
+  }
+  if (path === "/locations") {
+    const cities = [...new Set(PUBLIC_SITES.map(site => site.address.city))].sort();
+    return send(response, 200, cities.map(city => ({ city, districts: [...new Set(PUBLIC_SITES.filter(site => site.address.city === city).map(site => site.address.district))].sort() })));
   }
   if (path === "/offer-comparisons") {
     const offers = query.getAll("offerIds").map(id => OFFERS.find(offer => offer.id === id));

@@ -1,21 +1,120 @@
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-2) var(--space-4);
   background: var(--bg-white);
-  padding: var(--space-3) var(--space-4);
 }
 
 .brand {
-  color: var(--text-main);
-  font-family: var(--font-heading);
-  font-weight: 700;
-  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
 }
 
-.login {
+.brand text {
+  fill: var(--color-blue-deep);
+  font-family: var(--font-heading);
+  font-size: var(--fs-h3);
+  font-weight: 800;
+}
+
+.brand .brandAccent {
+  fill: var(--color-orange);
+}
+
+.nav {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  order: 3;
+  gap: var(--space-1) var(--space-4);
+  width: 100%;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.75rem;
+  border-bottom: 3px solid transparent;
   color: var(--text-main);
   font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.link[aria-current] {
+  border-bottom-color: var(--color-blue);
+}
+
+.menu {
+  position: relative;
+}
+
+.menu summary {
+  list-style: none;
+}
+
+.menu ul {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  min-width: 14rem;
+  margin: 0;
   padding: var(--space-2);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-md);
+  list-style: none;
+}
+
+.menu li a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  color: var(--text-main);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.icon,
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--text-main);
+}
+
+.avatar {
+  border-radius: 50%;
+  background: var(--color-sky);
+}
+
+.dot {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--color-orange);
+}
+
+@media (min-width: 60rem) {
+  .nav {
+    justify-content: center;
+    order: 0;
+    width: auto;
+  }
 }

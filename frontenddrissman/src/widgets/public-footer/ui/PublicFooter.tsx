@@ -7,6 +7,7 @@ export function PublicFooter() {
       <nav aria-label="Aide">
         <Link href="/faq">Questions fréquentes</Link>
         <Link href="/contact">Contact</Link>
+        <Link href="/credits">Crédits photos</Link>
       </nav>
     </footer>
   );

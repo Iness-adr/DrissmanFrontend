@@ -2,7 +2,7 @@
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
-import { ApiError, compareOffers, getPublicOffer, listPublicSiteOffers, type PublicOffer } from "@/shared/api";
+import { ApiError, compareOffers, getPublicOffer, listPublicOffers, listPublicSiteOffers, type ListPublicOffersData, type PublicOffer } from "@/shared/api";
 
 export async function getSiteOffers(siteId: string, page: number) {
   return (await listPublicSiteOffers({ path: { siteId }, query: { page, size: 12 } })).data;
@@ -27,4 +27,12 @@ export async function getComparison(offerIds: string[]): Promise<PublicOffer[] |
     if (error instanceof ApiError && (error.kind === "not-found" || error.kind === "invalid")) return null;
     throw error;
   }
+}
+
+export type OfferQuery = NonNullable<ListPublicOffersData["query"]>;
+
+/** Offres publiées de toutes les auto-écoles (onglet « Offres »). */
+export async function findOffers(query: OfferQuery) {
+  // maquette-only : absent du contrat officiel
+  return (await listPublicOffers({ query })).data;
 }

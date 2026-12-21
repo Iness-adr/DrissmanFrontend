@@ -216,5 +216,10 @@ Les maquettes montrent un tunnel en 6 puis 4 étapes (compte, devis, CGV, pièce
 - **Décisions par défaut annulées** (CLAUDE.md §7) pour les éléments présents sur les maquettes : filtres de recherche (2), onglet « Offres » (3), favoris, « Contacter » et formulaire de contact (4), répartition des avis (5), et les autres éléments listés en fin de `maquettes/INDEX.md`. Rien n'est encore construit.
 - **Restent valables** sauf avis contraire : la connexion par le Kernel (6), car elle relève de la sécurité, et les phases (§6).
 
+- **Référence des écrans** (choix du demandeur) : maquettes 08, 09 et 10 ; l'accueil « / » reprend l'écran en haut à droite de la maquette 05. La recherche avec position reste sur `/sites`.
+- **Photos** (choix du demandeur) : des photos peuvent être téléchargées ou générées, par exception à la règle des emplacements neutres. Photos sous licence CC BY-SA 4.0, créditées sur `/credits` et dans `public/images/showcase/CREDITS.md`. Images d'illustration : à remplacer par de vraies photos des auto-écoles.
+- **Logo** : « MAN » en orange sur blanc, comme la maquette. Dessiné en image (SVG), les logos étant exemptés de la règle de contraste (WCAG 1.4.3) ; le texte courant n'est jamais en orange.
+- **Filtres par défaut de l'accueil** : « 4 et plus » et « Établissement vérifié », comme sur la maquette. Les compteurs des onglets en tiennent compte.
+
 ### À confirmer
 1. Les maquettes montrent « Google / Facebook » et un formulaire de création de compte : à construire malgré la décision 6 ? 2. Elles montrent des écrans de phases futures : les activer ? 3. La maquette planifie-t-elle une réservation par l'élève (décision 10) à rétablir ?

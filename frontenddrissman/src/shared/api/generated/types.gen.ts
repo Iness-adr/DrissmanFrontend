@@ -138,6 +138,13 @@ export type PublicSiteSummary = {
     verified: boolean;
     averageRating?: number;
     reviewCount?: number;
+    photoUrl?: string;
+    startingPrice?: Money;
+};
+
+export type PublicLocation = {
+    city: string;
+    districts: Array<string>;
 };
 
 export type PublicSite = {
@@ -1811,6 +1818,65 @@ export type UpdateMyNotificationPreferencesResponses = {
 
 export type UpdateMyNotificationPreferencesResponse = UpdateMyNotificationPreferencesResponses[keyof UpdateMyNotificationPreferencesResponses];
 
+export type ListPublicOffersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        city?: string;
+        district?: string;
+        minRating?: number;
+        verified?: boolean;
+        installments?: boolean;
+        /**
+         * Numéro de page, à partir de 0.
+         */
+        page?: number;
+        /**
+         * Taille de page.
+         */
+        size?: number;
+        /**
+         * Champ de tri ; préfixe « - » pour l’ordre décroissant. Exemple : -createdAt. Un champ non autorisé donne 400.
+         */
+        sort?: string;
+    };
+    url: '/api/v1/public/offers';
+};
+
+export type ListPublicOffersErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+};
+
+export type ListPublicOffersError = ListPublicOffersErrors[keyof ListPublicOffersErrors];
+
+export type ListPublicOffersResponses = {
+    /**
+     * Succès.
+     */
+    200: PublicOfferPage;
+};
+
+export type ListPublicOffersResponse = ListPublicOffersResponses[keyof ListPublicOffersResponses];
+
+export type ListPublicLocationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/locations';
+};
+
+export type ListPublicLocationsResponses = {
+    /**
+     * Succès.
+     */
+    200: Array<PublicLocation>;
+};
+
+export type ListPublicLocationsResponse = ListPublicLocationsResponses[keyof ListPublicLocationsResponses];
+
 export type ListLicenceCategoriesData = {
     body?: never;
     path?: never;
@@ -1837,6 +1903,9 @@ export type SearchSitesData = {
         city?: string;
         district?: string;
         licenceCategory?: LicenceCode;
+        minRating?: number;
+        verified?: boolean;
+        installments?: boolean;
         /**
          * Numéro de page, à partir de 0.
          */

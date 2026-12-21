@@ -68,6 +68,7 @@ test("états vides, 404 et référencement", async ({ page, request }) => {
 
 const PAGES = [
   ["accueil", "/"],
+  ["credits", "/credits"],
   ["sites", "/sites"],
   ["site", `/sites/${SITE}`],
   ["offre", `/offres/${OFFER}`],

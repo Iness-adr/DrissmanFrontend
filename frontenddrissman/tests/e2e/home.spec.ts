@@ -1,9 +1,47 @@
 import { expect, test } from "@playwright/test";
 
-test("la page d'accueil mène à la recherche", async ({ page }) => {
+// Accueil (maquette 05) avec le faux backend.
+test("accueil : compteurs, cartes, pagination et filtres", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: /auto-école/ })).toBeVisible();
-  await page.getByLabel("Ville").fill("Yaoundé");
-  await page.getByRole("button", { name: "Rechercher" }).click();
-  await expect(page).toHaveURL(/\/sites\?ville=Yaound/);
+  await expect(page.getByRole("heading", { level: 1, name: /marketplace/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Auto-écoles (28)" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Offres (120)" })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(6);
+  const first = page.getByRole("article").first();
+  await expect(first).toContainText("Auto-École Le Progrès");
+  await expect(first).toContainText("280");
+  await expect(first).toContainText("Vérifiée");
+  await expect(page.getByRole("navigation", { name: "Pagination" }).getByRole("link", { name: "Page 5" })).toBeVisible();
+
+  await page.getByLabel("Ville").selectOption("Douala");
+  await page.getByLabel("Établissement vérifié").uncheck();
+  await page.getByRole("button", { name: "Appliquer les filtres" }).click();
+  await expect(page).toHaveURL(/ville=Douala/);
+  await expect(page.getByRole("link", { name: /^Auto-écoles \(\d+\)$/ })).not.toHaveText("Auto-écoles (28)");
+
+  await page.getByRole("link", { name: "Réinitialiser" }).click();
+  await expect(page.getByRole("link", { name: "Auto-écoles (28)" })).toBeVisible();
+  await page.getByRole("link", { name: "Offres (120)" }).click();
+  await expect(page).toHaveURL(/onglet=offres/);
+  await expect(page.getByRole("button", { name: /Comparer|Souscrire/ }).or(page.getByRole("link", { name: /Permis B/ })).first()).toBeVisible();
+  await page.getByRole("link", { name: "Liste" }).click();
+  await expect(page).toHaveURL(/vue=liste/);
+});
+
+test("accueil : « Voir la fiche » ouvre la fiche", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Voir la fiche : Auto-École Horizon" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Auto-École Horizon" })).toBeVisible();
+});
+
+test("accueil : note minimale et paiement échelonné sont appliqués", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Note minimale").selectOption("4.5");
+  await page.getByRole("button", { name: "Appliquer les filtres" }).click();
+  await expect(page.getByRole("link", { name: "Auto-écoles (3)" })).toBeVisible();
+
+  await page.goto("/");
+  await page.getByLabel("Paiement échelonné").check();
+  await page.getByRole("button", { name: "Appliquer les filtres" }).click();
+  await expect(page.getByRole("link", { name: "Auto-écoles (27)" })).toBeVisible();
 });

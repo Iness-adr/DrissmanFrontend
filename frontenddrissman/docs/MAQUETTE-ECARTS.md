@@ -131,4 +131,18 @@ Inventaire détaillé au début de leur lot. Aucun n'a encore été comparé él
 
 ## Différences restantes après reconstruction
 
-À remplir avec les captures (étape 6).
+### Accueil « marketplace » (05, en haut à droite) – reconstruit
+
+Captures : `captures/vitrine-accueil-bureau.png` et `captures/vitrine-accueil-mobile.png`.
+
+| Différence | Raison |
+|---|---|
+| Photos réelles de Yaoundé (Wikimedia Commons) au lieu des images de la maquette ; les façades ne portent pas le nom des auto-écoles | Les images de la maquette sont générées et ne peuvent pas être réutilisées. Attribution sur `/credits` |
+| Avatar : silhouette neutre au lieu d'un portrait | Aucun portrait d'une personne réelle |
+| Point orange sur la cloche seulement s'il reste des notifications non lues | Le point signale un fait |
+| La seconde rangée de cartes a aussi le prix et « Voir la fiche » | La maquette est coupée à cet endroit ; les six cartes sont identiques |
+| « Rechercher » est souligné sur l'accueil | La page courante doit être repérable |
+| Volant du logo d'auto-école redessiné ; icône « Liste » de Lucide | Icônes linéaires de la charte |
+| Pied de page (FAQ, Contact, Crédits) sous la page | Ces pages doivent rester accessibles |
+| Menu « Pour les auto-écoles » : « Nous contacter », « Se connecter » | Son contenu n'apparaît sur aucune maquette : à confirmer |
+| Sur mobile, les filtres précèdent les résultats | Aucune maquette mobile de cet écran |

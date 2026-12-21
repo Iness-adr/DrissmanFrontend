@@ -7,6 +7,7 @@ import {
   ApiError,
   getPublicSite,
   listLicenceCategories,
+  listPublicLocations,
   listPublicOrganizationSites,
   searchSites,
   type SearchSitesData
@@ -53,4 +54,10 @@ export async function getLicenceCategories() {
   } catch {
     return [];
   }
+}
+
+/** Villes et quartiers des listes de filtres. */
+export async function getLocations() {
+  // maquette-only : absent du contrat officiel
+  return (await listPublicLocations()).data;
 }
