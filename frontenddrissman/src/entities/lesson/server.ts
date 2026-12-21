@@ -20,3 +20,8 @@ export async function getLessonOr404(lessonId: string) {
     throw error;
   }
 }
+
+/** Séances du moniteur connecté entre deux instants (jour ou semaine). */
+export async function getLessonsBetween(from: string, to: string, page: number, size: number) {
+  return (await listMyLessons({ query: { from, to, page, size, sort: "startsAt" }, headers: await getAuthHeaders() })).data;
+}

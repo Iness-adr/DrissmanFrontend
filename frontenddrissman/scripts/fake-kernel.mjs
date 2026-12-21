@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { createEnrollmentBackend } from "./fake-enrollment.mjs";
 import { createAccountBackend } from "./fake-account.mjs";
 import { createManagerBackend } from "./fake-manager.mjs";
+import { createInstructorBackend } from "./fake-instructor.mjs";
 
 const PORT = Number(process.env.FAKE_KERNEL_PORT ?? 8080);
 const ORGANIZATION = "00000000-0000-4000-8000-00000000000a";
@@ -243,6 +244,7 @@ function publicApi(url, send, response) {
 const enrollmentBackend = createEnrollmentBackend({ offers: OFFERS, port: PORT });
 const managerBackend = createManagerBackend(enrollmentBackend);
 const accountBackend = createAccountBackend(PORT);
+const instructorBackend = createInstructorBackend(enrollmentBackend);
 const codes = new Map();
 const tokens = new Map();
 const isLocal = url => URL.canParse(url) && ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
@@ -310,6 +312,7 @@ createServer(async (request, response) => {
   const token = (request.headers.authorization ?? "").replace("Bearer ", "");
   if ((await accountBackend.handle(request, url, token, send, response)) !== false) return;
   if (persona === "gerant" && (await managerBackend.handle(request, url, token, send, response)) !== false) return;
+  if (persona === "moniteur" && (await instructorBackend.handle(request, url, token, send, response)) !== false) return;
   if ((await enrollmentBackend.handle(request, url, (request.headers.authorization ?? "").replace("Bearer ", ""), send, response)) !== false) return;
   if (url.pathname === `/api/v1/organizations/${ORGANIZATION}/sites`) return send(response, 200, { items: SITES, page: 0, size: 100, totalItems: SITES.length });
   const site = SITES.find(item => url.pathname === `/api/v1/sites/${item.id}`);

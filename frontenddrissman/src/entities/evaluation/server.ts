@@ -11,3 +11,9 @@ export async function getLatestEvaluation(enrollmentId: string) {
 export async function isExamEligible(enrollmentId: string) {
   return (await getExamEligibility({ path: { enrollmentId }, headers: await getAuthHeaders() })).data.eligible;
 }
+
+/** Note déjà saisie pour une séance, ou `null`. */
+export async function getLessonEvaluation(enrollmentId: string, lessonId: string) {
+  const { data } = await listEvaluations({ path: { enrollmentId }, query: { page: 0, size: 50, sort: "-evaluatedAt" }, headers: await getAuthHeaders() });
+  return data.items.find(item => item.lessonId === lessonId) ?? null;
+}

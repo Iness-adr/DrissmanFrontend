@@ -288,3 +288,10 @@ Aucun changement de parcours, de filtre, d'appel d'API ni de donnée.
 - La courbe fait un appel `getSiteDashboard` par mois : le contrat ne donne pas de série. **Question au backend** : une série mensuelle en un appel.
 - Le contrat ne dit pas si un véhicule est actif ou en maintenance : l'accueil donne le nombre total, pas « 12 / 15 ».
 - Non repris : « Examens » (semestre 2, aucun écran dessiné), « Maintenance », « Rapports » et « Messages » (aucun écran dessiné).
+
+## Espace moniteur d'après les maquettes (`feat/maquette-moniteur`, 21/12/2026)
+- Maquettes 02 et 03 : accueil, planning à la semaine, séance (démarrer, terminer, absence, notes), quotas des élèves.
+- Opérations du contrat officiel en phase APRES_MVP, affichées en mode maquette : `startLesson`, `completeLesson`, `declareNoShow`, `createEvaluation`, `listEvaluations`. La décision 8 est donc annulée pour le démarrage et les notes.
+- Notes aux barèmes du contrat (véhicule /5, circulation /8, créneau /7), et non « /5 » partout ou en étoiles comme sur les maquettes.
+- « Élèves à encadrer » et la page des quotas se déduisent des séances à venir : le contrat n'a pas de liste des élèves d'un moniteur. **Question au backend.**
+- Non repris : « Taux de réussite » (aucune opération), « Avis d’aptitude » (écran non dessiné), « Messagerie ».
