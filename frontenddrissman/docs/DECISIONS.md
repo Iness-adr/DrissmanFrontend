@@ -227,3 +227,13 @@ Les maquettes montrent un tunnel en 6 puis 4 étapes (compte, devis, CGV, pièce
 
 ### À confirmer
 1. Les maquettes montrent « Google / Facebook » et un formulaire de création de compte : à construire malgré la décision 6 ? 2. Elles montrent des écrans de phases futures : les activer ? 3. La maquette planifie-t-elle une réservation par l'élève (décision 10) à rétablir ?
+
+## Vitrine : carte et finitions (`feat/vitrine-polish`, 21/12/2026)
+
+### Bug de la carte
+- **Cause** : `Referrer-Policy: same-origin` supprimait le `Referer` des tuiles ; OpenStreetMap répondait alors par une image « Access blocked » (code 200, aucune erreur en console). Seules les tuiles reçoivent désormais l'origine du site (`referrerPolicy` de la couche) ; la politique générale ne change pas.
+- **Second défaut** : le repère choisi, agrandi avec la propriété CSS `scale`, était déplacé hors de sa position (parfois hors de la carte).
+- **Affichage** : carte entière visible sur ordinateur, placée avant les résultats sur mobile, vignette sous la carte sur petit écran.
+- **Secours** : tuiles indisponibles (échec ou 10 s sans réponse) ou `MAP_SERVICE_UNAVAILABLE` : liste seule et message. Une image de blocage renvoyée en code 200 ne peut pas être détectée par le navigateur.
+- **Aucune clé** n'est nécessaire. Avant la mise en ligne, les serveurs publics d'OpenStreetMap restent à remplacer par un fournisseur adapté au trafic.
+- **Développement** : par `127.0.0.1` ou l'adresse réseau, Next bloque ses ressources et la page reste inerte ; utiliser `localhost` (ou `allowedDevOrigins`, non ajouté).

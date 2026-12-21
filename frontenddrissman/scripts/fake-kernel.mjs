@@ -200,6 +200,8 @@ function publicApi(url, send, response) {
   const missing = (status = 404) => send(response, status, { title: "Introuvable", status, code: "FAKE" }, "application/problem+json");
   if (path === "/licence-categories") return send(response, 200, CATEGORIES);
   if (path === "/sites") {
+    // Essais : la latitude 89 simule la panne du service cartographique.
+    if (query.get("latitude") === "89") return send(response, 503, { type: "about:blank", title: "Service cartographique indisponible", status: 503, code: "MAP_SERVICE_UNAVAILABLE" }, "application/problem+json");
     const found = PUBLIC_SITES.filter(site => matches(query)(site) && (!query.get("licenceCategory") || site.licenceCategories.includes(query.get("licenceCategory"))));
     // Pertinence : les auto-écoles les plus commentées d'abord ; sinon, ordre d'enregistrement.
     const price = site => Math.min(...siteOffers(site).map(offer => offer.totalPrice.amount));

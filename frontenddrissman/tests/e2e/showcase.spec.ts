@@ -12,7 +12,8 @@ async function expectAccessible(page: Page) {
 
 // Les fonds de carte viennent d'OpenStreetMap : les tests ne les demandent pas.
 test.beforeEach(async ({ page }) => {
-  await page.route(/tile\.openstreetmap\./, route => route.abort());
+  const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await page.route(/tile\.openstreetmap\./, route => route.fulfill({ contentType: "image/png", body: pixel }));
 });
 
 test("la carte et les filtres de la recherche", async ({ page }) => {

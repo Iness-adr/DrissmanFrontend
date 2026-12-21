@@ -34,7 +34,9 @@ export async function SiteSearchPage({ params }: { params: Record<string, string
         <SearchForm key={searchHref({ ...search, page: 0 })} search={search} categories={categories} locations={locations} />
         <section className={styles.results} aria-label="Résultats">
           {mapUnavailable ? (
-            <Alert variant="warning">La recherche autour de vous est momentanément indisponible. Recherchez par ville ou par quartier.</Alert>
+            <Alert variant="warning">
+              La carte et la recherche autour de vous sont momentanément indisponibles. Recherchez par ville ou par quartier.
+            </Alert>
           ) : null}
           <div className={styles.bar}>
             <h2>
@@ -59,9 +61,12 @@ export async function SiteSearchPage({ params }: { params: Record<string, string
           )}
           <NumberedPagination page={search.page} size={PAGE_SIZE} totalItems={page.totalItems} hrefFor={target => searchHref({ ...search, page: target })} />
         </section>
-        <div className={styles.map}>
-          <SitesMap points={points} label="Carte des auto-écoles" />
-        </div>
+        {/* Service cartographique en panne (MAP_SERVICE_UNAVAILABLE) : la liste seule. */}
+        {mapUnavailable ? null : (
+          <div className={styles.map}>
+            <SitesMap points={points} label="Carte des auto-écoles" />
+          </div>
+        )}
       </div>
     </main>
   );

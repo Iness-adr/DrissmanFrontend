@@ -88,8 +88,23 @@
   list-style: none;
 }
 
+/* Mobile et tablette : la carte précède les résultats. */
+.columns > form {
+  order: 0;
+}
+
 .map {
-  min-height: 24rem;
+  order: 1;
+  height: 26rem;
+}
+
+.results {
+  order: 2;
+}
+
+/* Carte en panne : le message seul, sans réserver sa place. */
+.map:has([data-map="off"]) {
+  height: auto;
 }
 
 @media (min-width: 48rem) {
@@ -107,12 +122,36 @@
     grid-template-columns: 14rem minmax(0, 1fr) minmax(0, 1fr);
   }
 
+  /* Sans carte, les résultats prennent sa colonne. */
+  .columns:not(:has(.map)),
+  .columns:has([data-map="off"]) {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+
+  /* La hauteur laisse voir toute la carte sous l'en-tête et la bannière dès l'arrivée. */
   .map {
+    order: 2;
     grid-column: auto;
     position: sticky;
     top: var(--space-3);
     align-self: start;
-    height: calc(100vh - 2 * var(--space-3));
-    max-height: 46rem;
+    height: clamp(24rem, calc(100vh - 16rem), 46rem);
+  }
+
+  .results {
+    order: 1;
+  }
+
+  .map:has([data-map="off"]) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .columns:has([data-map="off"]) > form {
+    grid-row: 1 / 3;
+  }
+
+  .columns:has([data-map="off"]) > .results {
+    grid-column: 2;
   }
 }
