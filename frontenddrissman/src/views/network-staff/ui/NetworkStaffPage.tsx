@@ -3,7 +3,7 @@ import { getNetworkSites } from "@/entities/organization/server";
 import { getAssignments } from "@/entities/staff/server";
 import { AddAssignment, RevokeAssignment } from "@/features/manage-staff";
 import { getSessionContext } from "@/shared/auth";
-import { dashboardStyles as styles, EmptyState, pageStyles } from "@/shared/ui";
+import { dashboardStyles as styles, EmptyState } from "@/shared/ui";
 
 const ROLE_LABELS: Record<string, string> = { GERANT: "Gérant", MONITEUR: "Moniteur", SECRETAIRE: "Secrétaire" };
 
@@ -18,7 +18,7 @@ export async function NetworkStaffPage({ siteId }: { siteId?: string | undefined
   return (
     <div className={styles.page}>
       <h1>Personnel</h1>
-      <nav aria-label="Choisir un site" className={pageStyles.row}>
+      <nav aria-label="Choisir un site" className={styles.tabs}>
         {sites.map(item => (
           <Link key={item.id} href={`/super-gerant/personnel?site=${item.id}`} aria-current={item.id === site.id ? "page" : undefined}>
             {item.name}

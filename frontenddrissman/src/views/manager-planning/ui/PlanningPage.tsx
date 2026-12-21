@@ -4,7 +4,7 @@ import { getActiveInstructors } from "@/entities/staff/server";
 import { getVehicles } from "@/entities/vehicle/server";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
 import { formatSlot, todayRange } from "@/shared/lib";
-import { Button, ButtonLink, EmptyState, Field, Pagination, Select, StatusBadge, pageStyles as styles } from "@/shared/ui";
+import { Button, ButtonLink, EmptyState, Field, Pagination, Select, StatusBadge, dashboardStyles as styles } from "@/shared/ui";
 
 const PAGE_SIZE = 20;
 export type PlanningParams = { from?: string; days?: string; instructorId?: string; vehicleId?: string };
@@ -23,13 +23,13 @@ export async function PlanningPage({ params, page }: { params: PlanningParams; p
   const all = { value: "", label: "Tous" };
   return (
     <div className={styles.page}>
-      <h1>Planning • {active.label}</h1>
-      <p>
+      <header className={styles.head}>
+        <h1>Planning • {active.label}</h1>
         <ButtonLink href="/gerant/planning/nouvelle" variant="primary">
           Planifier une séance
         </ButtonLink>
-      </p>
-      <form method="get" action="/gerant/planning" className={styles.row} aria-label="Filtrer le planning">
+      </header>
+      <form method="get" action="/gerant/planning" className={styles.filters} aria-label="Filtrer le planning">
         <Field key={date} label="À partir du" type="date" name="from" defaultValue={date} />
         <Select key={days} label="Période" name="days" defaultValue={String(days)} options={[{ value: "1", label: "Un jour" }, { value: "7", label: "Une semaine" }, { value: "31", label: "Un mois" }]} />
         <Select key={`i${params.instructorId}`} label="Moniteur" name="instructorId" defaultValue={params.instructorId ?? ""} options={[all, ...instructors.map(item => ({ value: item.id, label: item.name }))]} />
@@ -42,16 +42,18 @@ export async function PlanningPage({ params, page }: { params: PlanningParams; p
         <EmptyState title="Aucune séance" description="Aucune séance sur cette période." />
       ) : (
         <>
-          <ul className={styles.list}>
+          <ul className={`${styles.panel} ${styles.rows}`}>
             {lessons.items.map(lesson => (
-              <li key={lesson.id} className={styles.panel}>
-                <h2>
-                  <Link href={`/gerant/planning/${lesson.id}`}>{formatSlot(lesson)}</Link>
-                </h2>
+              <li key={lesson.id}>
+                <div className={styles.main}>
+                  <h2>
+                    <Link href={`/gerant/planning/${lesson.id}`}>{formatSlot(lesson)}</Link>
+                  </h2>
+                  <p>
+                    {lesson.student.displayName} • {lesson.instructor.displayName} • {lesson.vehicle.registration} • {lesson.meetingPoint}
+                  </p>
+                </div>
                 <StatusBadge status={lesson.status} />
-                <p>
-                  {lesson.student.displayName} • {lesson.instructor.displayName} • {lesson.vehicle.registration} • {lesson.meetingPoint}
-                </p>
               </li>
             ))}
           </ul>

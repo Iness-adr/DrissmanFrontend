@@ -8,7 +8,7 @@ import { CancelLesson } from "@/features/cancel-lesson";
 import { RescheduleLesson } from "@/features/reschedule-lesson";
 import { ApiError } from "@/shared/api";
 import { formatSlot, isoToDouala } from "@/shared/lib";
-import { StatusBadge, pageStyles as styles } from "@/shared/ui";
+import { StatusBadge, dashboardStyles as styles } from "@/shared/ui";
 
 export async function LessonAdminPage({ lessonId }: { lessonId: string }) {
   if (!z.guid().safeParse(lessonId).success) notFound();

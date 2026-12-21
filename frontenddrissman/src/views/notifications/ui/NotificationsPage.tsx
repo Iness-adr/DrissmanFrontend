@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getNotifications } from "@/entities/notification/server";
 import { MarkAllRead } from "@/features/mark-notifications-read";
 import { formatRelative } from "@/shared/lib";
-import { EmptyState, Pagination, pageStyles } from "@/shared/ui";
+import { dashboardStyles, EmptyState, Pagination, pageStyles } from "@/shared/ui";
 import styles from "./NotificationsPage.module.css";
 
 const PAGE_SIZE = 10;
@@ -18,7 +18,7 @@ export async function NotificationsPage({ unreadOnly, page }: { unreadOnly: bool
         {unread.totalItems > 0 ? <MarkAllRead /> : null}
       </header>
       <nav aria-label="Filtre des notifications">
-        <ul className={`${pageStyles.row} ${styles.tabs}`}>
+        <ul className={dashboardStyles.tabs}>
           <li>
             <Link href="/notifications" aria-current={unreadOnly ? undefined : "page"}>
               Toutes ({all.totalItems})

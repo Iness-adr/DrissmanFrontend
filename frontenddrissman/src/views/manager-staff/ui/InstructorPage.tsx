@@ -4,7 +4,7 @@ import { getActiveInstructors, getAvailability } from "@/entities/staff/server";
 import { DeclareUnavailability } from "@/features/declare-unavailability";
 import { SetAvailability } from "@/features/set-availability";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
-import { EmptyState, pageStyles as styles } from "@/shared/ui";
+import { EmptyState, dashboardStyles as styles } from "@/shared/ui";
 
 export async function InstructorPage({ instructorId }: { instructorId: string }) {
   const { active } = await getActiveSite(await getSessionContext(), "GERANT");

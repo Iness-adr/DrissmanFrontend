@@ -6,7 +6,7 @@ import { DocumentViewer } from "@/features/view-document";
 import type { AbsenceReport } from "@/shared/api";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
 import { formatDateTime } from "@/shared/lib";
-import { EmptyState, Pagination, StatusBadge, pageStyles as styles } from "@/shared/ui";
+import { EmptyState, Pagination, StatusBadge, dashboardStyles as styles } from "@/shared/ui";
 
 const PAGE_SIZE = 20;
 const WITH_DOCUMENT: AbsenceReport["status"][] = ["JUSTIFICATION_SUBMITTED", "JUSTIFIED", "JUSTIFICATION_REJECTED"];
@@ -20,7 +20,7 @@ export async function AbsenceQueuePage({ status, page }: { status: AbsenceReport
     <div className={styles.page}>
       <h1>Justificatifs d’absence • {active.label}</h1>
       <nav aria-label="État des justificatifs">
-        <ul className={styles.row}>
+        <ul className={styles.tabs}>
           {ABSENCE_STATUS_FILTERS.map(filter => (
             <li key={filter.value}>
               <Link href={`/secretaire/justificatifs?status=${filter.value}`} aria-current={filter.value === status ? "page" : undefined}>
@@ -34,13 +34,15 @@ export async function AbsenceQueuePage({ status, page }: { status: AbsenceReport
         <EmptyState title="Aucun justificatif" description="Rien à afficher dans cette catégorie." />
       ) : (
         <>
-          <ul className={styles.list}>
+          <ul className={styles.stack}>
             {result.items.map(report => {
               const label = `${report.reportedBy.displayName}, ${formatDateTime(report.reportedAt)}`;
               return (
-                <li key={report.id} className={styles.panel} aria-label={label}>
-                  <h2>{report.reportedBy.displayName}</h2>
-                  <StatusBadge status={report.status} />
+                <li key={report.id} className={`${styles.panel} ${styles.stack}`} aria-label={label}>
+                  <header className={styles.head}>
+                    <h2>{report.reportedBy.displayName}</h2>
+                    <StatusBadge status={report.status} />
+                  </header>
                   <p>Signalée le {formatDateTime(report.reportedAt)}</p>
                   <p>Motif indiqué : {report.reason}</p>
                   {report.justificationDeadline ? <p>Justificatif attendu avant le {formatDateTime(report.justificationDeadline)}</p> : null}

@@ -7,7 +7,7 @@ import { findSlots } from "@/features/search-slots/server";
 import { ApiError } from "@/shared/api";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
 import { doualaToIso, formatSlot } from "@/shared/lib";
-import { Button, EmptyState, Field, Select, pageStyles as styles } from "@/shared/ui";
+import { Button, EmptyState, Field, Select, dashboardStyles as styles } from "@/shared/ui";
 import { initialSlot, type NewLessonParams } from "../model/params";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -41,7 +41,7 @@ export async function NewLessonPage({ params }: { params: NewLessonParams }) {
       <h1>Planifier une séance • {active.label}</h1>
       <section className={styles.panel} aria-labelledby="recherche">
         <h2 id="recherche">Chercher des créneaux libres</h2>
-        <form method="get" action="/gerant/planning/nouvelle" className={styles.row} aria-label="Chercher des créneaux">
+        <form method="get" action="/gerant/planning/nouvelle" className={styles.filters} aria-label="Chercher des créneaux">
           <Select label="Élève à placer" name="enrollmentId" defaultValue={params.enrollmentId ?? ""} placeholder="Choisir…" options={students.map(item => ({ value: item.enrollmentId, label: item.name }))} required />
           <Field label="Du" type="date" name="from" defaultValue={params.from} required />
           <Field label="Au" type="date" name="to" defaultValue={params.to} required />

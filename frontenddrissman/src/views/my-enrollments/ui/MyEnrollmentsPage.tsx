@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EnrollmentBadges } from "@/entities/enrollment";
 import { getMyEnrollments } from "@/entities/enrollment/server";
 import { formatDate } from "@/shared/lib";
-import { EmptyState, Pagination, ButtonLink, pageStyles as styles } from "@/shared/ui";
+import { EmptyState, Pagination, ButtonLink, dashboardStyles as styles } from "@/shared/ui";
 
 const PAGE_SIZE = 20;
 
@@ -19,13 +19,17 @@ export async function MyEnrollmentsPage({ page }: { page: number }) {
         />
       ) : (
         <>
-          <ul className={styles.list}>
+          <ul className={`${styles.panel} ${styles.rows}`}>
             {result.items.map(enrollment => (
-              <li key={enrollment.id} className={styles.panel}>
-                <h2>
-                  <Link href={`/eleve/inscriptions/${enrollment.id}`}>Permis {enrollment.licenceCategory}</Link>
-                </h2>
-                <p>Créée le {formatDate(enrollment.createdAt)}</p>
+              <li key={enrollment.id}>
+                <div className={styles.main}>
+                  <h2>
+                    <Link href={`/eleve/inscriptions/${enrollment.id}`}>Permis {enrollment.licenceCategory}</Link>
+                  </h2>
+                  {/* maquette-only : absent du contrat officiel (offerName) */}
+                  {enrollment.offerName ? <p>{enrollment.offerName}</p> : null}
+                  <p>Créée le {formatDate(enrollment.createdAt)}</p>
+                </div>
                 <EnrollmentBadges enrollment={enrollment} />
               </li>
             ))}

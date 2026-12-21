@@ -1,6 +1,6 @@
 import { LessonCard } from "@/entities/lesson";
 import { getMyLessons } from "@/entities/lesson/server";
-import { EmptyState, Pagination, pageStyles as styles } from "@/shared/ui";
+import { EmptyState, Pagination, dashboardStyles as styles } from "@/shared/ui";
 
 const PAGE_SIZE = 10;
 const HORIZON_DAYS = 60;
@@ -16,7 +16,7 @@ export async function MyPlanningPage({ page }: { page: number }) {
         <EmptyState title="Aucune séance planifiée" description="Les séances apparaissent ici dès que votre auto-école les planifie." />
       ) : (
         <>
-          <ul className={styles.list}>
+          <ul className={styles.stack}>
             {lessons.items.map(lesson => (
               <li key={lesson.id}>
                 <LessonCard lesson={lesson} href={`/eleve/planning/${lesson.id}`} />

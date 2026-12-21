@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getOrganizations } from "@/entities/organization/server";
 import type { OrganizationStatus } from "@/shared/api";
 import { formatDate } from "@/shared/lib";
-import { dashboardStyles as styles, EmptyState, Pagination, pageStyles, StatusBadge } from "@/shared/ui";
+import { dashboardStyles as styles, EmptyState, Pagination, StatusBadge } from "@/shared/ui";
 
 const PAGE_SIZE = 10;
 export const ORGANIZATION_TABS = [
@@ -20,7 +20,7 @@ export async function AdminOrganizationsPage({ status, page }: { status?: string
   return (
     <div className={styles.page}>
       <h1>Auto-écoles</h1>
-      <nav aria-label="Filtrer par état" className={pageStyles.row}>
+      <nav aria-label="Filtrer par état" className={styles.tabs}>
         {ORGANIZATION_TABS.map(([value, label], index) => (
           <Link key={value} href={`/admin/auto-ecoles?etat=${value}`} aria-current={value === current ? "page" : undefined}>
             {label} ({counts[index]?.totalItems ?? 0})

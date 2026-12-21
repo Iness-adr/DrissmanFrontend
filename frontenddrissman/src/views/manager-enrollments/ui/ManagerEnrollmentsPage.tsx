@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getSiteEnrollments } from "@/entities/dossier-queue/server";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
-import { EmptyState, Pagination, StatusBadge, pageStyles as styles } from "@/shared/ui";
+import { EmptyState, Pagination, StatusBadge, dashboardStyles as styles } from "@/shared/ui";
 
 const PAGE_SIZE = 20;
 const VIEWS = [
@@ -19,7 +19,7 @@ export async function ManagerEnrollmentsPage({ view, page }: { view: string | un
     <div className={styles.page}>
       <h1>Inscriptions • {active.label}</h1>
       <nav aria-label="Vue des inscriptions">
-        <ul className={styles.row}>
+        <ul className={styles.tabs}>
           {VIEWS.map(item => (
             <li key={item.key}>
               <Link href={`/gerant/inscriptions?vue=${item.key}`} aria-current={item.key === current.key ? "page" : undefined}>
@@ -33,13 +33,15 @@ export async function ManagerEnrollmentsPage({ view, page }: { view: string | un
         <EmptyState title="Aucune inscription" description="Rien à afficher dans cette vue." />
       ) : (
         <>
-          <ul className={styles.list}>
+          <ul className={`${styles.panel} ${styles.rows}`}>
             {result.items.map(enrollment => (
-              <li key={enrollment.id} className={styles.panel}>
-                <h2>
-                  <Link href={`/gerant/inscriptions/${enrollment.id}`}>{enrollment.student.displayName}</Link>
-                </h2>
-                <p>Permis {enrollment.licenceCategory}</p>
+              <li key={enrollment.id}>
+                <div className={styles.main}>
+                  <h2>
+                    <Link href={`/gerant/inscriptions/${enrollment.id}`}>{enrollment.student.displayName}</Link>
+                  </h2>
+                  <p>Permis {enrollment.licenceCategory}</p>
+                </div>
                 <StatusBadge status={enrollment.status} />
                 <StatusBadge status={enrollment.fileStatus} />
               </li>

@@ -6,7 +6,7 @@ import { ChangeOfferStatus } from "@/features/change-offer-status";
 import { EditOffer } from "@/features/edit-offer";
 import { ApiError } from "@/shared/api";
 import { formatDate, formatMoney } from "@/shared/lib";
-import { StatusBadge, pageStyles as styles } from "@/shared/ui";
+import { StatusBadge, dashboardStyles as styles } from "@/shared/ui";
 
 export async function OfferDetailPage({ offerId }: { offerId: string }) {
   if (!z.guid().safeParse(offerId).success) notFound();

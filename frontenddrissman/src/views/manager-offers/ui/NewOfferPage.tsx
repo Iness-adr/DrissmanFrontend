@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CreateOffer } from "@/features/create-offer";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
-import { EmptyState, pageStyles as styles } from "@/shared/ui";
+import { EmptyState, dashboardStyles as styles } from "@/shared/ui";
 
 export async function NewOfferPage() {
   const { active } = await getActiveSite(await getSessionContext(), "GERANT");

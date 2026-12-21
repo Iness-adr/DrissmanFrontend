@@ -8,7 +8,7 @@ import { ActivateEnrollment } from "@/features/activate-enrollment";
 import { AssignInstructor } from "@/features/assign-instructor";
 import { DocumentViewer } from "@/features/view-document";
 import { formatCalendarDate, formatMoney } from "@/shared/lib";
-import { StatusBadge, pageStyles as styles } from "@/shared/ui";
+import { StatusBadge, dashboardStyles as styles } from "@/shared/ui";
 import { latestByType } from "@/widgets/document-checklist";
 
 export async function ManagerEnrollmentPage({ enrollmentId }: { enrollmentId: string }) {
@@ -26,7 +26,7 @@ export async function ManagerEnrollmentPage({ enrollmentId }: { enrollmentId: st
 
       <section className={styles.panel} aria-labelledby="pieces">
         <h2 id="pieces">Pièces</h2>
-        <ul className={styles.list}>
+        <ul className={styles.stack}>
           {[...latestByType(documents.documents)].map(([type, document]) => (
             <li key={type} aria-label={DOCUMENT_LABELS[type]}>
               {DOCUMENT_LABELS[type]} <StatusBadge status={document.status} /> <DocumentViewer source={{ kind: "enrollment-document", id: document.id }} title={DOCUMENT_LABELS[type]} />

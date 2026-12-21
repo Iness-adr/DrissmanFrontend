@@ -130,3 +130,63 @@
 .picture img {
   object-fit: cover;
 }
+
+/* Onglets et filtres faits de liens : la sélection se voit par le trait et la graisse. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tabs a {
+  display: inline-block;
+  padding: var(--space-1) 0;
+  text-decoration: none;
+}
+
+.tabs a[aria-current] {
+  border-bottom: 3px solid var(--color-blue);
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+/* Ligne d'une liste : le texte prend la place libre, l'état et les actions suivent. */
+.main {
+  flex: 1 1 14rem;
+}
+
+.rows h2 {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+ul.stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel.rows {
+  margin: 0;
+  padding: 0 var(--space-3);
+}
+
+.panel.rows > li:first-child {
+  border-top: 0;
+}
