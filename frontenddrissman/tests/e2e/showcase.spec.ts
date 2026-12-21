@@ -39,13 +39,15 @@ test("recherche → fiche → offre → comparaison", async ({ page }) => {
 
   await page.getByRole("link", { name: "Auto-école fictive 01" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Auto-école fictive 01" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Autres agences" })).toContainText("Auto-école fictive 02, Bonamoussadi, Douala");
+  await expect(page.getByRole("region", { name: "Nos agences" })).toContainText("Auto-école fictive 02, Bonamoussadi, Douala");
 
+  await page.getByRole("link", { name: "Voir les offres" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Nos offres de conduite" })).toBeVisible();
   await page.getByRole("link", { name: "Permis B – Classique (site 01)" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Permis B – Classique (site 01)" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Permis B – Classique (site 01)" })).toBeVisible();
   await page.getByRole("button", { name: "Comparer Permis B – Classique (site 01)" }).click();
 
-  await page.getByRole("link", { name: /Retour à/ }).click();
+  await page.getByRole("link", { name: "Retour aux offres" }).click();
   await page.getByRole("button", { name: "Comparer Permis B – Accélérée (site 01)" }).click();
   await page.getByRole("link", { name: "Ouvrir le comparateur" }).click();
 
@@ -89,6 +91,7 @@ const PAGES = [
   ["credits", "/credits"],
   ["sites", "/sites"],
   ["site", `/sites/${SITE}`],
+  ["offres", `/sites/${SITE}/offres`],
   ["offre", `/offres/${OFFER}`],
   ["comparateur", `/comparateur?offre=${OFFER}&offre=00000000-0000-4000-b000-000000000002`]
 ] as const;

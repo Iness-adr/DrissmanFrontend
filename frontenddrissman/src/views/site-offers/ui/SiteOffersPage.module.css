@@ -1,0 +1,135 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0 var(--space-3) var(--space-5);
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 9rem;
+  overflow: hidden;
+}
+
+.hero img {
+  object-fit: cover;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--color-blue-night) 0%, color-mix(in srgb, var(--color-blue-night) 85%, transparent) 45%, transparent 80%);
+}
+
+.hero div {
+  position: relative;
+  z-index: 1;
+  padding: var(--space-4);
+  color: var(--text-inverse);
+}
+
+.hero h1 {
+  margin: 0;
+  color: var(--text-inverse);
+  font-size: var(--fs-h2);
+}
+
+.hero p {
+  margin: 0;
+}
+
+.school {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs a[aria-current] {
+  border-color: var(--color-orange);
+}
+
+.columns {
+  display: grid;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  display: flex;
+  flex-direction: column;
+}
+
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-blue-faint);
+}
+
+.why h2 {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+
+.why ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.why li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.why li svg {
+  flex: none;
+  color: var(--color-emerald);
+}
+
+@media (min-width: 60rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+  }
+}

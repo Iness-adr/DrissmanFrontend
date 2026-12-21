@@ -1,4 +1,5 @@
 export type { OfferQuery } from "./api/queries";
+export { OfferColumn } from "./ui/OfferColumn";
 export { findOffers, getComparison, getOfferOr404, getSiteOffers } from "./api/queries";
 export { DOCUMENT_LABELS, installmentLabel } from "./model/labels";
 export { installmentsTotal, offerToValues, parseOffer } from "./model/form";

@@ -11,6 +11,7 @@ const PUBLIC_CODE = [
   "src/views/home",
   "src/views/site-search",
   "src/views/site-detail",
+  "src/views/site-offers",
   "src/views/offer-detail",
   "src/views/offer-comparison",
   "src/entities/site",

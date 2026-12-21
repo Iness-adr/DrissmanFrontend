@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { getSiteOr404 } from "@/entities/site";
-import { SiteDetailPage } from "@/views/site-detail";
+import { parseTab, SiteDetailPage } from "@/views/site-detail";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ siteId: string }>; searchParams: Promise<{ page?: string }> };
+type Props = { params: Promise<{ siteId: string }>; searchParams: Promise<{ onglet?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const site = await getSiteOr404((await params).siteId);
@@ -16,6 +16,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params, searchParams }: Props) {
-  const page = Number((await searchParams).page ?? 1);
-  return <SiteDetailPage siteId={(await params).siteId} page={Number.isInteger(page) && page > 0 ? page - 1 : 0} />;
+  return <SiteDetailPage siteId={(await params).siteId} tab={parseTab((await searchParams).onglet)} />;
 }

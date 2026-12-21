@@ -45,3 +45,18 @@ test("accueil : note minimale et paiement échelonné sont appliqués", async ({
   await page.getByRole("button", { name: "Appliquer les filtres" }).click();
   await expect(page.getByRole("link", { name: "Auto-écoles (27)" })).toBeVisible();
 });
+
+test("fiche : les rubriques ont leur contenu et leurs photos", async ({ page }) => {
+  await page.route(/tile\.openstreetmap\./, route => route.abort());
+  await page.goto("/");
+  await page.getByRole("link", { name: "Voir la fiche : Auto-École Le Progrès" }).click();
+  await expect(page.getByRole("region", { name: "À propos de nous" })).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Rubriques de la fiche" });
+  for (const [tab, text] of [["Équipe", "Moniteur de conduite"], ["Véhicules", "Moto école"], ["Avis", "Moniteurs patients"], ["FAQ", "Quand puis-je commencer ?"], ["Horaires et contacts", "Lundi"]] as const) {
+    await tabs.getByRole("link", { name: new RegExp(`^${tab}`) }).click();
+    await expect(page.getByText(text).first()).toBeVisible();
+  }
+  await page.getByRole("link", { name: "S’inscrire" }).click();
+  await page.getByRole("link", { name: "Permis A", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Permis A – Moto (Le Progrès)" })).toBeVisible();
+});

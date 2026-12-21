@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { DOCUMENT_LABELS, getComparison, installmentLabel } from "@/entities/offer";
+import { DOCUMENT_LABELS, getComparison, installmentLabel, OfferColumn } from "@/entities/offer";
 import { CompareBar, RemoveFromComparison, SyncSelection } from "@/features/compare-offers";
 import type { PublicOffer } from "@/shared/api";
 import { formatDate, formatDuration, formatMoney } from "@/shared/lib";
-import { EmptyState, pageStyles as styles } from "@/shared/ui";
+import { ButtonLink, EmptyState, pageStyles as styles } from "@/shared/ui";
 
 const list = (items: string[]): ReactNode =>
   items.length === 0 ? (
@@ -57,6 +57,17 @@ export async function OfferComparisonPage({ offerIds }: { offerIds: string[] }) 
       ) : (
         <>
           <SyncSelection offerIds={offerIds} />
+          <ul className={styles.grid}>
+            {offers.map(offer => (
+              <li key={offer.id}>
+                <OfferColumn offer={offer}>
+                  <ButtonLink href={`/offres/${offer.id}`} variant="tertiary" aria-label={`Sélectionner : ${offer.name}`}>
+                    Sélectionner
+                  </ButtonLink>
+                </OfferColumn>
+              </li>
+            ))}
+          </ul>
           <div className={styles.scroll} role="region" aria-label="Tableau comparatif" tabIndex={0}>
             <table className={styles.table}>
               <caption className="sr-only">Comparaison des offres sélectionnées</caption>
@@ -84,6 +95,10 @@ export async function OfferComparisonPage({ offerIds }: { offerIds: string[] }) 
               </tbody>
             </table>
           </div>
+          <aside className={styles.panel}>
+            <h2>Bon à savoir</h2>
+            <p>Les prix affichés sont ceux dus à la souscription. Les frais d’examen non inclus s’ajoutent au prix.</p>
+          </aside>
         </>
       )}
     </main>

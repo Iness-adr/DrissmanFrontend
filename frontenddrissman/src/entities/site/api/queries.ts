@@ -9,6 +9,7 @@ import {
   listLicenceCategories,
   listPublicLocations,
   listPublicOrganizationSites,
+  listSiteReviews,
   searchSites,
   type SearchSitesData
 } from "@/shared/api";
@@ -60,4 +61,14 @@ export async function getLicenceCategories() {
 export async function getLocations() {
   // maquette-only : absent du contrat officiel
   return (await listPublicLocations()).data;
+}
+
+/** Derniers avis d'un site ; liste vide si le service ne répond pas. */
+export async function getSiteReviews(siteId: string) {
+  // Semestre 2 au contrat, demandé par la maquette de la fiche.
+  try {
+    return (await listSiteReviews({ path: { siteId }, query: { size: 10 } })).data.items;
+  } catch {
+    return [];
+  }
 }
