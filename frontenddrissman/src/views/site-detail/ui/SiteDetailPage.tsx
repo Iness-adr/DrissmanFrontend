@@ -2,7 +2,7 @@ import { Award, BadgeCheck, Bike, Car, CheckCircle2, MapPin, ShieldCheck, Star, 
 import Image from "next/image";
 import Link from "next/link";
 import { getSiteOffers, OfferCard } from "@/entities/offer";
-import { formatAddress, formatRating, getAgencies, getSiteOr404, getSiteReviews, SCHEMA_DAYS, weekHours } from "@/entities/site";
+import { formatAddress, formatCount, formatRating, getAgencies, getSiteOr404, getSiteReviews, SCHEMA_DAYS, weekHours } from "@/entities/site";
 import { CompareBar, CompareButton } from "@/features/compare-offers";
 import type { PublicOffer, PublicSite, PublicSiteSummary } from "@/shared/api";
 import { getSiteUrl } from "@/shared/config";
@@ -20,10 +20,10 @@ function Hero({ site }: { site: PublicSite }) {
   return (
     <div className={styles.hero}>
       <div className={styles.mosaic}>
-        <div className={styles.main}>{main ? <Image src={main} alt="" fill priority unoptimized /> : null}</div>
+        <div className={styles.main}>{main ? <Image src={main} alt="" fill priority sizes="(max-width: 60rem) 100vw, 40rem" /> : null}</div>
         {others.slice(0, 4).map(photo => (
           <div key={photo} className={styles.thumb}>
-            <Image src={photo} alt="" fill unoptimized />
+            <Image src={photo} alt="" fill sizes="(max-width: 60rem) 25vw, 20rem" />
           </div>
         ))}
       </div>
@@ -45,7 +45,7 @@ function Hero({ site }: { site: PublicSite }) {
             <p className={styles.line}>
               <Star size={18} className={styles.star} aria-hidden="true" focusable="false" />
               <strong>{formatRating(site.averageRating)}</strong>
-              <span>({site.reviewCount ?? 0} avis)</span>
+              <span>({formatCount(site.reviewCount ?? 0)} avis)</span>
             </p>
           ) : null}
           <p className={styles.line}>
@@ -121,7 +121,7 @@ function Rating({ site }: { site: PublicSite }) {
           <p className={styles.stars} aria-hidden="true">
             {"★".repeat(Math.round(site.averageRating))}
           </p>
-          <p>{site.reviewCount ?? 0} avis</p>
+          <p>{formatCount(site.reviewCount ?? 0)} avis</p>
         </div>
         {total > 0 ? (
           <ul className={styles.bars}>
@@ -299,7 +299,7 @@ export async function SiteDetailPage({ siteId, tab }: { siteId: string; tab: Sit
           <ul className={styles.cards}>
             {(site.vehicles ?? []).map(vehicle => (
               <li key={vehicle.label} className={styles.vehicle}>
-                <div>{local(vehicle.photoUrl) ? <Image src={vehicle.photoUrl!} alt="" fill unoptimized /> : null}</div>
+                <div>{local(vehicle.photoUrl) ? <Image src={vehicle.photoUrl!} alt="" fill sizes="(max-width: 48rem) 100vw, 20rem" /> : null}</div>
                 <strong>{vehicle.label}</strong>
                 <span>Permis {vehicle.licenceCategory}</span>
               </li>

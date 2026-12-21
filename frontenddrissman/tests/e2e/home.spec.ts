@@ -60,3 +60,13 @@ test("fiche : les rubriques ont leur contenu et leurs photos", async ({ page }) 
   await page.getByRole("link", { name: "Permis A", exact: true }).click();
   await expect(page.getByRole("link", { name: "Permis A – Moto (Le Progrès)" })).toBeVisible();
 });
+
+test("clavier : un lien permet de sauter l'en-tête", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Aller au contenu" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await skip.press("Enter");
+  await expect(page).toHaveURL(/#contenu$/);
+});

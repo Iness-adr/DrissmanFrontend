@@ -104,3 +104,20 @@ code {
   border-radius: var(--radius-card);
   background: var(--card-bg);
 }
+
+/* Lien d'évitement : visible seulement quand il a le focus. */
+.skip-link {
+  position: absolute;
+  z-index: 2000;
+  top: var(--space-2);
+  left: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-white);
+  color: var(--text-main);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}

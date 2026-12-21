@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import type { Map as LeafletMap, Marker } from "leaflet";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { formatCount, formatRating } from "@/entities/site";
 import { formatMoney } from "@/shared/lib";
 import { Alert, ButtonLink } from "@/shared/ui";
 import styles from "./SitesMap.module.css";
@@ -117,7 +118,7 @@ export function SitesMap({ points, showCard = true, label }: { points: MapPoint[
       <div ref={container} className={styles.map} role="region" aria-label={label} />
       {showCard && current ? (
         <div className={styles.popup}>
-          <div className={styles.thumb}>{current.photoUrl?.startsWith("/") ? <Image src={current.photoUrl} alt="" fill unoptimized /> : null}</div>
+          <div className={styles.thumb}>{current.photoUrl?.startsWith("/") ? <Image src={current.photoUrl} alt="" fill sizes="4rem" /> : null}</div>
           <div className={styles.text}>
             <strong>{current.name}</strong>
             {current.rating !== undefined ? (
@@ -125,7 +126,7 @@ export function SitesMap({ points, showCard = true, label }: { points: MapPoint[
                 <span aria-hidden="true" className={styles.star}>
                   ★
                 </span>{" "}
-                {current.rating.toFixed(1)} ({current.reviews ?? 0} avis)
+                {formatRating(current.rating)} ({formatCount(current.reviews ?? 0)} avis)
               </span>
             ) : null}
             {current.price !== undefined ? <span>À partir de {formatMoney(current.price)}</span> : null}

@@ -118,3 +118,18 @@
     width: auto;
   }
 }
+
+@media (max-width: 30rem) {
+  .header {
+    padding: var(--space-1) var(--space-3);
+  }
+
+  .nav {
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .link {
+    font-size: var(--fs-small);
+  }
+}

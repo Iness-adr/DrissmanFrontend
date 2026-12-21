@@ -12,7 +12,7 @@ export function OfferCard({ offer, action }: { offer: PublicOffer; action?: Reac
   return (
     <article className={styles.card}>
       <div className={styles.photo}>
-        {offer.photoUrl?.startsWith("/") ? <Image src={offer.photoUrl} alt="" fill unoptimized /> : null}
+        {offer.photoUrl?.startsWith("/") ? <Image src={offer.photoUrl} alt="" fill sizes="(max-width: 48rem) 100vw, 20rem" /> : null}
         {offer.popular ? <span className={styles.popular}>Populaire</span> : null}
       </div>
       <div className={styles.body}>

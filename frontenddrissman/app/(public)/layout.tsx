@@ -8,8 +8,13 @@ export default async function Layout({ children }: Readonly<{ children: React.Re
   const signedIn = (await cookies()).has(SESSION_COOKIE);
   return (
     <>
+      <a href="#contenu" className="skip-link">
+        Aller au contenu
+      </a>
       <PublicHeader signedIn={signedIn} unread={signedIn ? await countUnread() : null} />
-      {children}
+      <div id="contenu" tabIndex={-1}>
+        {children}
+      </div>
       <PublicFooter />
     </>
   );

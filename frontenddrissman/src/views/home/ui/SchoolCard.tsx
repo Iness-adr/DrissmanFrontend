@@ -2,11 +2,11 @@ import { ArrowRight, Check, MapPin, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { PublicSiteSummary } from "@/shared/api";
+import { formatCount, formatRating } from "@/entities/site";
 import { formatMoney } from "@/shared/lib";
 import { WheelIcon } from "./WheelIcon";
 import styles from "./HomePage.module.css";
 
-const count = new Intl.NumberFormat("fr-FR");
 /** Seules une adresse du site ou une adresse web sont affichées. */
 const safePhoto = (url: string | undefined) => (url && /^(https?:\/\/|\/(?!\/))/.test(url) ? url : null);
 
@@ -15,7 +15,7 @@ export function SchoolCard({ site }: { site: PublicSiteSummary }) {
   return (
     <article className={styles.card}>
       <div className={styles.photo}>
-        {photo ? <Image src={photo} alt="" fill unoptimized sizes="(max-width: 48rem) 100vw, 20rem" /> : null}
+        {photo ? <Image src={photo} alt="" fill sizes="(max-width: 48rem) 100vw, 20rem" /> : null}
         {site.verified ? (
           <span className={styles.badge}>
             <Check size={14} strokeWidth={3} aria-hidden="true" focusable="false" />
@@ -35,9 +35,9 @@ export function SchoolCard({ site }: { site: PublicSiteSummary }) {
             <Star size={18} className={styles.star} aria-hidden="true" focusable="false" />
             <strong>
               <span className="sr-only">Note : </span>
-              {site.averageRating.toFixed(1)}
+              {formatRating(site.averageRating)}
             </strong>
-            <span>({count.format(site.reviewCount ?? 0)} avis)</span>
+            <span>({formatCount(site.reviewCount ?? 0)} avis)</span>
           </p>
         ) : (
           <p className={styles.line}>Pas encore d’avis</p>

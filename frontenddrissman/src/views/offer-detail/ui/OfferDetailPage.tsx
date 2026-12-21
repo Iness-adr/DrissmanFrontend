@@ -62,7 +62,7 @@ export async function OfferDetailPage({ offerId }: { offerId: string }) {
           <h1>Détail de l’offre</h1>
           <section className={styles.card} aria-labelledby="offre">
             <div className={styles.head}>
-              <div className={styles.photo}>{offer.photoUrl?.startsWith("/") ? <Image src={offer.photoUrl} alt="" fill priority unoptimized /> : null}</div>
+              <div className={styles.photo}>{offer.photoUrl?.startsWith("/") ? <Image src={offer.photoUrl} alt="" fill priority sizes="(max-width: 48rem) 100vw, 20rem" /> : null}</div>
               <div className={styles.summary}>
                 <h2 id="offre">{offer.name}</h2>
                 <p>

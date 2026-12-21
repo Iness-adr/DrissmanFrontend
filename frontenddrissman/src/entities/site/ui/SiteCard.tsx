@@ -3,14 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import type { PublicSiteSummary } from "@/shared/api";
 import { formatMoney } from "@/shared/lib";
-import { formatDistance } from "../model/format";
+import { formatCount, formatDistance, formatRating } from "../model/format";
 import styles from "./SiteCard.module.css";
 
 /** Carte de résultat de la recherche (maquette 10). */
 export function SiteCard({ site }: { site: PublicSiteSummary }) {
   return (
     <article className={styles.card}>
-      <div className={styles.photo}>{site.photoUrl?.startsWith("/") ? <Image src={site.photoUrl} alt="" fill unoptimized /> : null}</div>
+      <div className={styles.photo}>{site.photoUrl?.startsWith("/") ? <Image src={site.photoUrl} alt="" fill sizes="7rem" /> : null}</div>
       <div className={styles.body}>
         <div className={styles.head}>
           <h3 className={styles.name}>
@@ -26,8 +26,8 @@ export function SiteCard({ site }: { site: PublicSiteSummary }) {
         {site.averageRating !== undefined ? (
           <p className={styles.rating}>
             <Star size={16} aria-hidden="true" focusable="false" />
-            <strong>{site.averageRating.toFixed(1)}</strong>
-            <span>({site.reviewCount ?? 0} avis)</span>
+            <strong>{formatRating(site.averageRating)}</strong>
+            <span>({formatCount(site.reviewCount ?? 0)} avis)</span>
           </p>
         ) : null}
         <p>
