@@ -181,6 +181,8 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     await signInAsStudent(page);
 
     async function check(step: string) {
+      // Après une navigation, le titre peut arriver après le contenu.
+      await expect(page).toHaveTitle(/Souscrire/);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       expect(results.violations.map(violation => `${violation.id} : ${violation.nodes.map(node => node.target.join(" ")).join(" | ")}`)).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
