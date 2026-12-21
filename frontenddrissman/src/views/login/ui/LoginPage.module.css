@@ -1,10 +1,63 @@
 .page {
   display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80vh;
+  padding: var(--space-4);
+}
+
+.card {
+  display: grid;
+  width: 100%;
+  max-width: 56rem;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-md);
+}
+
+@media (min-width: 720px) {
+  .card {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.welcome {
+  display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 12rem;
+  background-color: var(--color-blue-night);
+  background-image: linear-gradient(var(--color-blue-night) 45%, transparent), url("/images/showcase/car-2.jpg");
+  background-position: center bottom;
+  background-size: cover;
+  padding: var(--space-4);
+}
+
+.welcome p {
+  color: var(--text-inverse);
+}
+
+.brand {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+}
+
+.brand span {
+  color: var(--color-orange);
+}
+
+.title {
+  font-size: var(--fs-h3);
+  font-weight: 700;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   gap: var(--space-3);
-  max-width: 480px;
-  margin: 0 auto;
   padding: var(--space-section) var(--space-4);
 }
 
@@ -13,11 +66,17 @@
   border-radius: var(--radius-md);
   color: var(--btn-primary-text);
   font-weight: 600;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  text-align: center;
   text-decoration: none;
 }
 
 .action:hover {
   background: var(--btn-primary-hover);
   color: var(--btn-primary-hover-text);
+}
+
+.note {
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
 }

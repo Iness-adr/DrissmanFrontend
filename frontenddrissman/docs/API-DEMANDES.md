@@ -21,6 +21,8 @@
 | Dossiers du secrétariat | champ `Enrollment.offerName` | colonne « Offre » du tableau | souhaitable |
 | Inscription d’une auto-école (02, 03, 08) | `GET /public/organization-plans` (`listOrganizationPlans`), schéma `OrganizationPlan` | Étape « Forfait » : Essentiel, Pro, Réseau | souhaitable |
 | Inscription d’une auto-école (02, 03) | `OrganizationCreate.planCode` | Forfait choisi | souhaitable |
+| Contact (08) | `POST /public/contact-messages` (`createContactMessage`), schéma `ContactMessageInput` | Formulaire « Envoyer le message » ; **limiter le débit et filtrer les envois automatiques côté serveur** | souhaitable |
+| Notifications (03, 09) | `POST /me/notifications/read-all` (`markAllNotificationsRead`) | « Tout marquer comme lu » | souhaitable |
 | Suivi de la demande (08) | `GET /me/organizations` (`listMyOrganizations`) | `getOrganization` est réservé au super-gérant : le demandeur ne peut pas suivre sa demande | MVP |
 
 ## Libellés écrits faute de libellé au contrat
@@ -43,8 +45,8 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 
 ```diff
 --- docs/api/drissman-openapi.yaml	2026-12-19 18:52:12.000000000 +0100
-+++ docs/api/drissman-openapi.maquette.yaml	2026-12-21 16:49:04.624845082 +0100
-@@ -262,6 +262,129 @@
++++ docs/api/drissman-openapi.maquette.yaml	2026-12-21 17:10:41.067000312 +0100
+@@ -262,6 +262,168 @@
            $ref: '#/components/responses/E403'
          '502':
            $ref: '#/components/responses/E502'
@@ -171,10 +173,49 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 +                $ref: '#/components/schemas/OrganizationPage'
 +        '401':
 +          $ref: '#/components/responses/E401'
++  # AJOUT MAQUETTE : page Contact (08) – formulaire « Envoyer le message »
++  /api/v1/public/contact-messages:
++    x-maquette-added: true
++    post:
++      tags:
++      - Vitrine
++      operationId: createContactMessage
++      summary: Envoyer un message à l'équipe DRISSMAN
++      x-phase: MVP
++      x-actors:
++      - VISITEUR
++      security: []
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              $ref: '#/components/schemas/ContactMessageInput'
++      responses:
++        '202':
++          description: Message pris en compte.
++        '400':
++          $ref: '#/components/responses/E400'
++  # AJOUT MAQUETTE : notifications (03, 09) – « Tout marquer comme lu »
++  /api/v1/me/notifications/read-all:
++    x-maquette-added: true
++    post:
++      tags:
++      - Notifications
++      operationId: markAllNotificationsRead
++      summary: Marquer toutes mes notifications comme lues
++      x-phase: MVP
++      x-actors:
++      - TOUT_UTILISATEUR_CONNECTE
++      responses:
++        '204':
++          description: Succès.
++        '401':
++          $ref: '#/components/responses/E401'
    /api/v1/public/licence-categories:
      get:
        tags:
-@@ -332,6 +455,59 @@
+@@ -332,6 +494,59 @@
          required: false
          schema:
            $ref: '#/components/schemas/LicenceCode'
@@ -234,7 +275,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - $ref: '#/components/parameters/Page'
        - $ref: '#/components/parameters/Size'
        - $ref: '#/components/parameters/Sort'
-@@ -2191,6 +2367,13 @@
+@@ -2191,6 +2406,13 @@
          required: false
          schema:
            $ref: '#/components/schemas/FileStatus'
@@ -248,7 +289,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - $ref: '#/components/parameters/Page'
        - $ref: '#/components/parameters/Size'
        - $ref: '#/components/parameters/Sort'
-@@ -7203,6 +7386,33 @@
+@@ -7203,6 +7425,33 @@
          reviewCount:
            type: integer
            format: int32
@@ -282,7 +323,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      PublicSite:
        type: object
        required:
-@@ -7248,6 +7458,85 @@
+@@ -7248,6 +7497,85 @@
          reviewCount:
            type: integer
            format: int32
@@ -368,7 +409,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Installment:
        type: object
        required:
-@@ -7343,6 +7632,24 @@
+@@ -7343,6 +7671,24 @@
          validUntil:
            type: string
            format: date-time
@@ -393,7 +434,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        description: totalPrice est le montant dû à la souscription. Si examFeeIncluded est faux, examFee est un coût
          à prévoir en plus.
      PublicReview:
-@@ -7461,6 +7768,35 @@
+@@ -7461,6 +7807,53 @@
          email:
            type: string
            format: email
@@ -401,6 +442,24 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 +        planCode:
 +          type: string
 +          x-maquette-added: true
++    # AJOUT MAQUETTE : page Contact (08) – champs du formulaire
++    ContactMessageInput:
++      type: object
++      x-maquette-added: true
++      required:
++      - name
++      - email
++      - message
++      properties:
++        name:
++          type: string
++          maxLength: 120
++        email:
++          type: string
++          format: email
++        message:
++          type: string
++          maxLength: 2000
 +    # AJOUT MAQUETTE : inscription d'une auto-école (02, 03, 08) – cartes des forfaits
 +    OrganizationPlan:
 +      type: object
@@ -429,7 +488,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Organization:
        type: object
        required:
-@@ -8289,6 +8625,10 @@
+@@ -8289,6 +8682,10 @@
          quoteId:
            type: string
            format: uuid

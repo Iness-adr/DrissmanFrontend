@@ -310,3 +310,10 @@ Aucun changement de parcours, de filtre, d'appel d'API ni de donnée.
 - « Vérifiée sous 24 h » (maquettes) : délai non repris, faute de règle connue.
 - La confirmation ne promet pas d'e-mail de validation (aucune opération connue).
 - **Questions au backend** : au contrat officiel, `uploadOrganizationDocument`, `listOrganizationDocuments` et `getOrganization` sont réservés au super-gérant, rôle que le demandeur n'obtient qu'après approbation. Le demandeur doit pouvoir déposer et relire ses pièces. Quelles pièces sont exigées ?
+
+## Profil, notifications, connexion, contact et FAQ d'après les maquettes (`feat/maquette-pages-communes`, 21/12/2026)
+- Contact : la décision par défaut 4 est annulée en mode maquette ; formulaire avec une opération ajoutée au contrat de travail. **Le backend doit limiter le débit** (formulaire public).
+- Notifications : « Tout marquer comme lu » (opération ajoutée). L'onglet « Importance » n'est pas repris : une notification n'a pas de niveau au contrat.
+- Connexion : **le formulaire e-mail et mot de passe et les boutons Google et Facebook des maquettes ne sont pas repris.** La connexion est déléguée au service de connexion (SSO) ; Drissman ne voit jamais un mot de passe.
+- Contact : pas d'icônes de réseaux sociaux, faute de comptes réels. Coordonnées toujours fictives.
+- FAQ : réponses rédigées à partir du contrat, à faire valider avant mise en ligne.

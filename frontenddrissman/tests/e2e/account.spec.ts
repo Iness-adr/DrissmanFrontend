@@ -52,18 +52,32 @@ test("notifications : cloche, pagination et filtre non lues", async ({ page }) =
   await expect(list.getByRole("listitem")).toHaveCount(10);
   await page.goto("/notifications?page=2");
   await expect(list.getByRole("listitem")).toHaveCount(3);
-  await page.getByRole("link", { name: "Non lues", exact: true }).click();
+  await page.getByRole("link", { name: "Non lues (3)" }).click();
   await expect(list.getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("button", { name: "Tout marquer comme lu" }).click();
+  await expect(page.getByText("Vous avez tout lu.")).toBeVisible();
 });
 
-test("FAQ et contact sont publics et sans formulaire", async ({ page }) => {
+test("FAQ par thème et message de contact, sans connexion", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Questions fréquentes" }).click();
   await page.getByText("Comment changer mon mot de passe ?").click();
   await expect(page.getByText(/géré par le service de connexion/)).toBeVisible();
+  await page.getByRole("link", { name: "Paiements", exact: true }).click();
+  await expect(page.getByText("Où trouver mon reçu ?")).toBeVisible();
   await page.getByRole("link", { name: "Contactez-nous" }).click();
   await expect(page.getByRole("link", { name: "contact@drissman.example" })).toBeVisible();
-  await expect(page.locator("form")).toHaveCount(0);
+
+  const form = page.getByRole("form", { name: "Nous écrire" });
+  const send = form.getByRole("button", { name: "Envoyer le message" });
+  await expect(send).toBeEnabled();
+  await send.click();
+  await expect(page.getByText("Indiquez votre nom.")).toBeVisible();
+  await form.getByLabel("Nom complet").fill("Personne de test");
+  await form.getByLabel("E-mail").fill("test@example.org");
+  await form.getByLabel("Message").fill("Message de test assez long.");
+  await send.click();
+  await expect(form.getByRole("status")).toHaveText("Message envoyé. Merci.");
 });
 
 test("le profil exige une connexion", async ({ page }) => {
@@ -75,17 +89,20 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
   test(`accessibilité du profil et des pages d'aide (${name})`, async ({ page }) => {
     test.slow();
     await page.setViewportSize(size);
-    for (const path of ["/faq", "/contact"]) {
+    for (const path of ["/faq", "/contact", "/login"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoViolations(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      if (process.env.CAPTURE) await page.screenshot({ path: `docs/captures/commun-${path.slice(1)}-${name}.png`, fullPage: true });
     }
     await signIn(page);
     for (const path of ["/profil", "/notifications"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoViolations(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      if (process.env.CAPTURE) await page.screenshot({ path: `docs/captures/commun-${path.slice(1)}-${name}.png`, fullPage: true });
     }
-    if (process.env.CAPTURE) await page.screenshot({ path: `docs/captures/compte-${name}.png`, fullPage: true });
   });
 }

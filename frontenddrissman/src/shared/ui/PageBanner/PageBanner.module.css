@@ -1,0 +1,24 @@
+.banner {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 11rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-blue-night);
+  background-image: linear-gradient(90deg, var(--color-blue-night) 40%, transparent), var(--banner-image);
+  background-position: center;
+  background-size: cover;
+  padding: var(--space-4);
+}
+
+.banner h1,
+.banner p {
+  max-width: 28rem;
+  color: var(--text-inverse);
+}
+
+@media (max-width: 640px) {
+  .banner {
+    background-image: linear-gradient(var(--color-blue-night), var(--color-blue-night));
+  }
+}

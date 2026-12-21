@@ -267,6 +267,12 @@ export type OrganizationCreate = {
     planCode?: string;
 };
 
+export type ContactMessageInput = {
+    name: string;
+    email: string;
+    message: string;
+};
+
 export type OrganizationPlan = {
     code: string;
     name: string;
@@ -1965,6 +1971,54 @@ export type ListMyOrganizationsResponses = {
 };
 
 export type ListMyOrganizationsResponse = ListMyOrganizationsResponses[keyof ListMyOrganizationsResponses];
+
+export type CreateContactMessageData = {
+    body: ContactMessageInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/contact-messages';
+};
+
+export type CreateContactMessageErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+};
+
+export type CreateContactMessageError = CreateContactMessageErrors[keyof CreateContactMessageErrors];
+
+export type CreateContactMessageResponses = {
+    /**
+     * Message pris en compte.
+     */
+    202: unknown;
+};
+
+export type MarkAllNotificationsReadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/me/notifications/read-all';
+};
+
+export type MarkAllNotificationsReadErrors = {
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+};
+
+export type MarkAllNotificationsReadError = MarkAllNotificationsReadErrors[keyof MarkAllNotificationsReadErrors];
+
+export type MarkAllNotificationsReadResponses = {
+    /**
+     * Succès.
+     */
+    204: void;
+};
+
+export type MarkAllNotificationsReadResponse = MarkAllNotificationsReadResponses[keyof MarkAllNotificationsReadResponses];
 
 export type ListLicenceCategoriesData = {
     body?: never;

@@ -385,6 +385,45 @@ paths:
                 $ref: '#/components/schemas/OrganizationPage'
         '401':
           $ref: '#/components/responses/E401'
+  # AJOUT MAQUETTE : page Contact (08) – formulaire « Envoyer le message »
+  /api/v1/public/contact-messages:
+    x-maquette-added: true
+    post:
+      tags:
+      - Vitrine
+      operationId: createContactMessage
+      summary: Envoyer un message à l'équipe DRISSMAN
+      x-phase: MVP
+      x-actors:
+      - VISITEUR
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactMessageInput'
+      responses:
+        '202':
+          description: Message pris en compte.
+        '400':
+          $ref: '#/components/responses/E400'
+  # AJOUT MAQUETTE : notifications (03, 09) – « Tout marquer comme lu »
+  /api/v1/me/notifications/read-all:
+    x-maquette-added: true
+    post:
+      tags:
+      - Notifications
+      operationId: markAllNotificationsRead
+      summary: Marquer toutes mes notifications comme lues
+      x-phase: MVP
+      x-actors:
+      - TOUT_UTILISATEUR_CONNECTE
+      responses:
+        '204':
+          description: Succès.
+        '401':
+          $ref: '#/components/responses/E401'
   /api/v1/public/licence-categories:
     get:
       tags:
@@ -7772,6 +7811,24 @@ components:
         planCode:
           type: string
           x-maquette-added: true
+    # AJOUT MAQUETTE : page Contact (08) – champs du formulaire
+    ContactMessageInput:
+      type: object
+      x-maquette-added: true
+      required:
+      - name
+      - email
+      - message
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        message:
+          type: string
+          maxLength: 2000
     # AJOUT MAQUETTE : inscription d'une auto-école (02, 03, 08) – cartes des forfaits
     OrganizationPlan:
       type: object

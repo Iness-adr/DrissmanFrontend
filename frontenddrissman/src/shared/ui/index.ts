@@ -49,3 +49,4 @@ export { ReasonAction } from "./ReasonAction";
 export type { ReasonActionProps } from "./ReasonAction";
 export { DonutChart } from "./DonutChart";
 export type { DonutSlice } from "./DonutChart";
+export { PageBanner } from "./PageBanner";

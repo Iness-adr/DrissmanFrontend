@@ -31,7 +31,7 @@ export function createAccountBackend(port) {
   async function handle(request, url, token, send, response) {
     const path = url.pathname.replace(/^\/api\/v1/, "");
     const method = request.method;
-    if (!["/me/profile", "/me/profile/photo", "/me/notifications", "/me/notification-preferences"].includes(path)) return false;
+    if (!["/me/profile", "/me/profile/photo", "/me/notifications", "/me/notifications/read-all", "/me/notification-preferences"].includes(path)) return false;
     const state = stateOf(token);
     const raw = async () => {
       const chunks = [];
@@ -39,6 +39,11 @@ export function createAccountBackend(port) {
       return Buffer.concat(chunks);
     };
 
+    if (path === "/me/notifications/read-all") {
+      for (const item of state.notifications) item.readAt ??= new Date().toISOString();
+      response.writeHead(204).end();
+      return true;
+    }
     if (path === "/me/notifications") {
       const items = state.notifications.filter(item => url.searchParams.get("unreadOnly") !== "true" || !item.readAt);
       const size = Number(url.searchParams.get("size") ?? 20);

@@ -14,3 +14,4 @@ export { sniffType } from "./sniff";
 export type { ViewableType } from "./sniff";
 export { lastMonths } from "./months";
 export type { Month } from "./months";
+export { formatRelative } from "./relativeTime";

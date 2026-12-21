@@ -303,6 +303,12 @@ createServer(async (request, response) => {
   if (url.pathname === "/health") return send(response, 200, { status: "ok" });
 
   if (url.pathname === "/api/v1/public/organization-plans") return send(response, 200, PLANS);
+  if (url.pathname === "/api/v1/public/contact-messages" && request.method === "POST") {
+    // Le message n'est ni conservé ni journalisé : il contient des données personnelles.
+    request.resume();
+    response.writeHead(202).end();
+    return;
+  }
   if (url.pathname.startsWith("/api/v1/public/")) return publicApi(url, send, response);
   if (url.pathname.startsWith("/photo/")) return accountBackend.photo(url, send, response);
   if (url.pathname.startsWith("/pay/")) return enrollmentBackend.providerPage(request, url, send, response);
