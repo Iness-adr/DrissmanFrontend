@@ -8,10 +8,13 @@ type Props = { params: Promise<{ siteId: string }>; searchParams: Promise<{ ongl
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const site = await getSiteOr404((await params).siteId);
+  const title = `${site.name} – ${site.address.city}`;
+  const description = `${site.name} à ${[site.address.district, site.address.city].filter(Boolean).join(", ")} : offres de formation au permis ${site.licenceCategories.join(", ")}, horaires et contact.`;
   return {
-    title: `${site.name} – ${site.address.city}`,
-    description: `${site.name} à ${[site.address.district, site.address.city].filter(Boolean).join(", ")} : offres de formation au permis ${site.licenceCategories.join(", ")}, horaires et contact.`,
-    alternates: { canonical: `/sites/${site.id}` }
+    title,
+    description,
+    alternates: { canonical: `/sites/${site.id}` },
+    openGraph: { title, description, url: `/sites/${site.id}`, siteName: "Drissman", locale: "fr_CM", type: "website", images: site.photos?.filter(photo => photo.startsWith("/")).slice(0, 1) ?? [] }
   };
 }
 

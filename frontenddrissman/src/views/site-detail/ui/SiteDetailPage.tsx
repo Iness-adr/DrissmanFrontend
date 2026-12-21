@@ -165,6 +165,8 @@ export async function SiteDetailPage({ siteId, tab }: { siteId: string; tab: Sit
     { Icon: Users, text: "Moniteurs qualifiés" },
     site.successRate !== undefined ? { Icon: ShieldCheck, text: `Taux de réussite ${site.successRate} %` } : null
   ].filter(item => item !== null);
+  // Un point fort déjà dit par un chiffre clé n'est pas répété.
+  const highlights = (site.highlights ?? []).filter(item => !stats.some(stat => stat.text === item));
 
   return (
     <main className={styles.fiche}>
@@ -173,6 +175,7 @@ export async function SiteDetailPage({ siteId, tab }: { siteId: string; tab: Sit
           "@context": "https://schema.org",
           "@type": "DrivingSchool",
           name: site.name,
+          ...(baseUrl && site.photos?.length ? { image: site.photos.filter(local).map(photo => `${baseUrl}${photo}`) } : {}),
           ...(baseUrl ? { url: `${baseUrl}/sites/${site.id}` } : {}),
           address: { "@type": "PostalAddress", streetAddress: site.address.line, addressLocality: site.address.city, addressCountry: "CM" },
           ...(site.address.location ? { geo: { "@type": "GeoCoordinates", ...site.address.location } } : {}),
@@ -204,9 +207,9 @@ export async function SiteDetailPage({ siteId, tab }: { siteId: string; tab: Sit
             <section className={styles.panel} aria-labelledby="apropos">
               <h2 id="apropos">À propos de nous</h2>
               {site.description ? <p>{site.description}</p> : null}
-              {site.highlights?.length ? (
+              {highlights.length ? (
                 <ul className={styles.highlights}>
-                  {site.highlights.map(item => (
+                  {highlights.map(item => (
                     <li key={item}>
                       <CheckCircle2 size={18} aria-hidden="true" focusable="false" />
                       {item}
@@ -281,6 +284,7 @@ export async function SiteDetailPage({ siteId, tab }: { siteId: string; tab: Sit
       {tab === "equipe" ? (
         <section className={styles.panel} aria-labelledby="equipe">
           <h2 id="equipe">Notre équipe</h2>
+          {site.team?.length ? null : <EmptyState title="Équipe non renseignée" description="Cette auto-école n’a pas encore présenté son équipe." />}
           <ul className={styles.cards}>
             {(site.team ?? []).map(member => (
               <li key={member.name} className={styles.member}>
@@ -296,6 +300,7 @@ export async function SiteDetailPage({ siteId, tab }: { siteId: string; tab: Sit
       {tab === "vehicules" ? (
         <section className={styles.panel} aria-labelledby="vehicules">
           <h2 id="vehicules">Nos véhicules</h2>
+          {site.vehicles?.length ? null : <EmptyState title="Véhicules non renseignés" description="Cette auto-école n’a pas encore présenté ses véhicules." />}
           <ul className={styles.cards}>
             {(site.vehicles ?? []).map(vehicle => (
               <li key={vehicle.label} className={styles.vehicle}>
@@ -331,6 +336,7 @@ export async function SiteDetailPage({ siteId, tab }: { siteId: string; tab: Sit
       {tab === "faq" ? (
         <section className={styles.panel} aria-labelledby="faq">
           <h2 id="faq">Questions fréquentes</h2>
+          {site.faq?.length ? null : <EmptyState title="Aucune question" description="Cette auto-école n’a pas encore publié de réponses." />}
           {(site.faq ?? []).map(item => (
             <details key={item.question}>
               <summary>{item.question}</summary>

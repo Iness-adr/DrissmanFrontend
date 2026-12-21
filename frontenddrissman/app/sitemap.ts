@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     for (let page = 0; page < 10; page++) {
       const { page: result } = await findSites({ page, size: 100 });
-      entries.push(...result.items.map(site => ({ url: `${baseUrl}/sites/${site.id}` })));
+      entries.push(...result.items.flatMap(site => [{ url: `${baseUrl}/sites/${site.id}` }, { url: `${baseUrl}/sites/${site.id}/offres` }]));
       if ((page + 1) * 100 >= result.totalItems) break;
     }
   } catch {
