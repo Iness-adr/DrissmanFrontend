@@ -24,7 +24,7 @@ test("le gérant arrive sur son menu, change de site puis se déconnecte", async
 
   await expect(page).toHaveURL("http://localhost:3000/gerant/offres");
   await expect(page.getByRole("heading", { level: 1, name: "Offres" })).toBeVisible();
-  await expect(menu(page, "Gérant")).toHaveText(["Accueil", "Planning du site", "Véhicules", "Offres", "Personnel"]);
+  await expect(menu(page, "Gérant")).toHaveText(["Accueil", "Planning du site", "Véhicules", "Offres", "Inscriptions", "Personnel"]);
 
   const session = (await context.cookies()).find(cookie => cookie.name === "__Host-drissman_session");
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });

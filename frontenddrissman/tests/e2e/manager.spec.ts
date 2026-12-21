@@ -1,0 +1,141 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+// Espace gérant avec le faux backend (données de démonstration par connexion).
+async function signInAsManager(page: Page) {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Se connecter" }).last().click();
+  await page.getByRole("button", { name: "Gérant (deux sites)" }).click();
+  await expect(page).toHaveURL(/\/gerant/);
+}
+
+const alert = (page: Page) => page.locator("[role=alert]:not(#__next-route-announcer__)");
+
+async function expectNoViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations.map(violation => `${violation.id} : ${violation.nodes.map(node => node.target.join(" ")).join(" | ")}`)).toEqual([]);
+}
+
+function tomorrow(): string {
+  return new Date(Date.now() + 86_400_000 + 3_600_000).toISOString().slice(0, 10);
+}
+
+test("planifier → conflit → choisir une alternative", async ({ page }) => {
+  test.slow();
+  await signInAsManager(page);
+  await page.goto("/gerant/planning/nouvelle");
+  const form = page.getByRole("form", { name: "Planifier une séance" });
+  await expect(form.getByRole("button", { name: "Planifier la séance" })).toBeEnabled();
+  await form.getByLabel("Élève").selectOption({ label: "Candidat Hotel (permis B)" });
+  await form.getByLabel("Moniteur").selectOption({ label: "Moniteur Kamga" });
+  await form.getByLabel("Véhicule").selectOption({ label: "LT-001-AA" });
+  await form.getByLabel("Date").fill(tomorrow());
+  await form.getByLabel("Heure de début (Douala)").fill("09:30");
+  await form.getByLabel("Durée (minutes)").fill("60");
+  await form.getByLabel("Point de rendez-vous").fill("Carrefour Akwa");
+  await form.getByRole("button", { name: "Planifier la séance" }).click();
+
+  await expect(alert(page)).toContainText("conflit avec le planning");
+  await expect(alert(page)).toContainText("Moniteur Moniteur Kamga déjà occupé");
+  // La séance existante finit à 11:00 (Douala) : le serveur propose ce créneau.
+  await alert(page).getByRole("button", { name: /11:00 – 12:00/ }).click();
+  await expect(form.getByLabel("Heure de début (Douala)")).toHaveValue("11:00");
+  await form.getByRole("button", { name: "Planifier la séance" }).click();
+
+  await expect(page).toHaveURL(/\/gerant\/planning\/[0-9a-f-]{36}$/);
+  await expect(page.getByText(/11:00 – 12:00/)).toBeVisible();
+});
+
+test("412 sur une offre et sur une séance modifiées ailleurs", async ({ page, context }) => {
+  test.slow();
+  await signInAsManager(page);
+
+  await page.goto("/gerant/offres");
+  await page.getByRole("link", { name: "Permis B brouillon" }).click();
+  await expect(page.getByRole("button", { name: "Enregistrer les modifications" })).toBeEnabled();
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(other.getByRole("button", { name: "Enregistrer les modifications" })).toBeEnabled();
+  await other.getByLabel("Nom de l’offre").fill("Permis B autre onglet");
+  await other.getByRole("button", { name: "Enregistrer les modifications" }).click();
+  await expect(other.getByRole("heading", { level: 1, name: "Permis B autre onglet" })).toBeVisible();
+  await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
+  await expect(alert(page)).toContainText("changé");
+  await alert(page).getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByLabel("Nom de l’offre")).toHaveValue("Permis B autre onglet");
+
+  await page.goto("/gerant/planning");
+  await page.getByRole("link", { name: /09:00 – 11:00/ }).click();
+  const cancel = page.getByRole("form", { name: "Annuler la séance" });
+  await expect(cancel.getByRole("button")).toBeEnabled();
+  await other.goto(page.url());
+  const move = other.getByRole("form", { name: "Replanifier la séance" });
+  await expect(move.getByRole("button", { name: "Replanifier" })).toBeEnabled();
+  await move.getByLabel("Heure de début (Douala)").fill("14:00");
+  await move.getByLabel("Motif de la replanification").fill("Demande de l’élève");
+  await move.getByRole("button", { name: "Replanifier" }).click();
+  await expect(other.getByRole("status")).toContainText("replanifiée");
+  await cancel.getByLabel("Motif de l’annulation").fill("Pluie");
+  await cancel.getByRole("button", { name: "Annuler la séance" }).click();
+  await expect(alert(page)).toContainText("changé");
+});
+
+test("publication d'une offre, puis activation d'une inscription", async ({ page }) => {
+  test.slow();
+  await signInAsManager(page);
+  await page.goto("/gerant/offres");
+  await page.getByRole("link", { name: "Permis B brouillon" }).click();
+  await page.getByRole("button", { name: "Publier l’offre" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirmer" }).click();
+  await expect(page.getByText("Une offre publiée ne se modifie pas.")).toBeVisible();
+
+  await page.goto("/gerant/inscriptions");
+  await page.getByRole("link", { name: "Candidate Golf" }).click();
+  await page.getByLabel("Moniteur référent").selectOption({ label: "Moniteur Kamga" });
+  await page.getByRole("button", { name: "Affecter le moniteur" }).click();
+  await expect(page.getByRole("status")).toContainText("Moniteur affecté");
+  await page.getByRole("button", { name: "Activer l’inscription" }).click();
+  await expect(page.getByRole("button", { name: "Activer l’inscription" })).toHaveCount(0);
+});
+
+test("véhicule en double, maintenance et disponibilités", async ({ page }) => {
+  test.slow();
+  await signInAsManager(page);
+  await page.goto("/gerant/flotte");
+  const add = page.getByRole("form", { name: "Ajouter un véhicule" });
+  await expect(add.getByRole("button", { name: "Ajouter le véhicule" })).toBeEnabled();
+  await add.getByLabel("Immatriculation").fill("LT-001-AA");
+  await add.getByLabel("B", { exact: true }).check();
+  await add.getByRole("button", { name: "Ajouter le véhicule" }).click();
+  await expect(alert(page)).toContainText("immatriculation est déjà enregistrée");
+
+  await page.getByRole("link", { name: "LT-001-AA" }).click();
+  const off = page.getByRole("form", { name: "Déclarer une indisponibilité" });
+  await expect(off.getByRole("button")).toBeEnabled();
+  await off.getByLabel("Du", { exact: true }).fill(tomorrow());
+  await off.getByLabel("Au", { exact: true }).fill(tomorrow());
+  await off.getByLabel("Motif").fill("Vidange");
+  await off.getByRole("button", { name: "Déclarer l’indisponibilité" }).click();
+  await expect(page.getByText("Séances touchées, à replanifier :")).toBeVisible();
+
+  await page.goto("/gerant/personnel");
+  await page.getByRole("link", { name: "Disponibilités de Moniteur Kamga" }).click();
+  await expect(page.getByRole("button", { name: "Ajouter une plage" })).toBeEnabled();
+  await page.getByRole("button", { name: "Ajouter une plage" }).click();
+  await page.getByRole("button", { name: "Enregistrer les disponibilités" }).click();
+  await expect(page.getByRole("status")).toContainText("Disponibilités enregistrées");
+});
+
+for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", { width: 1280, height: 900 }]] as const) {
+  test(`accessibilité de l’espace gérant (${name})`, async ({ page }) => {
+    test.slow();
+    await page.setViewportSize(size);
+    await signInAsManager(page);
+    for (const path of ["/gerant", "/gerant/offres", "/gerant/offres/nouvelle", "/gerant/planning", "/gerant/planning/nouvelle", "/gerant/flotte", "/gerant/personnel", "/gerant/inscriptions"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectNoViolations(page);
+    }
+    if (process.env.CAPTURE) await page.screenshot({ path: `docs/captures/gerant-${name}.png`, fullPage: true });
+  });
+}

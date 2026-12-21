@@ -338,5 +338,5 @@ export function createEnrollmentBackend({ offers, port }) {
 
   const HIDDEN = ["documents", "payments", "account"];
   const publicEnrollment = enrollment => Object.fromEntries(Object.entries(enrollment).filter(([key]) => !HIDDEN.includes(key)));
-  return { handle, providerPage };
+  return { stateOf, seedSite, handle, providerPage };
 }

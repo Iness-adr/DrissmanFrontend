@@ -174,3 +174,24 @@ Les maquettes montrent un tunnel en 6 puis 4 étapes (compte, devis, CGV, pièce
 
 ### Questions au backend
 1. Une décision sur une pièce ou un dossier peut-elle être revue ? 2. Exposer le nom de l'offre et la date de la séance (absence) au secrétariat. 3. Un paramètre de recherche par nom de candidat.
+
+## Espace gérant (prompt 10)
+
+### Décisions
+- **Planification** : seul le gérant planifie (décision 10). En cas de `SCHEDULE_CONFLICT`, les ressources occupées et les alternatives du serveur sont affichées ; choisir une alternative préremplit le formulaire, sans envoi automatique.
+- **ETag** : lu côté serveur (offre, séance, véhicule), envoyé en `If-Match`. Sur 412, « Réessayer » recharge la version actuelle.
+- **Recherche de créneaux** (⚠️) : lecture isolée dans `features/search-slots` ; la création d'offre (⚠️) dans `features/create-offer`.
+- **Retrait d'une offre** : le contrat exige un motif, demandé dans la confirmation.
+- **Menu** : entrée « Inscriptions » ajoutée (activation et moniteur référent).
+- **Sans React Hook Form** : il n'est pas installé ; les formulaires gardent l'approche des lots précédents.
+- **Listes de choix** (élèves actifs, moniteurs, véhicules) : 100 éléments au plus.
+- **Correctif** : `REGISTRATION_ALREADY_EXISTS` parlait d'auto-école et renvoyait vers « Mes inscriptions » ; message rendu neutre, lien retiré.
+
+### Écarts avec la maquette et limites du contrat
+- « Réserver une séance » côté élève : non fait (décision 10).
+- Aucune recherche de compte : l'affectation demande l'identifiant (UUID) du compte Kernel.
+- Aucune liste d'indisponibilités ni de maintenances : seules celles créées pendant la visite peuvent être annulées.
+- Refus d'inscription (⚠️) et modification de la fiche du site : hors des étapes demandées.
+
+### Questions au backend
+1. Comment retrouver le compte d'une personne à affecter ? 2. Lire les indisponibilités existantes. 3. Les heures des plages de disponibilité sont-elles bien à l'heure de Douala ? 4. L'ETag d'une offre change-t-il à la publication ?
