@@ -195,3 +195,16 @@ Les maquettes montrent un tunnel en 6 puis 4 étapes (compte, devis, CGV, pièce
 
 ### Questions au backend
 1. Comment retrouver le compte d'une personne à affecter ? 2. Lire les indisponibilités existantes. 3. Les heures des plages de disponibilité sont-elles bien à l'heure de Douala ? 4. L'ETag d'une offre change-t-il à la publication ?
+
+## Profil, notifications, pages statiques (prompt 12)
+
+### Décisions
+- **Coordonnées de contact FICTIVES** (demande du 21/12/2026) : `src/shared/config/contact.ts`. **À remplacer avant toute mise en ligne.**
+- **FAQ** : réponses rédigées à partir des règles du contrat, à faire valider.
+- **Photo** : JPEG ou PNG, 5 Mo au plus, contenu vérifié avant envoi (le contrat ne fixe aucune limite).
+- **E-mail et mot de passe** : non modifiables ici (décision 6).
+- **Cloche** : nombre de non lues tiré de `totalItems` avec `unreadOnly=true` ; masqué si la lecture échoue.
+- Lève la question « notifications » de l'espace élève.
+
+### Limites du contrat et questions au backend
+1. Aucune opération pour marquer une notification comme lue : le compteur ne baisse pas depuis le site. 2. Une notification n'a ni lien ni catégorie. 3. Limites et formats de la photo ? 4. `photoUrl` : adresse publique ou protégée par jeton ? Protégée, elle ne s'afficherait pas.

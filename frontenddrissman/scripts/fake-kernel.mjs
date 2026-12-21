@@ -3,6 +3,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { createEnrollmentBackend } from "./fake-enrollment.mjs";
+import { createAccountBackend } from "./fake-account.mjs";
 import { createManagerBackend } from "./fake-manager.mjs";
 
 const PORT = Number(process.env.FAKE_KERNEL_PORT ?? 8080);
@@ -127,6 +128,7 @@ function publicApi(url, send, response) {
 
 const enrollmentBackend = createEnrollmentBackend({ offers: OFFERS, port: PORT });
 const managerBackend = createManagerBackend(enrollmentBackend);
+const accountBackend = createAccountBackend(PORT);
 const codes = new Map();
 const tokens = new Map();
 const isLocal = url => URL.canParse(url) && ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
@@ -180,6 +182,7 @@ createServer(async (request, response) => {
   if (url.pathname === "/health") return send(response, 200, { status: "ok" });
 
   if (url.pathname.startsWith("/api/v1/public/")) return publicApi(url, send, response);
+  if (url.pathname.startsWith("/photo/")) return accountBackend.photo(url, send, response);
   if (url.pathname.startsWith("/pay/")) return enrollmentBackend.providerPage(request, url, send, response);
 
   // --- Faux backend ---
@@ -191,6 +194,7 @@ createServer(async (request, response) => {
     return send(response, 200, { userId: "00000000-0000-4000-8000-0000000000ff", displayName: `Compte de test (${label})`, assignments, permissions: [] });
   }
   const token = (request.headers.authorization ?? "").replace("Bearer ", "");
+  if ((await accountBackend.handle(request, url, token, send, response)) !== false) return;
   if (persona === "gerant" && (await managerBackend.handle(request, url, token, send, response)) !== false) return;
   if ((await enrollmentBackend.handle(request, url, (request.headers.authorization ?? "").replace("Bearer ", ""), send, response)) !== false) return;
   if (url.pathname === `/api/v1/organizations/${ORGANIZATION}/sites`) return send(response, 200, { items: SITES, page: 0, size: 100, totalItems: SITES.length });
