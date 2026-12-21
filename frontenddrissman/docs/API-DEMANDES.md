@@ -13,6 +13,16 @@ Aucun à ce jour : les deux contrats sont identiques.
 
 Aucun à ce jour.
 
+## Différence entre les deux contrats
+
+Commande (depuis la racine du projet) :
+
+```sh
+diff -u docs/api/drissman-openapi.yaml docs/api/drissman-openapi.maquette.yaml
+```
+
+Résultat au 21/12/2026 : aucune différence.
+
 ## Règles pour un ajout
 
 - Commentaire `# AJOUT MAQUETTE : <écran> – <raison>` et propriété `x-maquette-added: true` (pour une valeur d'énumération ajoutée, la propriété se pose sur le schéma qui la porte).
