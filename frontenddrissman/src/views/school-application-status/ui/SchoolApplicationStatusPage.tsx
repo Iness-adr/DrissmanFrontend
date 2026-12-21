@@ -41,7 +41,7 @@ export async function SchoolApplicationStatusPage({ organizationId, sent }: { or
       <Stepper steps={APPLICATION_STEPS} current={depositing ? 2 : 3} label="Étapes de l’inscription d’une auto-école" horizontal />
       {depositing ? (
         <>
-          <h1>Documents de {name}</h1>
+          <h1>Documents : {name}</h1>
           <section className={styles.card} aria-label="Pièces à déposer">
             {DOCUMENT_LABELS.map(label => (
               <UploadOrganizationDocument key={label} organizationId={application.id} label={label} />

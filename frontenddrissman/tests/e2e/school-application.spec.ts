@@ -40,7 +40,7 @@ for (const [device, size] of [["mobile", { width: 375, height: 800 }], ["bureau"
     await check(page, `informations-${device}`);
     await next.click();
 
-    await expect(page.getByRole("heading", { name: "Documents de Auto-école du Test SARL" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Documents : Auto-école du Test SARL" })).toBeVisible();
     const file = page.getByLabel("Agrément", { exact: true });
     await expect(file).toBeEnabled();
     await file.setInputFiles({ name: "agrement.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 test") });
