@@ -14,7 +14,7 @@ export function OpenEnrollment({ quoteId, offerId, siteId }: { quoteId: string; 
 
   async function onClick() {
     const enrollment = await execute(quoteId);
-    if (enrollment) router.push(`/eleve/inscriptions/${enrollment.id}`);
+    if (enrollment) router.push(`/souscrire/dossier/${enrollment.id}?etape=cgv`);
   }
 
   return (

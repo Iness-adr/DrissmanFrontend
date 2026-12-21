@@ -69,3 +69,49 @@
     flex: 1;
   }
 }
+
+.horizontal {
+  flex-direction: row;
+  gap: 0;
+}
+
+.horizontal .step {
+  position: relative;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  text-align: center;
+}
+
+/* Trait entre deux pastilles. */
+.horizontal .step + .step::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  right: calc(50% + 1.25rem);
+  left: calc(-50% + 1.25rem);
+  border-top: 2px solid var(--card-border);
+}
+
+.horizontal .label {
+  font-size: var(--fs-small);
+}
+
+/* Sur petit écran, seul le libellé de l'étape en cours est affiché ; les autres restent lus. */
+@media (max-width: 39.99rem) {
+  .horizontal .step:not(.current) .label {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .horizontal .label {
+    font-size: var(--fs-caption);
+    white-space: nowrap;
+  }
+}

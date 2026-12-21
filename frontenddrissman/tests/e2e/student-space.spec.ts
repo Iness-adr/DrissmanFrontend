@@ -17,7 +17,9 @@ async function openEnrollment(page: Page) {
   await page.getByRole("link", { name: "Souscrire cette offre" }).click();
   await page.getByRole("button", { name: "Obtenir mon devis" }).click();
   await page.getByRole("button", { name: "Créer mon dossier" }).click();
-  await expect(page).toHaveURL(/\/eleve\/inscriptions\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: "Conditions de l’offre" })).toBeVisible();
+  await page.getByRole("link", { name: "Continuer" }).click();
+  await expect(page.getByRole("heading", { name: "Mes pièces justificatives" })).toBeVisible();
 }
 
 const pdf = (name: string) => ({ name, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.1 test") });
@@ -32,6 +34,7 @@ async function uploadAll(page: Page) {
 }
 
 async function submitDossier(page: Page) {
+  if (page.url().includes("etape=pieces")) await page.getByRole("link", { name: "Continuer" }).click();
   await page.getByRole("checkbox", { name: /j’accepte les conditions/i }).check();
   await page.getByRole("button", { name: "Soumettre mon dossier" }).click();
   await expect(page.getByRole("heading", { name: "Mon échéancier" })).toBeVisible();
@@ -72,11 +75,12 @@ test("dossier incomplet → remplacement d'une pièce rejetée → soumission", 
 
   await expect(page.getByText("Motif du refus : Document illisible.")).toBeVisible();
   await expect(page.getByText("Refusé")).toBeVisible();
-  // Une pièce rejetée empêche la soumission.
-  await expect(page.getByRole("button", { name: "Soumettre mon dossier" })).toBeDisabled();
+  // Une pièce rejetée empêche de continuer.
+  await expect(page.getByRole("link", { name: "Continuer" })).toHaveCount(0);
 
   await upload(page, "Photo d’identité", "photo-nette.pdf", true);
   await expect(page.getByText("Motif du refus")).toHaveCount(0);
+  await page.getByRole("link", { name: "Continuer" }).click();
   await expect(page.getByRole("button", { name: "Soumettre mon dossier" })).toBeDisabled(); // case non cochée
   await submitDossier(page);
   await expect(page.getByText("Soumis", { exact: true })).toBeVisible();

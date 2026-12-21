@@ -261,3 +261,10 @@ Aucun changement de parcours, de filtre, d'appel d'API ni de donnée.
 | Filtres actifs en étiquettes à retirer | Voir pourquoi la liste est courte | faible | aucune |
 | Recherche par nom d'auto-école | Retrouver un établissement connu | moyen | paramètre `q` sur `GET /public/sites` |
 | Favoris | Reprendre sa comparaison plus tard | moyen | `GET/PUT/DELETE /me/favorites` (ou navigateur seul, sans opération) |
+
+## Tunnel de souscription en six étapes (`feat/maquette-tunnel`, 21/12/2026)
+- Étapes des maquettes 03 et 09 : Offre, Compte, Devis, CGV, Pièces, Soumission. « Offre » et « Compte » sont acquises à l'arrivée (offre choisie, connexion par le Kernel).
+- `/souscrire/{offerId}` porte le devis ; `/souscrire/dossier/{id}?etape=cgv|pieces|soumission` la suite. Le suivi d'un brouillon renvoie dans le tunnel ; après la soumission, on arrive sur le suivi pour payer.
+- Aucune opération ajoutée. **Écart** : le contrat n'a pas de document « CGV » ; l'étape affiche les conditions d'annulation et de remboursement de l'offre, acceptées à la soumission (`termsVersion` = version de l'offre).
+- L'étape « CGV » précède le dépôt des pièces, et le dossier est créé à la fin du devis : les pièces ne peuvent être déposées que sur un dossier existant.
+- Captures : `captures/tunnel-*`.

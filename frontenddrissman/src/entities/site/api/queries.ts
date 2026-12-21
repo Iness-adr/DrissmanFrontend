@@ -44,6 +44,16 @@ export const getSiteOr404 = cache(async (siteId: string) => {
   }
 });
 
+/** Fiche pour un récapitulatif : `null` si elle ne peut pas être lue. */
+export async function getSiteOrNull(siteId: string) {
+  try {
+    return (await getPublicSite({ path: { siteId } })).data;
+  } catch (error) {
+    if (error instanceof ApiError) return null;
+    throw error;
+  }
+}
+
 export async function getAgencies(organizationId: string) {
   return (await listPublicOrganizationSites({ path: { organizationId }, query: { size: 100 } })).data.items;
 }

@@ -19,7 +19,9 @@ async function openEnrollment(page: Page) {
   await page.getByRole("button", { name: "Obtenir mon devis" }).click();
   await expect(page.getByRole("heading", { name: "Récapitulatif de votre devis" })).toBeVisible();
   await page.getByRole("button", { name: "Créer mon dossier" }).click();
-  await expect(page).toHaveURL(/\/eleve\/inscriptions\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: "Conditions de l’offre" })).toBeVisible();
+  await page.getByRole("link", { name: "Continuer" }).click();
+  await expect(page.getByRole("heading", { name: "Mes pièces justificatives" })).toBeVisible();
 }
 
 async function uploadAll(page: Page) {
@@ -30,6 +32,7 @@ async function uploadAll(page: Page) {
 }
 
 async function submitDossier(page: Page) {
+  if (page.url().includes("etape=pieces")) await page.getByRole("link", { name: "Continuer" }).click();
   await page.getByRole("checkbox", { name: /j’accepte les conditions/i }).check();
   await page.getByRole("button", { name: "Soumettre mon dossier" }).click();
   await expect(page.getByRole("heading", { name: "Mon échéancier" })).toBeVisible();
@@ -49,8 +52,14 @@ test("tunnel complet : devis, dossier, pièces, soumission, paiement Mobile Mone
   await signInAsStudent(page);
   await openEnrollment(page);
 
-  // Avant le dépôt des pièces, la soumission est impossible.
+  // Avant le dépôt des pièces, on ne peut pas continuer, et la soumission reste impossible.
+  await expect(page.getByRole("link", { name: "Continuer" })).toHaveCount(0);
+  const draftUrl = page.url().replace("etape=pieces", "etape=soumission");
+  await page.goto(draftUrl);
   await expect(page.getByRole("button", { name: "Soumettre mon dossier" })).toBeDisabled();
+  // Le suivi d'un brouillon ramène dans le tunnel.
+  await page.goto(`/eleve/inscriptions/${draftUrl.split("/").pop()!.split("?")[0]}`);
+  await expect(page).toHaveURL(/\/souscrire\/dossier\/.*etape=pieces/);
   await uploadAll(page);
   await submitDossier(page);
 
@@ -162,5 +171,35 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(results.violations.map(violation => `${violation.id} : ${violation.nodes.map(node => node.target.join(" ")).join(" | ")}`)).toEqual([]);
     if (process.env.CAPTURE) await page.screenshot({ path: `docs/captures/tunnel-${name}.png`, fullPage: true });
+  });
+}
+
+for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", { width: 1280, height: 900 }]] as const) {
+  test(`tunnel : chaque étape est accessible et sans défilement horizontal (${name})`, async ({ page }) => {
+    test.slow();
+    await page.setViewportSize(size);
+    await signInAsStudent(page);
+
+    async function check(step: string) {
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      expect(results.violations.map(violation => `${violation.id} : ${violation.nodes.map(node => node.target.join(" ")).join(" | ")}`)).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      if (process.env.CAPTURE) await page.screenshot({ path: `docs/captures/tunnel-${step}-${name}.png`, fullPage: true });
+    }
+
+    await page.goto(`/souscrire/${OFFER}`);
+    await page.getByRole("button", { name: "Obtenir mon devis" }).click();
+    await expect(page.getByRole("heading", { name: "Récapitulatif de votre devis" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Étapes de la souscription" }).locator("[aria-current=step]")).toContainText("Devis");
+    await check("devis");
+    await page.getByRole("button", { name: "Créer mon dossier" }).click();
+    await expect(page.getByRole("heading", { name: "Conditions de l’offre" })).toBeVisible();
+    await check("cgv");
+    await page.getByRole("link", { name: "Continuer" }).click();
+    await uploadAll(page);
+    await check("pieces");
+    await page.getByRole("link", { name: "Continuer" }).click();
+    await expect(page.getByRole("heading", { name: "Récapitulatif de votre souscription" })).toBeVisible();
+    await check("soumission");
   });
 }

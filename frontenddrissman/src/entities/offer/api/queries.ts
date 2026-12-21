@@ -18,6 +18,16 @@ export const getOfferOr404 = cache(async (offerId: string) => {
   }
 });
 
+/** Offre pour un récapitulatif : `null` si elle ne peut plus être lue (retirée, service indisponible). */
+export async function getOfferOrNull(offerId: string) {
+  try {
+    return (await getPublicOffer({ path: { offerId } })).data;
+  } catch (error) {
+    if (error instanceof ApiError) return null;
+    throw error;
+  }
+}
+
 /** `null` si l'une des offres demandées n'existe plus ou n'est plus publiée. */
 export async function getComparison(offerIds: string[]): Promise<PublicOffer[] | null> {
   if (offerIds.length === 0) return [];

@@ -25,6 +25,15 @@ export function latestByType(documents: EnrollmentDocument[]): Map<DocumentType,
   return latest;
 }
 
+/** Toutes les pièces exigées sont déposées et aucune n'est refusée ou expirée. */
+export function documentsReady(required: DocumentType[], documents: EnrollmentDocument[]): boolean {
+  const latest = latestByType(documents);
+  return required.every(type => {
+    const document = latest.get(type);
+    return document !== undefined && document.status !== "REFUSED" && document.status !== "EXPIRED";
+  });
+}
+
 export function DocumentChecklist({ enrollmentId, required, documents, editable }: DocumentChecklistProps) {
   const latest = latestByType(documents);
   if (required.length === 0) return <p>Aucune pièce n’est exigée pour cette catégorie de permis.</p>;

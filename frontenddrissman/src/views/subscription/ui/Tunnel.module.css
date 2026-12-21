@@ -1,0 +1,164 @@
+.tunnel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3);
+}
+
+.card,
+.recap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.card {
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+}
+
+.card h1,
+.card h2,
+.card p {
+  margin: 0;
+}
+
+.card h1 {
+  font-size: var(--fs-h3);
+}
+
+.card h2 {
+  font-size: var(--fs-h4);
+}
+
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.photo {
+  position: relative;
+  overflow: hidden;
+  flex: 1 1 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-card);
+  background: var(--color-blue-faint);
+}
+
+.photo img {
+  object-fit: cover;
+}
+
+.about {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.name {
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.rating {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.rating svg {
+  color: var(--color-orange);
+  fill: var(--color-orange);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.facts svg {
+  flex: none;
+  color: var(--color-blue);
+}
+
+.price {
+  color: var(--text-main);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+}
+
+.rows {
+  margin: 0;
+}
+
+.rows div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--card-border);
+  padding: var(--space-2) 0;
+}
+
+.rows dd {
+  margin: 0;
+}
+
+.back {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (min-width: 40rem) {
+  .photo {
+    flex: 0 0 14rem;
+  }
+}
+
+/* Comme sur les maquettes : action principale sur toute la largeur. */
+.action button,
+.card form button[type="submit"] {
+  width: 100%;
+}
+
+.card form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Le titre du formulaire reste lu, sans répéter le bouton à l'écran. */
+.card form h2 {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
