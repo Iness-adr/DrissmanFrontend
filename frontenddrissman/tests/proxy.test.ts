@@ -6,7 +6,7 @@ import { config, proxy } from "../proxy";
 
 describe("proxy", () => {
   it("couvre chaque espace connecté", () => {
-    const paths = [...Object.values(SPACES).map(space => space.path), "/espace", "/souscrire", "/profil", "/notifications"];
+    const paths = [...Object.values(SPACES).map(space => space.path), "/espace", "/souscrire", "/profil", "/notifications", "/inscription-auto-ecole/forfait", "/inscription-auto-ecole/demande"];
     expect([...config.matcher].sort()).toEqual(paths.map(path => `${path}/:path*`).sort());
   });
 

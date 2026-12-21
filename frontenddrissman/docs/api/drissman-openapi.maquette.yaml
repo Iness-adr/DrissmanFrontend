@@ -340,6 +340,51 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PublicLocation'
+  # AJOUT MAQUETTE : inscription d'une auto-école (02, 03, 08) – étape « Forfait »
+  /api/v1/public/organization-plans:
+    x-maquette-added: true
+    get:
+      tags:
+      - Vitrine
+      operationId: listOrganizationPlans
+      summary: Forfaits proposés aux auto-écoles
+      x-phase: MVP
+      x-actors:
+      - VISITEUR
+      security: []
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrganizationPlan'
+  # AJOUT MAQUETTE : suivi d'inscription d'une auto-école (08) – le demandeur n'est pas encore super-gérant
+  /api/v1/me/organizations:
+    x-maquette-added: true
+    get:
+      tags:
+      - Auto-écoles
+      operationId: listMyOrganizations
+      summary: Mes demandes d'inscription d'auto-école
+      x-phase: MVP
+      x-actors:
+      - TOUT_UTILISATEUR_CONNECTE
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationPage'
+        '401':
+          $ref: '#/components/responses/E401'
   /api/v1/public/licence-categories:
     get:
       tags:
@@ -7723,6 +7768,35 @@ components:
         email:
           type: string
           format: email
+        # AJOUT MAQUETTE : inscription d'une auto-école (02, 03) – forfait choisi à l'étape 1
+        planCode:
+          type: string
+          x-maquette-added: true
+    # AJOUT MAQUETTE : inscription d'une auto-école (02, 03, 08) – cartes des forfaits
+    OrganizationPlan:
+      type: object
+      x-maquette-added: true
+      required:
+      - code
+      - name
+      - tagline
+      - monthlyPrice
+      - features
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        tagline:
+          type: string
+        monthlyPrice:
+          $ref: '#/components/schemas/Money'
+        features:
+          type: array
+          items:
+            type: string
+        popular:
+          type: boolean
     Organization:
       type: object
       required:

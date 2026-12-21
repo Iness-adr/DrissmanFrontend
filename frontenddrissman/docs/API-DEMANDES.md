@@ -19,6 +19,9 @@
 
 | Dossiers du secrétariat | paramètre `q` sur `GET /sites/{siteId}/enrollments` | champ « Rechercher un dossier » | souhaitable |
 | Dossiers du secrétariat | champ `Enrollment.offerName` | colonne « Offre » du tableau | souhaitable |
+| Inscription d’une auto-école (02, 03, 08) | `GET /public/organization-plans` (`listOrganizationPlans`), schéma `OrganizationPlan` | Étape « Forfait » : Essentiel, Pro, Réseau | souhaitable |
+| Inscription d’une auto-école (02, 03) | `OrganizationCreate.planCode` | Forfait choisi | souhaitable |
+| Suivi de la demande (08) | `GET /me/organizations` (`listMyOrganizations`) | `getOrganization` est réservé au super-gérant : le demandeur ne peut pas suivre sa demande | MVP |
 
 ## Libellés écrits faute de libellé au contrat
 
@@ -40,8 +43,8 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 
 ```diff
 --- docs/api/drissman-openapi.yaml	2026-12-19 18:52:12.000000000 +0100
-+++ docs/api/drissman-openapi.maquette.yaml	2026-12-21 08:29:38.700477757 +0100
-@@ -262,6 +262,84 @@
++++ docs/api/drissman-openapi.maquette.yaml	2026-12-21 16:49:04.624845082 +0100
+@@ -262,6 +262,129 @@
            $ref: '#/components/responses/E403'
          '502':
            $ref: '#/components/responses/E502'
@@ -123,10 +126,55 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 +                type: array
 +                items:
 +                  $ref: '#/components/schemas/PublicLocation'
++  # AJOUT MAQUETTE : inscription d'une auto-école (02, 03, 08) – étape « Forfait »
++  /api/v1/public/organization-plans:
++    x-maquette-added: true
++    get:
++      tags:
++      - Vitrine
++      operationId: listOrganizationPlans
++      summary: Forfaits proposés aux auto-écoles
++      x-phase: MVP
++      x-actors:
++      - VISITEUR
++      security: []
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                type: array
++                items:
++                  $ref: '#/components/schemas/OrganizationPlan'
++  # AJOUT MAQUETTE : suivi d'inscription d'une auto-école (08) – le demandeur n'est pas encore super-gérant
++  /api/v1/me/organizations:
++    x-maquette-added: true
++    get:
++      tags:
++      - Auto-écoles
++      operationId: listMyOrganizations
++      summary: Mes demandes d'inscription d'auto-école
++      x-phase: MVP
++      x-actors:
++      - TOUT_UTILISATEUR_CONNECTE
++      parameters:
++      - $ref: '#/components/parameters/Page'
++      - $ref: '#/components/parameters/Size'
++      - $ref: '#/components/parameters/Sort'
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/OrganizationPage'
++        '401':
++          $ref: '#/components/responses/E401'
    /api/v1/public/licence-categories:
      get:
        tags:
-@@ -332,6 +410,59 @@
+@@ -332,6 +455,59 @@
          required: false
          schema:
            $ref: '#/components/schemas/LicenceCode'
@@ -186,7 +234,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - $ref: '#/components/parameters/Page'
        - $ref: '#/components/parameters/Size'
        - $ref: '#/components/parameters/Sort'
-@@ -2191,6 +2322,13 @@
+@@ -2191,6 +2367,13 @@
          required: false
          schema:
            $ref: '#/components/schemas/FileStatus'
@@ -200,7 +248,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - $ref: '#/components/parameters/Page'
        - $ref: '#/components/parameters/Size'
        - $ref: '#/components/parameters/Sort'
-@@ -7203,6 +7341,33 @@
+@@ -7203,6 +7386,33 @@
          reviewCount:
            type: integer
            format: int32
@@ -234,7 +282,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      PublicSite:
        type: object
        required:
-@@ -7248,6 +7413,85 @@
+@@ -7248,6 +7458,85 @@
          reviewCount:
            type: integer
            format: int32
@@ -320,7 +368,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Installment:
        type: object
        required:
-@@ -7343,6 +7587,24 @@
+@@ -7343,6 +7632,24 @@
          validUntil:
            type: string
            format: date-time
@@ -345,7 +393,43 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        description: totalPrice est le montant dû à la souscription. Si examFeeIncluded est faux, examFee est un coût
          à prévoir en plus.
      PublicReview:
-@@ -8289,6 +8551,10 @@
+@@ -7461,6 +7768,35 @@
+         email:
+           type: string
+           format: email
++        # AJOUT MAQUETTE : inscription d'une auto-école (02, 03) – forfait choisi à l'étape 1
++        planCode:
++          type: string
++          x-maquette-added: true
++    # AJOUT MAQUETTE : inscription d'une auto-école (02, 03, 08) – cartes des forfaits
++    OrganizationPlan:
++      type: object
++      x-maquette-added: true
++      required:
++      - code
++      - name
++      - tagline
++      - monthlyPrice
++      - features
++      properties:
++        code:
++          type: string
++        name:
++          type: string
++        tagline:
++          type: string
++        monthlyPrice:
++          $ref: '#/components/schemas/Money'
++        features:
++          type: array
++          items:
++            type: string
++        popular:
++          type: boolean
+     Organization:
+       type: object
+       required:
+@@ -8289,6 +8625,10 @@
          quoteId:
            type: string
            format: uuid

@@ -264,6 +264,16 @@ export type OrganizationCreate = {
     address: Address;
     phone: string;
     email: string;
+    planCode?: string;
+};
+
+export type OrganizationPlan = {
+    code: string;
+    name: string;
+    tagline: string;
+    monthlyPrice: Money;
+    features: Array<string>;
+    popular?: boolean;
 };
 
 export type Organization = {
@@ -1901,6 +1911,60 @@ export type ListPublicLocationsResponses = {
 };
 
 export type ListPublicLocationsResponse = ListPublicLocationsResponses[keyof ListPublicLocationsResponses];
+
+export type ListOrganizationPlansData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/organization-plans';
+};
+
+export type ListOrganizationPlansResponses = {
+    /**
+     * Succès.
+     */
+    200: Array<OrganizationPlan>;
+};
+
+export type ListOrganizationPlansResponse = ListOrganizationPlansResponses[keyof ListOrganizationPlansResponses];
+
+export type ListMyOrganizationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Numéro de page, à partir de 0.
+         */
+        page?: number;
+        /**
+         * Taille de page.
+         */
+        size?: number;
+        /**
+         * Champ de tri ; préfixe « - » pour l’ordre décroissant. Exemple : -createdAt. Un champ non autorisé donne 400.
+         */
+        sort?: string;
+    };
+    url: '/api/v1/me/organizations';
+};
+
+export type ListMyOrganizationsErrors = {
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+};
+
+export type ListMyOrganizationsError = ListMyOrganizationsErrors[keyof ListMyOrganizationsErrors];
+
+export type ListMyOrganizationsResponses = {
+    /**
+     * Succès.
+     */
+    200: OrganizationPage;
+};
+
+export type ListMyOrganizationsResponse = ListMyOrganizationsResponses[keyof ListMyOrganizationsResponses];
 
 export type ListLicenceCategoriesData = {
     body?: never;

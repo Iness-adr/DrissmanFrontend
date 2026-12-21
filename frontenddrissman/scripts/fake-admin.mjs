@@ -5,7 +5,7 @@ const money = amount => ({ amount, currency: "XAF" });
 const daysAgo = days => new Date(Date.now() - days * 86_400_000).toISOString();
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 
-export function createAdminBackend({ organizationId, sites }) {
+export function createAdminBackend({ organizationId, sites, applications = [] }) {
   const states = new Map();
   function stateOf(token) {
     if (states.has(token)) return states.get(token);
@@ -71,8 +71,9 @@ export function createAdminBackend({ organizationId, sites }) {
       return false;
     }
 
+    const everyOrganization = [...state.organizations, ...applications];
     if (root === "organizations" && a && !b) {
-      const found = state.organizations.find(item => item.id === a);
+      const found = everyOrganization.find(item => item.id === a);
       return found ? reply(200, found) : missing();
     }
     if (root === "organizations" && b === "documents") return reply(200, [{ id: a, label: "Agrément ministériel", fileName: "agrement.pdf", uploadedAt: daysAgo(1) }]);
@@ -82,9 +83,9 @@ export function createAdminBackend({ organizationId, sites }) {
     }
     if (root !== "admin") return false;
     if (a === "dashboard") return reply(200, { from: url.searchParams.get("from"), to: url.searchParams.get("to"), activeOrganizations: state.organizations.filter(item => item.status === "ACTIVE").length, activeEnrollments: 100, transactionCount: 12, transactionVolume: money(1500000), commissions: money(75000), openDisputes: 0 });
-    if (a === "organizations" && !b) return page(state.organizations.filter(item => !url.searchParams.get("status") || item.status === url.searchParams.get("status")));
+    if (a === "organizations" && !b) return page(everyOrganization.filter(item => !url.searchParams.get("status") || item.status === url.searchParams.get("status")));
     if (a === "organizations" && c === "decisions") {
-      const found = state.organizations.find(item => item.id === b);
+      const found = everyOrganization.find(item => item.id === b);
       if (!found) return missing();
       found.status = { APPROVE: "ACTIVE", REJECT: "REJECTED", SUSPEND: "SUSPENDED", REACTIVATE: "ACTIVE", DEACTIVATE: "DEACTIVATED" }[(await body()).decision];
       return reply(200, found);

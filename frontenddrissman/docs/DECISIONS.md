@@ -303,3 +303,10 @@ Aucun changement de parcours, de filtre, d'appel d'API ni de donnée.
 - La répartition par ville est calculée à partir des inscriptions actives des sites du tableau de bord.
 - Non repris : « Flotte globale » et « Examens » (SEMESTRE_2), « Statistiques » et « Paramètres » (aucune opération), « Importer les résultats » (sessions d'examen non construites).
 - **Question au backend** : `listRoleAssignments` ne renvoie que l'identifiant du compte, pas le nom de la personne ; l'interface en affiche les 8 premiers caractères.
+
+## Inscription d'une auto-école d'après les maquettes (`feat/maquette-inscription-ecole`, 21/12/2026)
+- Parcours en quatre étapes (maquettes 02, 03, 08) : `/inscription-auto-ecole` (forfaits), `…/forfait/{code}` (informations, session exigée), `…/demande/{id}` (pièces puis suivi).
+- Forfaits : la décision par défaut 1 (étape désactivée) est annulée en mode maquette. Ils viennent d'une opération ajoutée au contrat de travail ; **aucun paiement de forfait n'est demandé** (non dessiné, aucune opération).
+- « Vérifiée sous 24 h » (maquettes) : délai non repris, faute de règle connue.
+- La confirmation ne promet pas d'e-mail de validation (aucune opération connue).
+- **Questions au backend** : au contrat officiel, `uploadOrganizationDocument`, `listOrganizationDocuments` et `getOrganization` sont réservés au super-gérant, rôle que le demandeur n'obtient qu'après approbation. Le demandeur doit pouvoir déposer et relire ses pièces. Quelles pièces sont exigées ?

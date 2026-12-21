@@ -1,0 +1,39 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-sm);
+}
+
+.success {
+  align-items: center;
+  text-align: center;
+}
+
+.success svg {
+  color: var(--status-validated);
+}
+
+.files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files li {
+  border-top: 1px solid var(--card-border);
+  padding: var(--space-2) 0;
+}

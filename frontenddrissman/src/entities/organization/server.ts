@@ -2,7 +2,7 @@
 // listOrganizationsForAdmin – ADM-001 ; listOrganizationDocuments – ORG-002.
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { ApiError, getOrganization, getOrganizationDashboard, listOrganizationDocuments, listOrganizationSites, listOrganizationsForAdmin, type OrganizationStatus } from "@/shared/api";
+import { ApiError, getOrganization, getOrganizationDashboard, listMyOrganizations, listOrganizationDocuments, listOrganizationPlans, listOrganizationSites, listOrganizationsForAdmin, type OrganizationStatus } from "@/shared/api";
 import { getAuthHeaders } from "@/shared/auth";
 
 export async function getNetworkDashboard(organizationId: string, from: string, to: string) {
@@ -29,4 +29,14 @@ export async function getOrganizationOr404(organizationId: string) {
 
 export async function getOrganizationFiles(organizationId: string) {
   return (await listOrganizationDocuments({ path: { organizationId }, headers: await getAuthHeaders() })).data;
+}
+
+// maquette-only : absent du contrat officiel
+export async function getPlans() {
+  return (await listOrganizationPlans()).data;
+}
+
+// maquette-only : absent du contrat officiel
+export async function getMyApplications() {
+  return (await listMyOrganizations({ query: { page: 0, size: 20, sort: "-createdAt" }, headers: await getAuthHeaders() })).data.items;
 }

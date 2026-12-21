@@ -27,6 +27,9 @@ export function PublicNav() {
         </summary>
         <ul>
           <li>
+            <Link href="/inscription-auto-ecole">Inscrire mon auto-école</Link>
+          </li>
+          <li>
             <Link href="/contact">Nous contacter</Link>
           </li>
           <li>
