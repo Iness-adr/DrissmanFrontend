@@ -25,16 +25,37 @@ Ce dépôt contient **uniquement le frontend** (Next.js). Le backend Drissman (S
 
 ## Démarrer
 
-Prérequis : **Node ≥ 22.18**.
+Ces étapes ont été **testées sur un clone neuf** du dépôt (installation depuis zéro, faux Kernel, pages publiques et page de connexion).
+
+### 1. Ce qu'il faut installer
+- **Git**
+- **Node.js 22** (au minimum 22.18). Le fichier `.nvmrc` fixe la version : avec [nvm](https://github.com/nvm-sh/nvm), `nvm install && nvm use` suffit.
+- Aucune base de données, aucun Docker, aucune clé, aucun compte : tout tourne avec des données fictives.
+
+Vérifier : `node -v` doit afficher `v22.x`.
+
+### 2. Récupérer le code
+Le dépôt contient un sous-dossier : **il faut y entrer après le clone**.
 
 ```bash
-cp .env.example .env.local
-npm ci
+git clone https://github.com/Iness-adr/DrissmanFrontend.git
+cd DrissmanFrontend/frontenddrissman
+git checkout fix/security-hardening   # la branche qui contient tout le travail
 ```
 
-### Voir le site avec des données fictives (sans backend)
+> Tant que le travail n'est pas fusionné dans la branche principale, `git checkout fix/security-hardening` est nécessaire : sans lui, on obtient la version vide d'origine. Une fois fusionné, cette ligne disparaît.
 
-Dans `.env.local`, renseigner :
+### 3. Installer les dépendances
+```bash
+npm ci
+```
+(2 à 3 minutes la première fois.)
+
+### 4. Créer sa configuration locale
+```bash
+cp .env.example .env.local
+```
+Puis **ouvrir `.env.local`** et renseigner ces quatre lignes (elles sont vides dans le modèle) :
 
 ```bash
 AUTH_PROVIDER=fake
@@ -43,33 +64,66 @@ DRISSMAN_API_URL=http://127.0.0.1:8080
 APP_BASE_URL=http://localhost:3000
 ```
 
-Puis, dans deux terminaux :
+Laisser `KERNEL_API_KEY=` et `KERNEL_ALLOWED_PATH_PREFIXES=` **vides**. Le fichier `.env.local` n'est jamais envoyé sur GitHub.
 
+### 5. Lancer (deux terminaux, dans `frontenddrissman/`)
+
+| Terminal 1 : faux Kernel et faux backend | Terminal 2 : le site |
+|---|---|
+| `npm run fake-kernel` | `npm run dev` |
+
+Attendre « Faux Kernel sur http://127.0.0.1:8080 » dans le premier, « Ready » dans le second.
+
+### 6. Ouvrir le site
+Aller sur **http://localhost:3000**. La vitrine est publique : on la voit sans se connecter.
+
+Pour entrer dans un espace, cliquer sur « Se connecter » : la page du faux Kernel propose un bouton par profil.
+
+| Bouton | Espace ouvert |
+|---|---|
+| Élève | `/eleve` |
+| Secrétaire | `/secretaire` |
+| Gérant (deux sites) | `/gerant` |
+| Moniteur | `/moniteur` |
+| Super-gérant | `/super-gerant` |
+| Super-administrateur | `/admin` |
+| Gérant et moniteur | choix entre deux espaces |
+
+Chaque connexion repart de données vierges (l'état est en mémoire).
+
+### Si ça ne marche pas
+| Symptôme | Cause et remède |
+|---|---|
+| La page de connexion dit que la connexion n'est pas configurée | les quatre lignes de l'étape 4 sont absentes ou `npm run dev` n'a pas été relancé après les avoir ajoutées |
+| « Variables d'environnement serveur invalides » | `.env.local` absent : refaire `cp .env.example .env.local` |
+| Les pages s'ouvrent mais restent vides, ou erreur au clic sur « Se connecter » | le terminal 1 (`npm run fake-kernel`) n'est pas lancé |
+| `EADDRINUSE` (port déjà pris) | un autre programme utilise 3000 ou 8080 : l'arrêter, ou changer le port et reporter l'adresse dans `.env.local` (`FAKE_KERNEL_PORT=8081 npm run fake-kernel`, puis `…:8081` aux deux lignes concernées ; `npx next dev -p 3001`, puis `APP_BASE_URL=http://localhost:3001`) |
+| Erreur de version de Node | `node -v` doit afficher 22.18 ou plus |
+| La première ouverture d'une page est lente | normal en développement : Next compile chaque page à la demande |
+| Les cartes n'affichent pas de fond | la carte charge ses fonds chez OpenStreetMap : il faut une connexion Internet |
+
+> Les photos sont dans le dépôt (`public/images/showcase`), elles ne demandent aucun téléchargement.
+
+### Vérifier que tout est sain (facultatif)
 ```bash
-npm run fake-kernel   # faux Kernel + faux backend, port 8080
-npm run dev           # le site, http://localhost:3000
+npx playwright install chromium   # une seule fois
+npm run verify                    # lint, types, tests, build, tests de bout en bout (environ 5 minutes)
 ```
-
-Sur la page de connexion du faux Kernel, choisir un profil :
-**Élève**, **Moniteur**, **Secrétaire**, **Gérant (deux sites)**, **Super-gérant**, **Super-administrateur**, **Gérant et moniteur**.
-Chaque connexion repart d'un état vierge (l'état est en mémoire, séparé par jeton).
-
-> Laisser `KERNEL_ALLOWED_PATH_PREFIXES` **vide** : le relais vers le vrai Kernel doit rester fermé tant que le Kernel n'est pas activé.
+Arrêter d'abord tout programme qui utilise les ports 3000 et 8080 : les tests lancent leurs propres serveurs.
 
 ### Commandes
-
 | Usage | Commande |
 |---|---|
 | Développement | `npm run dev` |
+| Faux Kernel et faux backend | `npm run fake-kernel` |
 | Lint (frontières d'architecture incluses) | `npm run lint` |
 | Types | `npm run typecheck` |
 | Tests unitaires | `npm test` |
-| Tests de bout en bout (Playwright) | `npm run e2e` (première fois : `npx playwright install chromium`) |
+| Tests de bout en bout | `npm run e2e` |
 | Build | `npm run build` |
 | Dossier généré inchangé | `npm run check:generated` |
 | Régénérer le client d'API | `npm run generate:api` |
 | **Tout enchaîner** | `npm run verify` |
-| Faux Kernel et faux backend | `npm run fake-kernel` |
 
 ---
 
