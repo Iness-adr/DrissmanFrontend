@@ -21,6 +21,8 @@ export type MapPoint = {
 };
 
 const CAR = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 11l2-5h10l2 5M4 11h16v6H4zM7 17v2M17 17v2"/></svg>';
+/** Largeur minimale (en degrés) de la zone affichée autour d'un point isolé : environ 20 km. */
+const MIN_SPAN = 0.2;
 const OSM = "&copy; les contributeurs d’OpenStreetMap";
 /** Au-delà, sans aucune tuile reçue, le fond de carte est tenu pour indisponible. */
 const TILE_TIMEOUT = 10_000;
@@ -82,8 +84,18 @@ export function SitesMap({ points, showCard = true, label }: { points: MapPoint[
       // La marge basse laisse les repères au-dessus de la vignette quand elle recouvre la carte (grands écrans).
       const overlaid = latestCard.current && window.matchMedia("(min-width: 48rem)").matches;
       const margins = { paddingTopLeft: [32, 48] as [number, number], paddingBottomRight: [32, overlaid ? 120 : 32] as [number, number], maxZoom: 14 };
-      if (list.length > 0) map.fitBounds(L.latLngBounds(list.map(point => [point.latitude, point.longitude])), margins);
-      else map.setView([3.87, 11.52], 12);
+      if (list.length > 0) {
+        const zone = L.latLngBounds(list.map(point => [point.latitude, point.longitude]));
+        map.fitBounds(zone, margins);
+        // La carte reste sur la zone des auto-écoles : pas de fond de carte chargé pour des régions où il n'y en a aucune.
+        const limits = zone.pad(0.6);
+        const width = limits.getEast() - limits.getWest();
+        const height = limits.getNorth() - limits.getSouth();
+        if (width < MIN_SPAN) limits.extend([limits.getSouth(), limits.getWest() - (MIN_SPAN - width) / 2]).extend([limits.getNorth(), limits.getEast() + (MIN_SPAN - width) / 2]);
+        if (height < MIN_SPAN) limits.extend([limits.getSouth() - (MIN_SPAN - height) / 2, limits.getWest()]).extend([limits.getNorth() + (MIN_SPAN - height) / 2, limits.getEast()]);
+        map.setMaxBounds(limits);
+        map.setMinZoom(Math.min(map.getZoom(), map.getBoundsZoom(limits)));
+      } else map.setView([3.87, 11.52], 12);
       // La vue est posée avant de demander les tuiles.
       base.addTo(map);
       setDrawn(count => count + 1);

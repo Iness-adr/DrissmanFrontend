@@ -1,12 +1,12 @@
-import { Bell, Search, UserRound } from "lucide-react";
 import Link from "next/link";
+import { ButtonLink } from "@/shared/ui";
 import { PublicNav } from "./PublicNav";
 import styles from "./PublicHeader.module.css";
 
-export type PublicHeaderProps = { signedIn: boolean; unread: number | null };
+export type PublicHeaderProps = { signedIn: boolean };
 
-/** En-tête de la vitrine (maquette 05). */
-export function PublicHeader({ signedIn = false, unread = null }: Partial<PublicHeaderProps>) {
+/** En-tête de la vitrine : navigation, puis « Se connecter » et « S'inscrire » (ou « Mon espace »). */
+export function PublicHeader({ signedIn = false }: Partial<PublicHeaderProps>) {
   return (
     <header className={styles.header}>
       <Link href="/" className={styles.brand}>
@@ -19,16 +19,21 @@ export function PublicHeader({ signedIn = false, unread = null }: Partial<Public
       </Link>
       <PublicNav />
       <div className={styles.actions}>
-        <Link href="/sites" className={styles.icon} aria-label="Rechercher une auto-école">
-          <Search size={22} aria-hidden="true" focusable="false" />
-        </Link>
-        <Link href="/notifications" className={styles.icon} aria-label={unread ? `Notifications, ${unread} non lue${unread > 1 ? "s" : ""}` : "Notifications"}>
-          <Bell size={22} aria-hidden="true" focusable="false" />
-          {unread ? <span className={styles.dot} /> : null}
-        </Link>
-        <Link href={signedIn ? "/espace" : "/login"} className={styles.avatar} aria-label={signedIn ? "Mon espace" : "Se connecter"}>
-          <UserRound size={22} aria-hidden="true" focusable="false" />
-        </Link>
+        {signedIn ? (
+          <ButtonLink href="/espace" variant="primary">
+            Mon espace
+          </ButtonLink>
+        ) : (
+          <>
+            <ButtonLink href="/login" variant="tertiary">
+              Se connecter
+            </ButtonLink>
+            {/* La création du compte est faite par le service de connexion (Kernel) : même porte d'entrée. */}
+            <ButtonLink href="/login" variant="primary">
+              S’inscrire
+            </ButtonLink>
+          </>
+        )}
       </div>
     </header>
   );

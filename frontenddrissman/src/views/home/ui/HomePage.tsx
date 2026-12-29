@@ -1,136 +1,103 @@
-import { LayoutGrid, List, RotateCcw, Star } from "lucide-react";
-import Image from "next/image";
+import { ArrowRight, Bike, Car, ClipboardCheck, GraduationCap, Search, Truck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { findOffers, OfferCard } from "@/entities/offer";
-import { findSites, getLocations } from "@/entities/site";
-import { Button, Checkbox, EmptyState, FilterPanel, NumberedPagination, Select } from "@/shared/ui";
-import { homeHref, parseHome, RATING_CHOICES, type HomeParams } from "../model/params";
-import { SchoolCard } from "./SchoolCard";
+import { findSites, getLicenceCategories, SchoolCard } from "@/entities/site";
+import { ButtonLink } from "@/shared/ui";
+import { HeroCarousel } from "./HeroCarousel";
 import styles from "./HomePage.module.css";
 
-const PAGE_SIZE = 6;
+const STEPS: { Icon: LucideIcon; title: string; text: string }[] = [
+  { Icon: Search, title: "Choisissez", text: "Parcourez les auto-écoles, lisez leur présentation et comparez leurs offres." },
+  { Icon: ClipboardCheck, title: "Souscrivez en ligne", text: "Choisissez une offre, déposez vos pièces et payez vos échéances depuis votre espace." },
+  { Icon: GraduationCap, title: "Apprenez", text: "Suivez votre dossier, vos séances et vos heures de conduite jusqu'au bout de la formation." }
+];
 
-/** Accueil : marché des auto-écoles (maquette 05, en haut à droite). */
-export async function HomePage({ params }: { params: HomeParams }) {
-  const search = parseHome(params);
-  const filters = {
-    ...(search.city ? { city: search.city } : {}),
-    ...(search.district ? { district: search.district } : {}),
-    ...(Number(search.minRating) > 0 ? { minRating: Number(search.minRating) } : {}),
-    ...(search.verified ? { verified: true } : {}),
-    ...(search.installments ? { installments: true } : {})
-  };
-  const schoolsTab = search.tab === "ecoles";
-  // L'onglet inactif ne sert qu'à son compteur. Les filtres « maquette » sont appliqués par le serveur.
-  const [{ page: schools }, offers, locations] = await Promise.all([
-    findSites({ ...filters, sort: "relevance", page: schoolsTab ? search.page : 0, size: schoolsTab ? PAGE_SIZE : 1 }),
-    findOffers({ ...filters, page: schoolsTab ? 0 : search.page, size: schoolsTab ? 1 : PAGE_SIZE }),
-    getLocations()
-  ]);
-  const districts = [...new Set(locations.filter(item => !search.city || item.city === search.city).flatMap(item => item.districts))].sort();
-  const total = schoolsTab ? schools.totalItems : offers.totalItems;
-  const layout = search.view === "liste" ? styles.list : styles.grid;
-  const tabs = [
-    { key: "ecoles", label: `Auto-écoles (${schools.totalItems})` },
-    { key: "offres", label: `Offres (${offers.totalItems})` }
-  ] as const;
-  const views = [
-    { key: "grille", label: "Grille", Icon: LayoutGrid },
-    { key: "liste", label: "Liste", Icon: List }
-  ] as const;
+const PERMIT_ICONS: Record<string, LucideIcon> = { A: Bike, B: Car, C: Truck, D: Truck };
 
+/** Accueil : photos de formation, présentation de quelques auto-écoles, parcours et permis. La recherche se fait sur la carte. */
+export async function HomePage() {
+  const [{ page }, categories] = await Promise.all([findSites({ sort: "relevance", page: 0, size: 3 }), getLicenceCategories()]);
   return (
-    <main className={styles.home}>
-      <div className={styles.hero}>
-        <Image src="/images/showcase/hero-city.jpg" alt="" fill priority sizes="100vw" />
-        {/* Monument de la Réunification, fondu à droite comme sur la maquette. */}
-        <div className={styles.monument}>
-          <Image src="/images/showcase/hero-monument.jpg" alt="" fill priority sizes="(max-width: 60rem) 1px, 45vw" />
+    <main>
+      <HeroCarousel>
+        <h1 className={styles.title}>Votre permis, sans détour.</h1>
+        <p className={styles.lead}>Comparez les auto-écoles près de chez vous, choisissez une offre et suivez votre formation depuis votre téléphone.</p>
+        <div className={styles.cta}>
+          <ButtonLink href="/auto-ecoles" variant="primary">
+            Trouver une auto-école
+          </ButtonLink>
+          <Link href="/sites" className={styles.ghost}>
+            Voir la carte
+            <ArrowRight size={16} aria-hidden="true" focusable="false" />
+          </Link>
         </div>
-        <div className={styles.heroText}>
-          <h1>
-            Notre marketplace <br />
-            d’auto-écoles au Cameroun
-          </h1>
-          <p>Des établissements fiables, des offres adaptées à vos besoins.</p>
-        </div>
-      </div>
+      </HeroCarousel>
 
-      <div className={styles.toolbar}>
-        <nav aria-label="Type de résultats" className={styles.tabs}>
-          {tabs.map(tab => (
-            <Link key={tab.key} href={homeHref({ ...search, tab: tab.key, page: 0 })} className={styles.tab} aria-current={search.tab === tab.key ? "page" : undefined}>
-              {tab.label}
-            </Link>
-          ))}
-        </nav>
-        <nav aria-label="Affichage" className={styles.views}>
-          {views.map(({ key, label, Icon }) => (
-            <Link key={key} href={homeHref({ ...search, view: key })} className={styles.view} aria-current={search.view === key ? "true" : undefined}>
-              <Icon size={16} aria-hidden="true" focusable="false" />
-              {label}
-            </Link>
-          ))}
-        </nav>
-      </div>
-
-      <div className={styles.columns}>
-        <FilterPanel>
-          {/* Formulaire GET : fonctionne sans JavaScript. La clé le réinitialise quand l'adresse change. */}
-          <form action="/" method="get" className={styles.filters} aria-labelledby="filtres-titre" key={homeHref(search)}>
-            <h2 id="filtres-titre">Filtres</h2>
-            <input type="hidden" name="filtres" value="1" />
-            {search.tab === "offres" ? <input type="hidden" name="onglet" value="offres" /> : null}
-            {search.view === "liste" ? <input type="hidden" name="vue" value="liste" /> : null}
-            <Select label="Ville" name="ville" defaultValue={search.city} options={[{ value: "", label: "Toutes les villes" }, ...locations.map(item => ({ value: item.city, label: item.city }))]} />
-            <Select label="Quartier" name="quartier" defaultValue={search.district} options={[{ value: "", label: "Tous les quartiers" }, ...districts.map(value => ({ value, label: value }))]} />
-            <div className={styles.rating}>
-              <span className={styles.stars} aria-hidden="true">
-                {[1, 2, 3, 4, 5].map(star => (
-                  <Star key={star} size={16} className={styles.star} />
-                ))}
-              </span>
-              <Select label="Note minimale" name="note" defaultValue={search.minRating} options={RATING_CHOICES} />
+      <div className={styles.page}>
+        {page.items.length > 0 ? (
+          <section className={styles.section} aria-labelledby="ecoles">
+            <div className={styles.head}>
+              <h2 id="ecoles">Des auto-écoles à découvrir</h2>
+              <Link href="/auto-ecoles" className={styles.more}>
+                Voir toutes les auto-écoles
+                <ArrowRight size={16} aria-hidden="true" focusable="false" />
+              </Link>
             </div>
-            <Checkbox label="Établissement vérifié" name="verifie" value="1" defaultChecked={search.verified} />
-            <Checkbox label="Paiement échelonné" name="echelonne" value="1" defaultChecked={search.installments} />
-            <hr className={styles.separator} />
-            <Button type="submit" variant="primary">
-              Appliquer les filtres
-            </Button>
-            <Link href="/" className={styles.reset}>
-              <RotateCcw size={16} aria-hidden="true" focusable="false" />
-              Réinitialiser
-            </Link>
-          </form>
-        </FilterPanel>
-
-        <div className={styles.results}>
-          {total === 0 ? (
-            <EmptyState
-              title="Aucun résultat"
-              description="Élargissez la recherche ou réinitialisez les filtres."
-              action={<Link href="/?filtres=1&note=0">Voir toutes les auto-écoles</Link>}
-            />
-          ) : schoolsTab ? (
-            <ul className={layout}>
-              {schools.items.map(site => (
+            <ul className={styles.cards}>
+              {page.items.map(site => (
                 <li key={site.id}>
                   <SchoolCard site={site} />
                 </li>
               ))}
             </ul>
-          ) : (
-            <ul className={layout}>
-              {offers.items.map(offer => (
-                <li key={offer.id}>
-                  <OfferCard offer={offer} />
-                </li>
-              ))}
+          </section>
+        ) : null}
+
+        <section className={styles.section} aria-labelledby="etapes">
+          <h2 id="etapes">Comment ça marche</h2>
+          <ol className={styles.steps}>
+            {STEPS.map(({ Icon, title, text }, index) => (
+              <li key={title}>
+                <span className={styles.stepIcon}>
+                  <Icon size={26} aria-hidden="true" focusable="false" />
+                </span>
+                <h3>
+                  <span className={styles.stepNumber}>{index + 1}.</span> {title}
+                </h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {categories.length > 0 ? (
+          <section className={styles.section} aria-labelledby="permis">
+            <h2 id="permis">Un permis pour chaque route</h2>
+            <ul className={styles.permits}>
+              {categories.map(category => {
+                const Icon = PERMIT_ICONS[category.code] ?? Car;
+                return (
+                  <li key={category.code}>
+                    <Link href={`/auto-ecoles?permis=${category.code}`}>
+                      <Icon size={30} aria-hidden="true" focusable="false" />
+                      <strong>{category.label}</strong>
+                      <span>Voir les auto-écoles</span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
-          )}
-          <NumberedPagination page={search.page} size={PAGE_SIZE} totalItems={total} hrefFor={page => homeHref({ ...search, page })} />
-        </div>
+          </section>
+        ) : null}
+
+        <section className={styles.schools} aria-labelledby="pour-ecoles">
+          <div>
+            <h2 id="pour-ecoles">Vous dirigez une auto-école ?</h2>
+            <p>Présentez votre établissement, publiez vos offres et gérez vos élèves, vos moniteurs et vos paiements au même endroit.</p>
+          </div>
+          <ButtonLink href="/inscription-auto-ecole" variant="primary">
+            Inscrire mon auto-école
+          </ButtonLink>
+        </section>
       </div>
     </main>
   );

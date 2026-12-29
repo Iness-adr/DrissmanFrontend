@@ -132,12 +132,15 @@ Arrêter d'abord tout programme qui utilise les ports 3000 et 8080 : les tests l
 Les écrans reprennent les maquettes de `docs/maquettes/` (index : `docs/maquettes/INDEX.md`). Les écarts assumés sont dans `docs/MAQUETTE-ECARTS.md` et `docs/DECISIONS.md`.
 
 ### Vitrine publique (rendu serveur, SEO)
-- **Accueil** `/` : recherche, filtres (note, vérifié, paiement échelonné, ville, quartier), onglets « Auto-écoles » et « Offres » avec compteurs.
-- **Recherche avec carte** `/sites` : position et rayon, catégories de permis, prix, tri ; carte Leaflet avec fonds OpenStreetMap (sans clé).
-- **Fiche d'une auto-école** : galerie, à propos, chiffres clés, avis (note et répartition), équipe, véhicules, FAQ, offres.
+- **En-tête** : « Auto-écoles », « Rechercher », « À propos », « Se connecter » et « S'inscrire ».
+- **Accueil** `/` : photos de formation qui défilent, slogan, auto-écoles à découvrir, parcours en trois étapes, permis, appel aux auto-écoles. Aucune recherche sur cette page.
+- **Liste des auto-écoles** `/auto-ecoles` : filtre par ville et par permis, onglet « Offres ».
+- **Recherche avec carte** `/sites` : position et rayon, catégories de permis, prix, tri ; carte Leaflet avec fonds OpenStreetMap (sans clé), cadrée sur la zone des auto-écoles.
+- **Fiche d'une auto-école** : galerie, présentation, chiffres clés, avis (note et répartition), équipe, véhicules, FAQ, puis « Voir les offres » et « Souscrire à une offre ».
 - **Offres** d'une auto-école, **détail d'offre**, **comparateur** (`/comparateur`).
 - **Tunnel de souscription en six étapes** `/souscrire/…` : offre, compte, devis, conditions, pièces, soumission, puis paiement (Mobile Money / carte) et reçu.
-- **Pages** : FAQ par thèmes, contact (formulaire), crédits des photos, `robots` et `sitemap`.
+- **Pages** : À propos, FAQ par thèmes, contact (formulaire), crédits des photos, `robots` et `sitemap`.
+- **Pied de page** en quatre colonnes.
 - **Inscription d'une auto-école** `/inscription-auto-ecole` : forfaits, informations, pièces, suivi de la demande.
 
 ### Espaces connectés
@@ -237,7 +240,7 @@ Tout ce qui suit **fonctionne à l'écran mais n'existe pas pour de vrai**. À n
 | **Toutes les données** (sites, offres, élèves, dossiers, séances, finances…) | générées en mémoire par `scripts/fake-*.mjs`, remises à zéro à chaque connexion | backend Drissman |
 | **Paiements** (Mobile Money, carte) | comportement inventé : aucun fournisseur, aucun argent | intégration du fournisseur de paiement |
 | **Opérations ajoutées au contrat** (6 + paramètres) | répondent seulement dans le faux backend | implémentation côté backend |
-| **Photos des auto-écoles et des véhicules** | photos CC BY-SA 4.0 téléchargées ou générées (crédits sur `/credits` et `public/images/showcase/CREDITS.md`) | vraies photos fournies par les auto-écoles |
+| **Photos des auto-écoles et des véhicules** | photos de formation à la conduite (Wikimedia Commons, pas prises au Cameroun), sous licences libres (crédits sur `/credits` et `public/images/showcase/CREDITS.md`) | vraies photos fournies par les auto-écoles |
 | **Coordonnées de la page Contact** | fictives | vraies coordonnées |
 | **Réponses de la FAQ** | rédigées à partir du contrat | validation par l'équipe produit |
 | **Textes fixes repris des maquettes** (« Moniteurs qualifiés », « Auto-écoles vérifiées, suivi en temps réel, paiement sécurisé ») | affichés pour toutes les auto-écoles | vérifier qu'ils sont vrais, ou les alimenter par des données |

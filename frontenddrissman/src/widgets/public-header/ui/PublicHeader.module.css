@@ -50,65 +50,10 @@
   border-bottom-color: var(--color-blue);
 }
 
-.menu {
-  position: relative;
-}
-
-.menu summary {
-  list-style: none;
-}
-
-.menu ul {
-  position: absolute;
-  z-index: 10;
-  left: 0;
-  min-width: 14rem;
-  margin: 0;
-  padding: var(--space-2);
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-md);
-  background: var(--card-bg);
-  box-shadow: var(--shadow-md);
-  list-style: none;
-}
-
-.menu li a {
-  display: flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 var(--space-2);
-  color: var(--text-main);
-}
-
 .actions {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-.icon,
-.avatar {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  color: var(--text-main);
-}
-
-.avatar {
-  border-radius: 50%;
-  background: var(--color-sky);
-}
-
-.dot {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: var(--color-orange);
 }
 
 @media (min-width: 60rem) {

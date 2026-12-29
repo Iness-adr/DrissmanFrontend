@@ -1,0 +1,62 @@
+/* À propos. Couleurs, rayons et espacements : tokens de la charte. */
+.page {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding-bottom: var(--space-5);
+}
+
+.section,
+.cta {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+.section h2,
+.cta h2,
+.section p {
+  margin: 0;
+}
+
+.section p {
+  max-width: 48rem;
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid li {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-3);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: var(--card-bg);
+}
+
+.grid svg {
+  color: var(--color-blue);
+}
+
+.grid h3,
+.grid p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (min-width: 48rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

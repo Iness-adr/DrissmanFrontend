@@ -1,195 +1,67 @@
-/* Accueil, maquette 05 (en haut à droite). Couleurs, rayons et espacements : tokens de la charte. */
-.home {
-  max-width: 76rem;
-  margin: 0 auto;
-  padding-bottom: var(--space-5);
-}
-
-.hero {
-  position: relative;
-  min-height: 13rem;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-}
-
-.hero img {
-  object-fit: cover;
-}
-
-.monument {
-  display: none;
-  position: absolute;
-  inset: 0 0 0 55%;
-  mask-image: linear-gradient(90deg, transparent, black 25%);
-}
-
-.monument img {
-  object-position: 45% 40%;
-}
-
-@media (min-width: 60rem) {
-  .monument {
-    display: block;
-  }
-}
-
-.hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, var(--color-blue-night) 0%, color-mix(in srgb, var(--color-blue-night) 85%, transparent) 40%, transparent 70%);
-}
-
-.heroText {
-  position: relative;
-  z-index: 1;
-  padding: var(--space-4);
-  color: var(--text-inverse);
-}
-
-.heroText h1 {
+/* Accueil. Couleurs, rayons et espacements : tokens de la charte. */
+.title {
+  max-width: 14ch;
   margin: 0 0 var(--space-3);
   color: var(--text-inverse);
-  font-size: var(--fs-h2);
-  line-height: 1.2;
+  font-size: var(--fs-h1);
+  line-height: 1.1;
+  text-wrap: balance;
 }
 
-.heroText p {
-  margin: 0;
+.lead {
+  max-width: 34rem;
+  margin: 0 0 var(--space-4);
   font-size: var(--fs-body);
-  font-weight: 600;
 }
 
-.toolbar {
+.cta {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
 }
 
-.tabs,
-.views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.tab,
-.view {
+.ghost {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-2);
   min-height: 2.75rem;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--card-border);
-  background: var(--card-bg);
-  color: var(--text-main);
-  font-weight: 600;
-  text-decoration: none;
-  box-shadow: var(--shadow-sm);
+  padding: 0 var(--space-2);
+  color: var(--text-inverse);
+  font-weight: 700;
 }
 
-.tab {
-  min-width: 13rem;
-  border-radius: var(--radius-lg);
-}
-
-.view {
-  border-radius: var(--radius-md);
-}
-
-.tab[aria-current],
-.view[aria-current] {
-  border-color: var(--btn-secondary-bg);
-  background: var(--btn-secondary-bg);
-  color: var(--btn-secondary-text);
-}
-
-.columns {
+.page {
   display: grid;
-  gap: var(--space-4);
-  padding: 0 var(--space-4);
+  gap: var(--space-section);
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
 }
 
-.filters {
+.section h2 {
+  margin: 0 0 var(--space-3);
+}
+
+.head {
   display: flex;
-  flex-direction: column;
-  align-self: start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-card);
-  background: var(--card-bg);
-  box-shadow: var(--shadow-sm);
-}
-
-.filters h2 {
-  margin: 0;
-  font-size: var(--fs-h3);
-}
-
-/* « Note minimale » au-dessus des étoiles et de la liste, comme sur la maquette. */
-.rating {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--space-2);
 }
 
-.rating > :last-child {
-  flex: 1;
-  min-width: 0;
-}
-
-.rating label {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-.rating > :last-child {
-  padding-top: var(--space-4);
-}
-
-.separator {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-top: 1px solid var(--card-border);
-}
-
-.stars {
+.more {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   min-height: 2.75rem;
+  font-weight: 700;
 }
 
-.star {
-  flex: none;
-  color: var(--color-orange);
-  fill: var(--color-orange);
-}
-
-.reset {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 2.75rem;
-  color: var(--link);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.results {
-  min-width: 0;
-}
-
-.grid,
-.list {
+.cards,
+.steps,
+.permits {
   display: grid;
   gap: var(--space-3);
   margin: 0;
@@ -197,189 +69,94 @@
   list-style: none;
 }
 
-.grid {
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-}
-
-.grid > li,
-.list > li {
+.cards > li {
   display: flex;
   flex-direction: column;
 }
 
-.card {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  overflow: hidden;
+.steps li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
   background: var(--card-bg);
-  box-shadow: var(--shadow-md);
 }
 
-.photo {
-  position: relative;
-  aspect-ratio: 12 / 5;
-  background: var(--bg-neutral);
+.steps h3,
+.steps p {
+  margin: 0;
 }
 
-.photo img {
-  object-fit: cover;
-}
-
-.badge {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--color-emerald);
-  color: var(--text-inverse);
-  font-size: var(--fs-small);
-  font-weight: 700;
-}
-
-.cardBody {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: 0 var(--space-3) var(--space-3);
-}
-
-.identity {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-2);
-  margin-bottom: var(--space-1);
-}
-
-/* Le logo rond chevauche la photo. */
-.logo {
-  position: relative;
+.stepIcon {
   display: grid;
-  flex: none;
   place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  margin-top: calc(-1 * var(--space-4));
+  width: 3rem;
+  height: 3rem;
   border-radius: 50%;
-  background: var(--card-bg);
-  color: var(--color-blue);
-  box-shadow: var(--shadow-sm);
-}
-
-.name {
-  margin: 0;
-  font-size: var(--fs-body);
-}
-
-.line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0;
-  color: var(--text-body);
-  font-size: var(--fs-small);
-}
-
-.price {
-  margin: var(--space-1) 0;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
   background: var(--color-blue-faint);
+  color: var(--color-blue);
+}
+
+.stepNumber {
   color: var(--text-main);
-  font-size: var(--fs-small);
 }
 
-.price strong {
-  font-size: var(--fs-body);
-}
-
-.cardLink {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 2.75rem;
-  margin-top: auto;
-  border: 1px solid var(--btn-tertiary-border);
-  border-radius: var(--radius-md);
-  color: var(--btn-tertiary-text);
-  font-weight: 700;
+.permits a {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  height: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: var(--card-bg);
+  color: var(--text-main);
   text-decoration: none;
 }
 
-.cardLink:hover {
-  background: var(--btn-tertiary-hover);
+.permits a:hover {
+  border-color: var(--color-blue);
+  box-shadow: var(--shadow-md);
 }
 
-@media (min-width: 60rem) {
-  .columns {
-    grid-template-columns: 16rem 1fr;
-  }
+.permits svg {
+  color: var(--color-blue);
+}
 
-  .grid {
+.permits span {
+  color: var(--link);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.schools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-blue-night);
+  color: var(--text-inverse);
+}
+
+.schools h2 {
+  margin: 0 0 var(--space-1);
+  color: var(--text-inverse);
+}
+
+.schools p {
+  max-width: 40rem;
+  margin: 0;
+}
+
+@media (min-width: 48rem) {
+  .cards,
+  .steps,
+  .permits {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.hero h1 {
-  text-wrap: balance;
-}
-
-@media (max-width: 47.99rem) {
-  .hero h1 {
-    font-size: var(--fs-h3);
-  }
-
-  .hero br {
-    display: none;
-  }
-
-  .hero p {
-    font-size: var(--fs-small);
-  }
-
-  /* Onglets puis affichage, chacun sur toute la largeur. */
-  .tabs,
-  .views {
-    width: 100%;
-  }
-
-  .tab,
-  .view {
-    flex: 1;
-    min-width: 0;
-    padding: 0 var(--space-2);
-  }
-}
-
-/* Vue « Liste » : photo à gauche dès que la place le permet. */
-@media (min-width: 40rem) {
-  .list .card {
-    flex-direction: row;
-  }
-
-  .list .photo {
-    flex: 0 0 15rem;
-    aspect-ratio: auto;
-  }
-
-  .list .cardBody {
-    padding-top: var(--space-3);
-  }
-
-  .list .logo {
-    margin-top: 0;
-  }
-
-  .list .cardLink {
-    align-self: flex-start;
-    padding: 0 var(--space-4);
   }
 }

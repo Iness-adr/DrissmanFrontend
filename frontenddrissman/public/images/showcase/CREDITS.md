@@ -1,16 +1,16 @@
 # Crédits des photos
 
-Photos d'illustration (Wikimedia Commons), recadrées et compressées. Elles ne représentent aucune auto-école de la plateforme.
+Photos d'illustration (Wikimedia Commons), recadrées, compressées et débarrassées de leurs métadonnées. Elles ne représentent aucune auto-école de la plateforme et ne sont pas prises au Cameroun : à remplacer par de vraies photos des auto-écoles.
 
-- `hero-city.jpg` : « Yaoundé vue du monument de la réunification.jpg », Franco237, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Yaound%C3%A9_vue_du_monument_de_la_r%C3%A9unification.jpg
-- `hero-monument.jpg` : « Monument de la réunification 14.jpg », Evr1rd, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Monument_de_la_r%C3%A9unification_14.jpg
-- `school-1.jpg` : « Immeuble Tchankeu Yaounde.jpg », Simbanematick, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Immeuble_Tchankeu_Yaounde.jpg
-- `school-2.jpg` : « Warda a Yaounde Cameroun.jpg », Simbanematick, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Warda_a_Yaounde_Cameroun.jpg
-- `school-3.jpg` : « ESSTIC Université de Yaoundé I.jpg », Serieminou, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:ESSTIC_Universit%C3%A9_de_Yaound%C3%A9_I.jpg
-- `school-4.jpg` : « Montée Anne Rouge Yaounde Cameroun.jpg », Simbanematick, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mont%C3%A9e_Anne_Rouge_Yaounde_Cameroun.jpg
-- `school-5.jpg` : « Warda Yaounde Cameroun.jpg », Simbanematick, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Warda_Yaounde_Cameroun.jpg
-- `school-6.jpg` : « Immeuble SNI a Yaoundé.jpg », Martyns Notemi, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg
+## Formation à la conduite
 
+- `formation-voitures.jpg` : « 5 Day intensive driving course cars Cockfosters 01.jpg », Philafrenzy, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:5_Day_intensive_driving_course_cars_Cockfosters_01.jpg
+- `formation-en-ville.jpg` : « Training car of one of the driving schools in Tomaszów Mazowiecki, Poland.jpg », WrS.tm.pl, domaine public, https://commons.wikimedia.org/wiki/File:Training_car_of_one_of_the_driving_schools_in_Tomasz%C3%B3w_Mazowiecki,_Poland.jpg
+- `formation-permis-moto.jpg` : « Fahrlehrerausbildung.JPG », Lars Merkert, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Fahrlehrerausbildung.JPG
+- `formation-poids-lourd.jpg` : « Victoria Driving School Mercedes Benz Econoliner (17227242741).jpg », Bob Adams from Amanzimtoti, South Africa, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Victoria_Driving_School_Mercedes_Benz_Econoliner_(17227242741).jpg
+- `formation-double-commande.jpg` : « Mercedes-benz actros 5 cabin digital mirror double steering wheel.jpg », KoeppiK, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mercedes-benz_actros_5_cabin_digital_mirror_double_steering_wheel.jpg
+
+## Véhicules et divers
 - `car-1.jpg` : « 2018 Toyota Corolla (ZRE172R) Ascent sedan (2018-11-02) 02.jpg », EurovisionNim, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:2018_Toyota_Corolla_(ZRE172R)_Ascent_sedan_(2018-11-02)_02.jpg
 - `car-2.jpg` : « White Toyota Corolla sedan in San Jose California dllu.jpg », Daniel Lu (User:dllu), CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:White_Toyota_Corolla_sedan_in_San_Jose_California_dllu.jpg
 - `car-3.jpg` : « TOYOTA COROLLA SEDAN (E210) China.jpg », Dinkun Chen, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:TOYOTA_COROLLA_SEDAN_(E210)_China.jpg

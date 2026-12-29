@@ -125,6 +125,10 @@ OFFERS.forEach((offer, index) => {
 });
 PUBLIC_SITES.filter(site => OFFERS.some(offer => offer.siteId === site.id && offer.licenceCategory === "A")).forEach(site => (site.licenceCategories = ["B", "A"]));
 
+/** Photos de formation (voir public/images/showcase/CREDITS.md). */
+const SCHOOL_PHOTOS = ["en-ville", "voitures", "permis-moto", "poids-lourd", "double-commande"];
+const schoolPhoto = index => `/images/showcase/formation-${SCHOOL_PHOTOS[index % SCHOOL_PHOTOS.length]}.jpg`;
+
 /** Contenu de la fiche publique (données de démonstration). */
 const profile = site => {
   const rank = PUBLIC_SITES.indexOf(site);
@@ -133,7 +137,7 @@ const profile = site => {
   const shares = [0.76, 0.14, 0.05, 0.03, 0.02].map(share => Math.round(total * share));
   shares[0] += total - shares.reduce((sum, count) => sum + count, 0);
   return {
-    photos: [`/images/showcase/school-${(rank % 6) + 1}.jpg`, `/images/showcase/school-${((rank + 1) % 6) + 1}.jpg`, car((rank % 4) + 1), car(((rank + 1) % 4) + 1), `/images/showcase/school-${((rank + 2) % 6) + 1}.jpg`],
+    photos: [schoolPhoto(rank), schoolPhoto(rank + 1), car((rank % 4) + 1), schoolPhoto(rank + 2), car(((rank + 1) % 4) + 1)],
     description: `${site.name}, votre partenaire pour une conduite sûre et responsable au Cameroun. Nous vous accompagnons du code à la route jusqu’à l’obtention de votre permis.`,
     highlights: ["Formation moderne", "Moniteurs qualifiés", "Véhicules récents", "Suivi personnalisé"],
     yearsExperience: 10,
@@ -157,7 +161,7 @@ const siteOffers = site => OFFERS.filter(offer => offer.siteId === site.id);
 /** Photo d'illustration et prix d'appel d'un site. */
 const extras = site => {
   const prices = OFFERS.filter(offer => offer.siteId === site.id).map(offer => offer.totalPrice.amount);
-  return { photoUrl: `/images/showcase/school-${(PUBLIC_SITES.indexOf(site) % 6) + 1}.jpg`, ...(prices.length ? { startingPrice: money(Math.min(...prices)) } : {}) };
+  return { photoUrl: schoolPhoto(PUBLIC_SITES.indexOf(site)), ...(prices.length ? { startingPrice: money(Math.min(...prices)) } : {}) };
 };
 const matches = query => site =>
   (!query.get("city") || site.address.city.toLowerCase() === query.get("city").toLowerCase()) &&

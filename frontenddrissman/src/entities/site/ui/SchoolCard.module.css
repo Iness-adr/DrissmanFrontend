@@ -1,0 +1,136 @@
+/* Carte d'auto-école. Couleurs, rayons et espacements : tokens de la charte. */
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-md);
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 12 / 5;
+  background: var(--bg-neutral);
+}
+
+.photo img {
+  object-fit: cover;
+}
+
+.badge {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-emerald);
+  color: var(--text-inverse);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.identity {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+/* Le logo rond chevauche la photo. */
+.logo {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-top: calc(-1 * var(--space-4));
+  border-radius: 50%;
+  background: var(--card-bg);
+  color: var(--color-blue);
+  box-shadow: var(--shadow-sm);
+}
+
+.name {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--text-body);
+  font-size: var(--fs-small);
+}
+
+.price {
+  margin: var(--space-1) 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-blue-faint);
+  color: var(--text-main);
+  font-size: var(--fs-small);
+}
+
+.price strong {
+  font-size: var(--fs-body);
+}
+
+.cardLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  margin-top: auto;
+  border: 1px solid var(--btn-tertiary-border);
+  border-radius: var(--radius-md);
+  color: var(--btn-tertiary-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cardLink:hover {
+  background: var(--btn-tertiary-hover);
+}
+
+/* Disposition « liste » : photo à gauche dès que la place le permet. */
+@media (min-width: 40rem) {
+  .row {
+    flex-direction: row;
+  }
+
+  .row .photo {
+    flex: 0 0 15rem;
+    aspect-ratio: auto;
+  }
+
+  .row .cardBody {
+    padding-top: var(--space-3);
+  }
+
+  .row .logo {
+    margin-top: 0;
+  }
+
+  .row .cardLink {
+    align-self: flex-start;
+    padding: 0 var(--space-4);
+  }
+}

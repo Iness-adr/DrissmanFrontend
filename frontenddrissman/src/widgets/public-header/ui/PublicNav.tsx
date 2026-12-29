@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./PublicHeader.module.css";
@@ -8,9 +7,9 @@ import styles from "./PublicHeader.module.css";
 export function PublicNav() {
   const pathname = usePathname();
   const links = [
+    { href: "/auto-ecoles", label: "Auto-écoles", active: pathname === "/auto-ecoles" || pathname.startsWith("/offres") || pathname === "/comparateur" || (pathname.startsWith("/sites/") && pathname !== "/sites") },
     { href: "/sites", label: "Rechercher", active: pathname === "/sites" },
-    { href: "/", label: "Auto-écoles", active: pathname === "/" || pathname.startsWith("/sites/") },
-    { href: "/?onglet=offres", label: "Offres", active: pathname.startsWith("/offres") || pathname === "/comparateur" }
+    { href: "/a-propos", label: "À propos", active: pathname === "/a-propos" }
   ];
   return (
     <nav aria-label="Navigation principale" className={styles.nav}>
@@ -19,24 +18,6 @@ export function PublicNav() {
           {link.label}
         </Link>
       ))}
-      {/* La clé referme le menu après une navigation. */}
-      <details key={pathname} className={styles.menu}>
-        <summary className={styles.link}>
-          Pour les auto-écoles
-          <ChevronDown size={16} aria-hidden="true" focusable="false" />
-        </summary>
-        <ul>
-          <li>
-            <Link href="/inscription-auto-ecole">Inscrire mon auto-école</Link>
-          </li>
-          <li>
-            <Link href="/contact">Nous contacter</Link>
-          </li>
-          <li>
-            <Link href="/login">Se connecter</Link>
-          </li>
-        </ul>
-      </details>
     </nav>
   );
 }

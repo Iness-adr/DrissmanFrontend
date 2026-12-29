@@ -10,7 +10,7 @@
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  background: var(--card-bg) url("/images/showcase/hero-city.jpg") right center / 55% auto no-repeat;
+  background: var(--card-bg) url("/images/showcase/formation-en-ville.jpg") right center / 55% auto no-repeat;
 }
 
 .banner div {

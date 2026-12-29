@@ -8,7 +8,7 @@ import styles from "./ContactPage.module.css";
 export function ContactPage() {
   return (
     <main className={styles.page}>
-      <PageBanner title="Contactez-nous" text="Notre équipe est à votre écoute." image="/images/showcase/hero-city.jpg" />
+      <PageBanner title="Contactez-nous" text="Notre équipe est à votre écoute." image="/images/showcase/formation-voitures.jpg" />
       <div className={styles.columns}>
         <section className={styles.card} aria-labelledby="coordonnees">
           <h2 id="coordonnees">Nos coordonnées</h2>

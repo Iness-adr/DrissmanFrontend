@@ -14,7 +14,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return {
     title,
     description,
-    openGraph: { title, description, siteName: "Drissman", locale: "fr_CM", type: "website", images: ["/images/showcase/hero-city.jpg"] },
+    openGraph: { title, description, siteName: "Drissman", locale: "fr_CM", type: "website", images: ["/images/showcase/formation-en-ville.jpg"] },
     // La position, les filtres et le tri ne créent pas de pages distinctes pour les moteurs.
     alternates: { canonical: searchHref({ ...parseSearch({}), city: search.city, district: search.district, page: search.page }) }
   };

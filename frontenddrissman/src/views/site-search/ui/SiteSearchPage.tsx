@@ -19,7 +19,7 @@ export async function SiteSearchPage({ params }: { params: Record<string, string
   return (
     <main className={styles.search}>
       <div className={styles.hero}>
-        <Image src="/images/showcase/hero-city.jpg" alt="" fill priority sizes="100vw" />
+        <Image src="/images/showcase/formation-en-ville.jpg" alt="" fill priority sizes="100vw" />
         <div>
           <h1>
             Trouvez une auto-école <br />

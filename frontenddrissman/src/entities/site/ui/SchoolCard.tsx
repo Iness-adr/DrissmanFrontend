@@ -2,18 +2,18 @@ import { ArrowRight, Check, MapPin, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { PublicSiteSummary } from "@/shared/api";
-import { formatCount, formatRating } from "@/entities/site";
+import { formatCount, formatRating } from "../model/format";
 import { formatMoney } from "@/shared/lib";
 import { WheelIcon } from "./WheelIcon";
-import styles from "./HomePage.module.css";
+import styles from "./SchoolCard.module.css";
 
 /** Seules une adresse du site ou une adresse web sont affichées. */
 const safePhoto = (url: string | undefined) => (url && /^(https?:\/\/|\/(?!\/))/.test(url) ? url : null);
 
-export function SchoolCard({ site }: { site: PublicSiteSummary }) {
+export function SchoolCard({ site, layout = "grid" }: { site: PublicSiteSummary; layout?: "grid" | "list" }) {
   const photo = safePhoto(site.photoUrl);
   return (
-    <article className={styles.card}>
+    <article className={layout === "list" ? `${styles.card} ${styles.row}` : styles.card}>
       <div className={styles.photo}>
         {photo ? <Image src={photo} alt="" fill sizes="(max-width: 48rem) 100vw, 20rem" /> : null}
         {site.verified ? (

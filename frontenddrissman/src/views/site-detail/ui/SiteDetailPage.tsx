@@ -58,7 +58,7 @@ function Hero({ site }: { site: PublicSite }) {
             Voir les offres
           </ButtonLink>
           <ButtonLink href={`/sites/${site.id}/offres`} variant="primary">
-            S’inscrire
+            Souscrire à une offre
           </ButtonLink>
         </div>
       </div>

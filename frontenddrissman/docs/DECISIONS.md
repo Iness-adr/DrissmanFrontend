@@ -324,3 +324,16 @@ Aucun changement de parcours, de filtre, d'appel d'API ni de donnée.
 - **Débit** : 5 écritures publiques par minute et par adresse, 60 au total, en mémoire et par instance. La limite de référence reste à poser sur le serveur frontal et le backend.
 - **Faux fournisseur de connexion** : refusé en production sauf `ALLOW_FAKE_AUTH=true` (tests e2e).
 - **Reste ouvert** : la déconnexion n'efface que le cookie ; révoquer le jeton exige une opération du Kernel, inconnue à ce jour.
+
+## Refonte de l'en-tête, de l'accueil et du pied de page (`feat/landing-refonte`, 29/12/2026, demande explicite)
+Cette demande **remplace la maquette 05** pour l'accueil et l'en-tête de la vitrine.
+- **En-tête** : « Auto-écoles », « Rechercher » (texte, plus d'icône de loupe), « À propos », puis « Se connecter » et « S'inscrire » (ou « Mon espace » une fois connecté). Retirés : menu « Pour les auto-écoles » (repris dans le pied de page), cloche, icône de profil. Les notifications restent dans les espaces connectés.
+- **« S'inscrire »** mène à `/login` comme « Se connecter » : la création de compte appartient au service de connexion (Kernel). Si le Kernel propose une adresse d'inscription distincte, la brancher ici.
+- **Accueil** `/` : photos qui défilent (5 photos, 6 s, pause au survol et au focus, bouton Pause, arrêt si le visiteur demande moins d'animations), slogan « Votre permis, sans détour. », trois auto-écoles, « Comment ça marche », les permis, appel aux auto-écoles. Plus aucun filtre sous l'image.
+- **Liste des auto-écoles** `/auto-ecoles` (ancien accueil) : filtre par **ville et par permis** seulement, onglet « Offres ». Les filtres de note, « vérifié » et « paiement échelonné » ne sont plus proposés ici : la recherche détaillée est sur la carte (`/sites`). Les valeurs par défaut de la maquette (note 4+, vérifié) sont supprimées : la liste affiche toutes les auto-écoles.
+- **Carte** : la vue reste cadrée sur la zone où se trouvent les auto-écoles (déplacement et zoom arrière limités). **Le « service cartographique du Kernel » n'a pas de contrat connu** : la carte utilise toujours OpenStreetMap, et la recherche autour d'un point passe par `GET /public/sites` (le contrat prévoit déjà `MAP_SERVICE_UNAVAILABLE`). À confirmer avec l'équipe Core.
+- **Fiche d'une auto-école** : présentation complète, « Voir les offres » et « Souscrire à une offre » (souscrire, pas créer un compte).
+- **Photos** : les photos de villes (monument, immeubles) sont retirées. Six photos de formation à la conduite de Wikimedia Commons (crédits sur `/credits`), **non prises au Cameroun** : à remplacer par de vraies photos. Une septième, un simulateur pour enfants dans un parc de loisirs, a été écartée.
+- **Slogan** : proposition à valider. Je n'ai pas pu consulter la page d'accueil de référence citée dans la demande.
+- **Pied de page** : quatre colonnes (présentation, plateforme, auto-écoles, aide) et une ligne de droits. Pas de réseaux sociaux ni de pages légales : aucun compte ni texte n'existe encore.
+- **« À propos »** `/a-propos` : texte sans chiffre ni promesse non vérifiable, à faire valider.

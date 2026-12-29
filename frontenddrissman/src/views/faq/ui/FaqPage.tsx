@@ -7,7 +7,7 @@ export function FaqPage({ theme }: { theme?: string | undefined }) {
   const current = THEMES.find(item => item.id === theme)?.id ?? "general";
   return (
     <main className={styles.page}>
-      <PageBanner title="Questions fréquentes" text="Trouvez rapidement des réponses à vos questions." image="/images/showcase/hero-monument.jpg" />
+      <PageBanner title="Questions fréquentes" text="Trouvez rapidement des réponses à vos questions." image="/images/showcase/formation-double-commande.jpg" />
       <div className={styles.columns}>
         <nav aria-label="Thèmes" className={styles.themes}>
           <ul>
