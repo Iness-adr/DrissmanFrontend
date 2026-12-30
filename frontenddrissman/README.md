@@ -216,13 +216,31 @@ Fichiers (`scripts/`), tous écrits pour ce projet :
 
 | Fichier | Simule |
 |---|---|
-| `fake-kernel.mjs` | connexion, profils de test, vitrine publique (sites, offres, localités) |
+| `fake-kernel.mjs` | connexion, choix du profil, remise à zéro, vitrine publique (sites, offres, localités) |
+| `fake-store.mjs` | les données en mémoire, partagées par toutes les connexions |
+| `fake-seed.mjs` | données de départ : l'« Auto-école Démo », ses trois sites, son personnel, 15 dossiers, les séances |
+| `fake-access.mjs` | droits : rôle lu dans le contrat (`x-actors`), puis site, dossier ou séance de la personne |
+| `fake-planning.mjs` | conflits, créneaux libres, heures décomptées ou rendues |
+| `fake-finance.mjs` | échéanciers, commissions, totaux des tableaux de bord |
+| `fake-notifications.mjs` | qui est prévenu, et de quoi |
 | `fake-enrollment.mjs` | devis, inscription, pièces, paiement, reçus, quotas, contrat, séances, absences |
 | `fake-account.mjs` | profil, photo, notifications |
 | `fake-manager.mjs` | offres, planning, flotte, personnel, activation |
 | `fake-instructor.mjs` | élèves, séances, exécution, notes |
 | `fake-admin.mjs` | réseau du super-gérant et supervision du super-administrateur |
 | `fake-school.mjs` | forfaits et demande d'inscription d'une auto-école |
+
+**Données partagées.** Tous les profils travaillent sur les mêmes données : une séance planifiée par le gérant apparaît chez le moniteur affecté et chez l'élève concerné. Elles restent en mémoire jusqu'à l'arrêt du programme ; le bouton « Réinitialiser les données de démonstration », sur la page de choix du profil, rétablit le départ. Aucun total n'est écrit en dur : les tableaux de bord se calculent depuis les paiements, les inscriptions et les séances.
+
+Pour suivre un parcours entier, ouvrir deux fenêtres (dont une privée) avec deux profils :
+
+1. **Nouvel élève** : choisir une offre de l'« Auto-école Démo – Akwa », déposer les pièces, soumettre, payer le premier versement.
+2. **Secrétaire** : valider les pièces, puis déclarer le dossier complet.
+3. **Gérant** : affecter un moniteur, activer l'inscription, planifier une séance.
+4. **Moniteur** : retrouver la séance ; la démarrer, la terminer et saisir les notes.
+5. **Nouvel élève** : retrouver la séance, les heures, les notes et les notifications.
+
+**Dans les tests** (`FAKE_DEMO_MODE=isolated`), chaque connexion reçoit ses propres données ; un test qui a besoin de plusieurs profils leur donne un monde commun par le cookie `fake_world`.
 
 **Ce que le faux Kernel n'est pas** : il connecte *n'importe qui* avec le profil choisi. Le protocole de connexion (code, PKCE, jeton) est **inventé**. Il ne doit **jamais** tourner en production : le frontend refuse d'ailleurs ce fournisseur en production sauf si `ALLOW_FAKE_AUTH=true` (réservé aux tests de bout en bout).
 
@@ -237,7 +255,8 @@ Tout ce qui suit **fonctionne à l'écran mais n'existe pas pour de vrai**. À n
 | Élément | Comment c'est simulé | Ce qu'il faudra |
 |---|---|---|
 | **Connexion** | faux Kernel, protocole inventé | flux réel du Kernel (voir plus bas) |
-| **Toutes les données** (sites, offres, élèves, dossiers, séances, finances…) | générées en mémoire par `scripts/fake-*.mjs`, remises à zéro à chaque connexion | backend Drissman |
+| **Toutes les données** (sites, offres, élèves, dossiers, séances, finances…) | en mémoire dans `scripts/fake-*.mjs`, partagées entre les profils, perdues à l'arrêt du programme | backend Drissman |
+| **Commissions** | calculées au barème en vigueur, sur un montant hors taxes obtenu avec un taux **supposé** de 19,25 % | règle de taxe à fixer (absente du cahier des charges et du contrat) |
 | **Paiements** (Mobile Money, carte) | comportement inventé : aucun fournisseur, aucun argent | intégration du fournisseur de paiement |
 | **Opérations ajoutées au contrat** (6 + paramètres) | répondent seulement dans le faux backend | implémentation côté backend |
 | **Photos des auto-écoles et des véhicules** | photos de formation à la conduite (Wikimedia Commons, pas prises au Cameroun), sous licences libres (crédits sur `/credits` et `public/images/showcase/CREDITS.md`) | vraies photos fournies par les auto-écoles |
@@ -281,6 +300,9 @@ Tout ce qui suit **fonctionne à l'écran mais n'existe pas pour de vrai**. À n
 - Les valeurs de `permissions` dans `GET /me/context` (le contrat ne les énumère pas : le menu dépend donc du rôle et de la phase seulement).
 
 *Règles métier à préciser*
+- **Taxe** appliquée pour calculer le montant hors taxes des commissions, et définition exacte du montant « net » des tableaux de bord.
+- **Disponibilités de l'élève** : aucune opération ne les donne ; un élève est considéré libre s'il n'a pas d'autre séance.
+- Qui est prévenu de quoi : le cahier des charges ne l'impose que pour une pièce rejetée, un dossier complet et une absence constatée.
 - Valeur attendue de `termsVersion`, format du numéro Mobile Money, taille et formats des pièces.
 - Délai après lequel un paiement `PENDING` devient `FAILED`, et possibilité de l'annuler ; comportement de `redirectUrl` / `returnUrl` ; filtre `status` sur les paiements d'une inscription.
 - Une inscription `DRAFT` expire-t-elle ? Un dossier `INCOMPLETE` se resoumet-il, et par quelle opération ?

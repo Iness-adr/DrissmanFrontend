@@ -1,36 +1,27 @@
 // Faux backend du super-gérant et du super-administrateur (développement et tests seulement). Données fictives.
 import { randomUUID } from "node:crypto";
+import { organizationFigures, platformFigures } from "./fake-finance.mjs";
+import { tell } from "./fake-notifications.mjs";
+import { managedSite } from "./fake-seed.mjs";
 
-const money = amount => ({ amount, currency: "XAF" });
 const daysAgo = days => new Date(Date.now() - days * 86_400_000).toISOString();
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 
-export function createAdminBackend({ organizationId, sites, applications = [] }) {
-  const states = new Map();
-  function stateOf(token) {
-    if (states.has(token)) return states.get(token);
-    const organization = (name, status, days, id = randomUUID()) => ({ id, legalName: `${name} SARL`, tradeName: name, approvalNumber: `AGR-${days}-FICTIF`, address: { line: "Rue fictive", city: days % 2 ? "Douala" : "Yaoundé" }, phone: "+237600000000", email: "contact@example.org", status, createdAt: daysAgo(days) });
-    const state = {
-      sites: [...sites.map(site => ({ ...site, address: { line: "Rue fictive", city: "Douala" } })), { ...sites[0], id: randomUUID(), name: "Site Bastos", address: { line: "Rue fictive", city: "Yaoundé" } }],
-      staff: [],
-      organizations: [organization("Auto-école Prestige", "PENDING", 1), organization("Auto-école Vision", "PENDING", 2), organization("Auto-école Réseau", "ACTIVE", 40, organizationId), organization("Auto-école Ancienne", "SUSPENDED", 90)],
-      reviews: [{ id: randomUUID(), siteId: sites[0].id, rating: 1, comment: "Commentaire fictif signalé.", status: "REPORTED", reportReasons: ["Propos injurieux"], createdAt: daysAgo(3) }],
-      roles: [{ id: randomUUID(), userId: "11111111-0000-4000-8000-000000000001", role: "SUPER_GERANT", organizationId, grantedAt: daysAgo(30) }],
-      schedules: [{ id: randomUUID(), versionNumber: 1, ratePercent: 5, effectiveFrom: daysAgo(100), createdAt: daysAgo(100) }],
-      commissions: [{ paymentId: randomUUID(), organizationId, grossAmount: money(100000), netOfTaxAmount: money(83857), commission: money(4193), organizationNet: money(95807), calculatedAt: daysAgo(2) }]
-    };
-    state.staff.push({ id: randomUUID(), siteId: state.sites[0].id, user: { id: randomUUID(), displayName: "Gérant Fictif" }, role: "GERANT", startedAt: daysAgo(200) });
-    states.set(token, state);
-    return state;
-  }
+/** Décisions possibles : état de départ → état d'arrivée. */
+const DECISIONS = {
+  APPROVE: [["PENDING"], "ACTIVE"], REJECT: [["PENDING"], "REJECTED"], SUSPEND: [["ACTIVE"], "SUSPENDED"],
+  REACTIVATE: [["SUSPENDED"], "ACTIVE"], DEACTIVATE: [["ACTIVE", "SUSPENDED"], "DEACTIVATED"]
+};
 
+export function createAdminBackend() {
   /** Retourne `true` si la requête a été traitée. */
-  async function handle(request, url, token, persona, send, response) {
-    const state = stateOf(token);
+  async function handle(request, url, { world: state }, send, response) {
     const [root, a, b, c] = url.pathname.replace(/^\/api\/v1\//, "").split("/");
     const get = request.method === "GET";
     const reply = (status, body) => (send(response, status, body), true);
     const missing = () => (send(response, 404, { title: "Introuvable", status: 404, code: "NOT_FOUND" }, "application/problem+json"), true);
+    const problem = (status, code) => (send(response, status, { title: code, status, code }, "application/problem+json"), true);
+    const period = { from: url.searchParams.get("from"), to: url.searchParams.get("to") };
     const page = items => {
       const size = Number(url.searchParams.get("size") ?? 20);
       const number = Number(url.searchParams.get("page") ?? 0);
@@ -42,53 +33,44 @@ export function createAdminBackend({ organizationId, sites, applications = [] })
       return JSON.parse(Buffer.concat(chunks).toString() || "{}");
     };
 
-    if (persona === "super-gerant") {
-      if (root === "organizations" && b === "sites") {
-        if (get) return page(state.sites);
-        const site = { id: randomUUID(), organizationId: a, openingHours: [], status: "ACTIVE", version: 1, ...(await body()) };
+    if (root === "organizations" && ["sites", "dashboard"].includes(b)) {
+      const sites = state.sites.filter(site => site.organizationId === a);
+      if (b === "sites") {
+        if (get) return page(sites.map(managedSite));
+        const organization = state.organizations.find(item => item.id === a);
+        const site = { openingHours: [], ...(await body()), id: randomUUID(), organizationId: a, organizationName: organization?.tradeName, verified: false, status: "ACTIVE", version: 1 };
         state.sites.push(site);
-        return reply(201, site);
+        return reply(201, managedSite(site));
       }
-      if (root === "organizations" && b === "dashboard") {
-        const range = { from: url.searchParams.get("from"), to: url.searchParams.get("to") };
-        const figures = state.sites.map((site, index) => ({ siteId: site.id, ...range, activeEnrollments: [42, 38, 20][index] ?? 0, pendingFiles: 2, lessonsPlanned: 10, lessonsCompleted: 8, grossCollected: money(500000), netCollected: money(475000), overdueAmount: money(0) }));
-        return reply(200, { organizationId: a, ...range, activeStudents: figures.reduce((sum, item) => sum + item.activeEnrollments, 0), examPassRatePercent: 78, grossCollected: money(1500000), netCollected: money(1425000), overdueAmount: money(60000), sites: figures });
-      }
-      if (root === "sites" && b === "assignments") {
-        if (get) return page(state.staff.filter(item => item.siteId === a && !item.revokedAt));
-        const input = await body();
-        const item = { id: randomUUID(), siteId: a, user: { id: input.userId, displayName: "Nouveau membre" }, role: input.role, licenceCategories: input.licenceCategories, startedAt: daysAgo(0) };
-        state.staff.push(item);
-        return reply(201, item);
-      }
-      if (root === "assignments" && b === "revocation") {
-        const item = state.staff.find(entry => entry.id === a);
-        if (!item) return missing();
-        item.revokedAt = daysAgo(0);
-        response.writeHead(204).end();
-        return true;
-      }
-      return false;
+      return reply(200, organizationFigures(state, a, period));
     }
 
-    const everyOrganization = [...state.organizations, ...applications];
+    const everyOrganization = state.organizations.map(item => ({ ...item, owner: undefined }));
     if (root === "organizations" && a && !b) {
       const found = everyOrganization.find(item => item.id === a);
       return found ? reply(200, found) : missing();
     }
-    if (root === "organizations" && b === "documents") return reply(200, [{ id: a, label: "Agrément ministériel", fileName: "agrement.pdf", uploadedAt: daysAgo(1) }]);
+    if (root === "organizations" && b === "documents") return reply(200, state.organizationDocuments.get(a) ?? []);
     if (root === "organization-documents") {
+      if (![...state.organizationDocuments.values()].flat().some(item => item.id === a)) return missing();
+      // Le contenu déposé n'est pas conservé : un PDF d'exemple le remplace.
       response.writeHead(200, { "content-type": "application/pdf" }).end(PDF);
       return true;
     }
     if (root !== "admin") return false;
-    if (a === "dashboard") return reply(200, { from: url.searchParams.get("from"), to: url.searchParams.get("to"), activeOrganizations: state.organizations.filter(item => item.status === "ACTIVE").length, activeEnrollments: 100, transactionCount: 12, transactionVolume: money(1500000), commissions: money(75000), openDisputes: 0 });
+    if (a === "dashboard") return reply(200, platformFigures(state, period));
     if (a === "organizations" && !b) return page(everyOrganization.filter(item => !url.searchParams.get("status") || item.status === url.searchParams.get("status")));
     if (a === "organizations" && c === "decisions") {
-      const found = everyOrganization.find(item => item.id === b);
+      const found = state.organizations.find(item => item.id === b);
       if (!found) return missing();
-      found.status = { APPROVE: "ACTIVE", REJECT: "REJECTED", SUSPEND: "SUSPENDED", REACTIVATE: "ACTIVE", DEACTIVATE: "DEACTIVATED" }[(await body()).decision];
-      return reply(200, found);
+      const { decision, reason } = await body();
+      const [from, to] = DECISIONS[decision] ?? [[]];
+      if (!from.includes(found.status)) return problem(409, "INVALID_STATUS_TRANSITION");
+      found.status = to;
+      // Le demandeur devient super-gérant après approbation (contrat, createOrganization).
+      if (decision === "APPROVE" && found.owner) state.roles.unshift({ id: randomUUID(), userId: found.owner, role: "SUPER_GERANT", organizationId: found.id, grantedAt: daysAgo(0) });
+      tell.applicationDecided(state, found, decision, reason);
+      return reply(200, { ...found, owner: undefined });
     }
     if (a === "reviews" && !b) return page(state.reviews.filter(item => !url.searchParams.get("status") || item.status === url.searchParams.get("status")));
     if (a === "reviews" && c === "moderation-decisions") {
@@ -113,11 +95,14 @@ export function createAdminBackend({ organizationId, sites, applications = [] })
     }
     if (a === "commission-schedules") {
       if (get) return page(state.schedules);
-      const item = { id: randomUUID(), versionNumber: state.schedules.length + 1, createdAt: daysAgo(0), ...(await body()) };
+      const input = await body();
+      // Un barème ne vaut que pour l'avenir : il ne touche pas les encaissements passés (RM-SADM-002).
+      if (!(Date.parse(input.effectiveFrom) > Date.now())) return problem(400, "VALIDATION_FAILED");
+      const item = { ...input, id: randomUUID(), versionNumber: state.schedules.length + 1, createdAt: daysAgo(0) };
       state.schedules.unshift(item);
       return reply(201, item);
     }
-    if (a === "commissions") return page(state.commissions);
+    if (a === "commissions") return page([...state.commissions].sort((x, y) => y.calculatedAt.localeCompare(x.calculatedAt)));
     return false;
   }
 

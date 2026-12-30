@@ -13,11 +13,11 @@ test("démarrer, terminer et noter une séance", async ({ page }) => {
   test.slow();
   await signInAsInstructor(page);
   await expect(page.getByRole("heading", { name: "Aujourd’hui" })).toBeVisible();
-  await page.getByRole("button", { name: /^Démarrer : Élève Fictif Un/ }).click();
-  await page.getByRole("button", { name: /^Terminer : Élève Fictif Un/ }).click();
-  await expect(page.getByRole("button", { name: /: Élève Fictif Un/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Démarrer : Luc Owona/ }).click();
+  await page.getByRole("button", { name: /^Terminer : Luc Owona/ }).click();
+  await expect(page.getByRole("button", { name: /: Luc Owona/ })).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Élève Fictif Un" }).click();
+  await page.getByRole("link", { name: "Luc Owona" }).click();
   const form = page.getByRole("form", { name: "Saisie des notes" });
   await expect(form.getByRole("button", { name: "Valider l’évaluation" })).toBeEnabled();
   await form.getByLabel("Véhicule (sur 5)").fill("9");

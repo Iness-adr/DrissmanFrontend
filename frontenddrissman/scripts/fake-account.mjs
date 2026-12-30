@@ -2,22 +2,17 @@
 import { randomUUID } from "node:crypto";
 
 export function createAccountBackend(port) {
-  const states = new Map();
   const photos = new Map();
 
-  function stateOf(token) {
-    if (!states.has(token)) {
-      const notifications = Array.from({ length: 23 }, (_, index) => {
-        const createdAt = new Date(Date.now() - index * 3_600_000).toISOString();
-        return { id: randomUUID(), title: `Notification ${index + 1}`, body: "Message de démonstration.", createdAt, ...(index < 3 ? {} : { readAt: createdAt }) };
-      });
-      states.set(token, {
-        profile: { userId: "00000000-0000-4000-8000-0000000000ff", firstName: "Awa", lastName: "Test", email: "awa.test@example.org", phone: "237 600000000" },
-        preferences: { email: true, sms: false, push: false },
-        notifications
+  /** Profil et préférences d'une personne dans un monde. */
+  function stateOf({ world: { accounts }, persona: { user } }) {
+    if (!accounts.has(user.id)) {
+      accounts.set(user.id, {
+        profile: { userId: user.id, firstName: user.firstName, lastName: user.lastName, email: `${user.firstName}.${user.lastName}@example.org`.normalize("NFD").replace(/[^\w.@]/g, "").toLowerCase(), phone: "237 600000000" },
+        preferences: { email: true, sms: false, push: false }
       });
     }
-    return states.get(token);
+    return accounts.get(user.id);
   }
 
   /** Photo servie sans jeton, à une adresse aléatoire. */
@@ -28,11 +23,12 @@ export function createAccountBackend(port) {
     response.end(found);
   }
 
-  async function handle(request, url, token, send, response) {
+  async function handle(request, url, session, send, response) {
     const path = url.pathname.replace(/^\/api\/v1/, "");
     const method = request.method;
     if (!["/me/profile", "/me/profile/photo", "/me/notifications", "/me/notifications/read-all", "/me/notification-preferences"].includes(path)) return false;
-    const state = stateOf(token);
+    const state = stateOf(session);
+    const notifications = session.world.notifications.get(session.persona.user.id) ?? [];
     const raw = async () => {
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
@@ -40,12 +36,12 @@ export function createAccountBackend(port) {
     };
 
     if (path === "/me/notifications/read-all") {
-      for (const item of state.notifications) item.readAt ??= new Date().toISOString();
+      for (const item of notifications) item.readAt ??= new Date().toISOString();
       response.writeHead(204).end();
       return true;
     }
     if (path === "/me/notifications") {
-      const items = state.notifications.filter(item => url.searchParams.get("unreadOnly") !== "true" || !item.readAt);
+      const items = notifications.filter(item => url.searchParams.get("unreadOnly") !== "true" || !item.readAt).reverse().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       const size = Number(url.searchParams.get("size") ?? 20);
       const page = Number(url.searchParams.get("page") ?? 0);
       return send(response, 200, { items: items.slice(page * size, (page + 1) * size), page, size, totalItems: items.length });

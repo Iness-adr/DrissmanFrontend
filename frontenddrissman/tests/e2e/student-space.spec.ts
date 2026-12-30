@@ -8,7 +8,7 @@ const FORBIDDEN = /\b(résultats? d.examen|avis)\b/i;
 async function signInAsStudent(page: Page) {
   await page.goto("/login");
   await page.getByRole("link", { name: "Se connecter" }).last().click();
-  await page.getByRole("button", { name: "Élève", exact: true }).click();
+  await page.getByRole("button", { name: "Nouvel élève", exact: true }).click();
   await expect(page).toHaveURL(/\/eleve/);
 }
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getAssignments } from "@/entities/staff/server";
-import { AddAssignment, RevokeAssignment } from "@/features/manage-staff";
+import { AddAssignment } from "@/features/manage-staff";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
 import { formatDate } from "@/shared/lib";
 import { EmptyState, Pagination, dashboardStyles as styles } from "@/shared/ui";
@@ -8,6 +8,7 @@ import { EmptyState, Pagination, dashboardStyles as styles } from "@/shared/ui";
 const PAGE_SIZE = 20;
 const ROLE_LABELS: Record<string, string> = { GERANT: "Gérant", MONITEUR: "Moniteur", SECRETAIRE: "Secrétaire" };
 
+/** Le contrat réserve la révocation au super-gérant (revokeAssignment) : le gérant consulte et affecte. */
 export async function StaffPage({ page }: { page: number }) {
   const { active } = await getActiveSite(await getSessionContext(), "GERANT");
   if (!active) return <EmptyState title="Aucun site" description="Aucun site n’est rattaché à votre compte." />;
@@ -37,7 +38,6 @@ export async function StaffPage({ page }: { page: number }) {
                     Disponibilités
                   </Link>
                 ) : null}
-                {assignment.role !== "GERANT" && !assignment.revokedAt ? <RevokeAssignment assignmentId={assignment.id} name={assignment.user.displayName} /> : null}
               </li>
             ))}
           </ul>

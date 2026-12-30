@@ -48,7 +48,7 @@ test("le super-gérant voit son réseau, ajoute un site et affecte un gérant", 
 test("le super-administrateur instruit une demande, modère et fixe un barème", async ({ page }) => {
   test.slow();
   await signInAs(page, "Super-administrateur", /\/admin/);
-  await page.getByRole("link", { name: "Voir : Auto-école Prestige" }).click();
+  await page.getByRole("link", { name: "Voir : Auto-école Les Palmiers" }).click();
   await page.getByRole("button", { name: "Voir : Agrément ministériel" }).click();
   await expect(page.getByRole("link", { name: "Télécharger" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -63,7 +63,7 @@ test("le super-administrateur instruit une demande, modère et fixe un barème",
   const form = page.getByRole("form", { name: "Nouveau barème" });
   await expect(form.getByRole("button", { name: "Enregistrer le barème" })).toBeEnabled();
   await form.getByLabel("Taux (%)").fill("6,5");
-  await form.getByLabel("En vigueur à partir du").fill("2027-01-01");
+  await form.getByLabel("En vigueur à partir du").fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
   await form.getByRole("button", { name: "Enregistrer le barème" }).click();
   await expect(page.getByText("6,5 %")).toBeVisible();
 });

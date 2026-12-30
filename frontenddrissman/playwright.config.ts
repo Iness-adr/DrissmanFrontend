@@ -23,7 +23,8 @@ export default defineConfig({
     {
       command: "node scripts/fake-kernel.mjs",
       url: `${fakeKernel}/health`,
-      env: { FAKE_KERNEL_PORT: String(fakeKernelPort) },
+      // Chaque connexion reçoit ses propres données : les tests ne se gênent pas (voir scripts/fake-store.mjs).
+      env: { FAKE_KERNEL_PORT: String(fakeKernelPort), FAKE_DEMO_MODE: "isolated" },
       reuseExistingServer: !isCI
     },
     {

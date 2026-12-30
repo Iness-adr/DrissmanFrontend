@@ -1,5 +1,6 @@
 // Faux backend de l'inscription d'une auto-école (développement et tests seulement). Forfaits et données fictifs.
 import { randomUUID } from "node:crypto";
+import { tell } from "./fake-notifications.mjs";
 
 export const PLANS = [
   { code: "ESSENTIEL", name: "Essentiel", tagline: "Présentez votre auto-école en ligne.", monthlyPrice: { amount: 49900, currency: "XAF" }, features: ["Fiche établissement", "Support de base"], popular: false },
@@ -7,15 +8,15 @@ export const PLANS = [
   { code: "RESEAU", name: "Réseau", tagline: "Développez votre réseau.", monthlyPrice: { amount: 149900, currency: "XAF" }, features: ["Multi-sites", "Accompagnement dédié"], popular: false }
 ];
 
-/** `applications` est partagé avec l'administration, qui instruit les demandes. */
-export function createSchoolBackend(applications) {
-  const documents = new Map();
-
+/** Les demandes rejoignent les organisations du monde : l'administration les instruit. */
+export function createSchoolBackend() {
   /** Retourne `true` si la requête a été traitée. */
-  async function handle(request, url, token, send, response) {
+  async function handle(request, url, { world, persona }, send, response) {
+    const { organizations: applications, organizationDocuments: documents } = world;
+    const owner = persona.user.id;
     const path = url.pathname.replace(/^\/api\/v1/, "");
     const reply = (status, body) => (send(response, status, body), true);
-    const own = applications.filter(item => item.owner === token);
+    const own = applications.filter(item => item.owner === owner);
     const publicView = item => ({ ...item, owner: undefined });
     const read = async () => {
       const chunks = [];
@@ -27,8 +28,9 @@ export function createSchoolBackend(applications) {
     if (path === "/organizations" && request.method === "POST") {
       const input = JSON.parse((await read()).toString() || "{}");
       if (!request.headers["idempotency-key"]) return reply(400, { title: "Clé absente", status: 400, code: "VALIDATION_FAILED" });
-      const item = { owner: token, id: randomUUID(), ...input, status: "PENDING", createdAt: new Date().toISOString() };
+      const item = { owner, id: randomUUID(), ...input, status: "PENDING", createdAt: new Date().toISOString() };
       applications.push(item);
+      tell.applicationReceived(world, item);
       return reply(201, publicView(item));
     }
     const match = /^\/organizations\/([^/]+)\/documents$/.exec(path);

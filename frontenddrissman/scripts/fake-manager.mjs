@@ -1,67 +1,23 @@
 // Faux backend du gérant (développement et tests seulement) : offres, planning, flotte, personnel, activation.
 import { randomUUID } from "node:crypto";
-
-const ORGANIZATION = "00000000-0000-4000-8000-00000000000a";
-const iso = value => new Date(value).toISOString();
-const money = amount => ({ amount, currency: "XAF" });
-
-/** Lendemain à 09:00, heure de Douala (08:00 UTC). */
-function tomorrow(hourUtc) {
-  const date = new Date(Date.now() + 86_400_000);
-  date.setUTCHours(hourUtc, 0, 0, 0);
-  return date.getTime();
-}
+import { firstInstallmentPaid, iso, receivablesOf, siteFigures } from "./fake-finance.mjs";
+import { tell } from "./fake-notifications.mjs";
+import { checkLesson, creditQuotas, declareUnavailability, searchSlots } from "./fake-planning.mjs";
+import { managedOffer, REQUIRED_DOCUMENTS } from "./fake-seed.mjs";
 
 export function createManagerBackend(enrollmentBackend) {
-  const states = new Map();
-
-  function stateOf(token) {
-    if (!states.has(token)) states.set(token, { sites: new Set(), offers: [], lessons: [], vehicles: [], assignments: [], availability: new Map(), unavailabilities: new Map(), replay: new Map() });
-    return states.get(token);
-  }
-
-  function seed(state, enrollments, siteId) {
-    if (state.sites.has(siteId)) return;
-    state.sites.add(siteId);
-    const instructor = { id: randomUUID(), displayName: "Moniteur Kamga" };
-    const vehicle = { id: randomUUID(), siteId, registration: "LT-001-AA", brand: "Toyota", model: "Yaris", licenceCategories: ["B"], trackingEnabled: false, version: 1 };
-    state.vehicles.push(vehicle);
-    for (const [user, role, licenceCategories] of [[instructor, "MONITEUR", ["B"]], [{ id: randomUUID(), displayName: "Secrétaire Ngo" }, "SECRETAIRE"]]) {
-      state.assignments.push({ id: randomUUID(), siteId, user, role, ...(licenceCategories ? { licenceCategories } : {}), startedAt: iso(Date.now() - 86_400_000) });
-    }
-    const dossier = (name, status) => {
-      const id = randomUUID();
-      const installmentId = randomUUID();
-      const enrollment = {
-        id, student: { id: randomUUID(), displayName: name }, organizationId: ORGANIZATION, siteId, offerVersionId: randomUUID(), quoteId: randomUUID(), licenceCategory: "B",
-        status, fileStatus: "COMPLETE", createdAt: iso(Date.now()), submittedAt: iso(Date.now()),
-        documents: [{ id: randomUUID(), documentType: "IDENTITY_DOCUMENT", versionNumber: 1, fileName: "piece.pdf", status: "VALID", uploadedAt: iso(Date.now()) }],
-        payments: [], account: { enrollmentId: id, netDue: money(75000), paid: money(75000), adjustments: money(0), balance: money(0), charges: [], installments: [{ id: installmentId, rank: 1, amount: money(75000), dueDate: iso(Date.now()).slice(0, 10), status: "PAID" }] }
-      };
-      enrollments.set(id, enrollment);
-      return enrollment;
-    };
-    dossier("Candidate Golf", "SUBMITTED");
-    const student = dossier("Candidat Hotel", "ACTIVE");
-    state.lessons.push(makeLesson(student, instructor, vehicle, tomorrow(8), tomorrow(10), "Carrefour Akwa"));
-    state.offers.push(
-      { id: randomUUID(), siteId, versionId: randomUUID(), versionNumber: 1, status: "DRAFT", name: "Permis B brouillon", licenceCategory: "B", trainingPrice: money(100000), examFee: money(25000), examFeeIncluded: true, totalPrice: money(125000), theoryMinutes: 1200, practicalMinutes: 1200, includedServices: ["Code"], excludedServices: [], cancellationPolicy: "24 h à l’avance.", lateCancellationDeductionPercent: 50, refundPolicy: "Aucun remboursement.", installments: [{ rank: 1, amount: money(125000), dueDaysAfterSubmission: 0 }], validFrom: iso(Date.now()), validUntil: iso(Date.now() + 31_536_000_000), version: 1 }
-    );
-  }
-
   function makeLesson(enrollment, instructor, vehicle, start, end, meetingPoint) {
     return { id: randomUUID(), enrollmentId: enrollment.id, siteId: enrollment.siteId, student: enrollment.student, instructor, vehicle: { id: vehicle.id, registration: vehicle.registration }, startsAt: iso(start), endsAt: iso(end), durationMinutes: Math.round((end - start) / 60_000), meetingPoint, status: "PLANNED", version: 1 };
   }
 
-  async function handle(request, url, token, send, response) {
-    const state = stateOf(token);
-    const enrollmentState = enrollmentBackend.stateOf(token);
+  async function handle(request, url, session, send, response) {
+    const state = session.world;
     const parts = url.pathname.replace(/^\/api\/v1/, "").split("/").filter(Boolean);
     const [root, id, sub] = parts;
     const method = request.method;
 
     const reply = (status, body, headers = {}) => {
-      response.writeHead(status, { "Content-Type": status >= 400 ? "application/problem+json" : "application/json", ...headers });
+      response.writeHead(status, { ...(body === undefined ? {} : { "Content-Type": status >= 400 ? "application/problem+json" : "application/json" }), ...headers });
       response.end(body === undefined ? "" : JSON.stringify(body));
     };
     const fail = (status, code, extra = {}) => reply(status, { title: code, status, code, ...extra });
@@ -78,72 +34,56 @@ export function createManagerBackend(enrollmentBackend) {
       return JSON.parse(Buffer.concat(chunks).toString() || "{}");
     };
 
-    if (root === "sites" && ["offers", "lessons", "vehicles", "assignments", "available-slots", "enrollments", "dashboard", "payments", "receivables"].includes(sub)) {
-      enrollmentState.seeded = true; // pas de données du secrétariat pour le gérant
-      seed(state, enrollmentState.enrollments, id);
-    }
-
-    // --- Finances (montants fictifs, stables d'un appel à l'autre)
-    if (root === "sites" && sub === "dashboard") {
-      const from = url.searchParams.get("from") ?? iso(Date.now()).slice(0, 10);
-      const net = 700_000 + (Number(from.slice(5, 7)) % 6) * 90_000;
-      return reply(200, { siteId: id, from, to: url.searchParams.get("to") ?? from, activeEnrollments: 1, pendingFiles: 0, lessonsPlanned: 4, lessonsCompleted: 2, grossCollected: money(net + 25_000), netCollected: money(net), overdueAmount: money(120_000) });
-    }
+    // --- Finances
+    if (root === "sites" && sub === "dashboard") return reply(200, siteFigures(state, id, { from: url.searchParams.get("from"), to: url.searchParams.get("to") }));
     if (root === "sites" && sub === "payments") {
-      return page([["ORANGE_MONEY", "SUCCEEDED", 75_000], ["MTN_MOBILE_MONEY", "SUCCEEDED", 140_000], ["CARD", "PENDING", 50_000]].map(([method, status, amount], index) => ({ id: randomUUID(), enrollmentId: randomUUID(), installmentId: randomUUID(), amount: money(amount), method, status, createdAt: iso(Date.now() - index * 86_400_000) })));
+      const { status, from, to } = Object.fromEntries(url.searchParams);
+      const found = [...state.enrollments.values()].filter(item => item.siteId === id).flatMap(item => item.payments.map(entry => entry.payment));
+      return page(found.filter(item => (!status || item.status === status) && (!from || item.createdAt.slice(0, 10) >= from.slice(0, 10)) && (!to || item.createdAt.slice(0, 10) <= to.slice(0, 10))).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     }
     if (root === "sites" && sub === "receivables") {
-      const rows = [["Candidat Hotel", 80_000, 12], ["Candidate Golf", 40_000, 0]].map(([name, amount, daysLate]) => ({ enrollmentId: randomUUID(), student: { id: randomUUID(), displayName: name }, installment: { id: randomUUID(), rank: 2, amount: money(amount), dueDate: iso(Date.now() - daysLate * 86_400_000).slice(0, 10), status: daysLate ? "OVERDUE" : "DUE" }, daysLate }));
+      const rows = receivablesOf(state, id);
       return page(url.searchParams.get("overdueOnly") === "true" ? rows.filter(row => row.daysLate > 0) : rows);
     }
 
     // --- Offres
     if (root === "sites" && sub === "offers") {
-      if (method === "GET") return page(state.offers.filter(item => item.siteId === id && (!url.searchParams.get("status") || item.status === url.searchParams.get("status"))));
+      if (method === "GET") return page(state.offers.filter(item => item.siteId === id && (!url.searchParams.get("status") || item.status === url.searchParams.get("status"))).map(managedOffer));
       const input = await body();
       if (input.installments.reduce((total, item) => total + item.amount.amount, 0) !== input.totalPrice.amount) return fail(422, "INSTALLMENTS_TOTAL_MISMATCH");
-      const offer = { ...input, id: randomUUID(), siteId: id, versionId: randomUUID(), versionNumber: 1, status: "DRAFT", version: 1 };
+      const offer = { ...input, id: randomUUID(), siteId: id, offerVersionId: randomUUID(), versionNumber: 1, status: "DRAFT", version: 1, requiredDocuments: [...new Set([...REQUIRED_DOCUMENTS, ...(input.additionalDocuments ?? [])])] };
       state.offers.push(offer);
-      return reply(201, offer);
+      return reply(201, managedOffer(offer));
     }
     if (root === "offers") {
       const offer = state.offers.find(item => item.id === id);
       if (!offer) return false;
-      if (!sub && method === "GET") return tagged(offer);
+      if (!sub && method === "GET") return tagged(managedOffer(offer));
       if (!sub && method === "PUT") {
         const input = await body();
         if (offer.status !== "DRAFT") return fail(409, "OFFER_NOT_EDITABLE");
         if (stale(offer)) return fail(412, "VERSION_CONFLICT");
         Object.assign(offer, input, { version: offer.version + 1 });
-        return tagged(offer);
+        return tagged(managedOffer(offer));
       }
       if (sub === "publication") {
         if (offer.status !== "DRAFT") return fail(409, "OFFER_NOT_DRAFT");
         Object.assign(offer, { status: "PUBLISHED", publishedAt: iso(Date.now()), version: offer.version + 1 });
-        return reply(200, offer);
+        const site = state.sites.find(item => item.id === offer.siteId);
+        if (!site.licenceCategories.includes(offer.licenceCategory)) site.licenceCategories.push(offer.licenceCategory);
+        return reply(200, managedOffer(offer));
       }
       if (sub === "withdrawal") {
         if (offer.status !== "PUBLISHED") return fail(409, "OFFER_NOT_PUBLISHED");
         Object.assign(offer, { status: "WITHDRAWN", version: offer.version + 1 });
-        return reply(200, offer);
+        return reply(200, managedOffer(offer));
       }
-      if (sub === "versions" && method === "GET") return page([offer]);
+      if (sub === "versions" && method === "GET") return page([managedOffer(offer)]);
     }
 
     // --- Planning
-    const conflictFor = (input, ignore) => {
-      const clash = state.lessons.find(item => item.id !== ignore && item.status === "PLANNED" && (item.instructor.id === input.instructorId || item.vehicle.id === input.vehicleId) && Date.parse(input.startsAt) < Date.parse(item.endsAt) && Date.parse(item.startsAt) < Date.parse(input.endsAt));
-      if (!clash) return null;
-      const length = Date.parse(input.endsAt) - Date.parse(input.startsAt);
-      const start = Date.parse(clash.endsAt);
-      const instructor = state.assignments.find(item => item.user.id === input.instructorId)?.user;
-      return {
-        conflicts: [{ resource: clash.instructor.id === input.instructorId ? "INSTRUCTOR" : "VEHICLE", resourceId: clash.instructor.id === input.instructorId ? clash.instructor.id : clash.vehicle.id, startsAt: clash.startsAt, endsAt: clash.endsAt }],
-        alternatives: [{ startsAt: iso(start), endsAt: iso(start + length), instructor, vehicleId: input.vehicleId }]
-      };
-    };
     const once = async (scope, run) => {
-      const key = `${scope}:${request.headers["idempotency-key"]}`;
+      const key = `${session.persona.user.id}:${scope}:${request.headers["idempotency-key"]}`;
       if (!request.headers["idempotency-key"]) return fail(400, "VALIDATION_FAILED");
       const known = state.replay.get(key);
       if (known) return reply(known.status, known.body);
@@ -160,55 +100,55 @@ export function createManagerBackend(enrollmentBackend) {
       }
       const input = await body();
       return once("plan", () => {
-        const conflict = conflictFor(input);
-        if (conflict) return problemOf(409, "SCHEDULE_CONFLICT", conflict);
-        const enrollment = enrollmentState.enrollments.get(input.enrollmentId);
-        const instructor = state.assignments.find(item => item.user.id === input.instructorId)?.user;
-        const vehicle = state.vehicles.find(item => item.id === input.vehicleId);
-        if (enrollment?.status !== "ACTIVE") return problemOf(422, "ENROLLMENT_NOT_ACTIVE");
+        const { status, code, enrollment, instructor, vehicle, ...details } = checkLesson(state, id, input);
+        if (code) return problemOf(status, code, details);
         const lesson = makeLesson(enrollment, instructor, vehicle, Date.parse(input.startsAt), Date.parse(input.endsAt), input.meetingPoint);
         state.lessons.push(lesson);
+        tell.lessonPlanned(state, lesson);
         return { status: 201, body: lesson };
       });
     }
     if (root === "sites" && sub === "available-slots") {
-      const from = new Date(url.searchParams.get("from")).getTime();
-      const start = from + 13 * 3_600_000;
-      const instructor = state.assignments.find(item => item.role === "MONITEUR" && item.siteId === id)?.user;
-      return reply(200, [{ startsAt: iso(start), endsAt: iso(start + Number(url.searchParams.get("durationMinutes")) * 60_000), instructor, vehicleId: state.vehicles.find(item => item.siteId === id)?.id }]);
+      const slots = searchSlots(state, id, url.searchParams);
+      return slots ? reply(200, slots) : fail(400, "VALIDATION_FAILED");
     }
-    if (root === "lessons") {
+    if (root === "lessons" && (!sub || ["cancellation", "rescheduling"].includes(sub))) {
       const lesson = state.lessons.find(item => item.id === id);
       if (!lesson) return false;
       if (!sub) return tagged(lesson);
       const input = await body();
       if (sub === "cancellation") {
         if (stale(lesson)) return fail(412, "VERSION_CONFLICT");
+        if (lesson.status !== "PLANNED") return fail(409, "INVALID_STATUS_TRANSITION");
         Object.assign(lesson, { status: "CANCELLED", version: lesson.version + 1 });
+        tell.lessonCancelled(state, lesson);
         return reply(200, lesson);
       }
       if (sub === "rescheduling") {
         return once(`move:${lesson.id}`, () => {
           if (stale(lesson)) return problemOf(412, "VERSION_CONFLICT");
-          const conflict = conflictFor(input, lesson.id);
-          if (conflict) return problemOf(409, "SCHEDULE_CONFLICT", conflict);
-          Object.assign(lesson, { startsAt: input.startsAt, endsAt: input.endsAt, durationMinutes: Math.round((Date.parse(input.endsAt) - Date.parse(input.startsAt)) / 60_000), version: lesson.version + 1 });
+          if (lesson.status !== "PLANNED") return problemOf(409, "INVALID_STATUS_TRANSITION");
+          const { status, code, enrollment, instructor, vehicle, ...details } = checkLesson(state, lesson.siteId, input, lesson);
+          if (code) return problemOf(status, code, details);
+          const before = { ...lesson };
+          Object.assign(lesson, { student: enrollment.student, instructor, vehicle: { id: vehicle.id, registration: vehicle.registration }, startsAt: iso(input.startsAt), endsAt: iso(input.endsAt), durationMinutes: Math.round((Date.parse(input.endsAt) - Date.parse(input.startsAt)) / 60_000), version: lesson.version + 1 });
+          tell.lessonMoved(state, lesson, before);
           return { status: 200, body: lesson };
         });
       }
     }
 
     // --- Moniteurs, véhicules, personnel
-    const unavailability = async () => {
-      const item = { id: randomUUID(), ...(await body()), impactedLessons: [] };
-      item.impactedLessons = state.lessons.filter(lesson => lesson.status === "PLANNED" && (lesson.instructor.id === id || lesson.vehicle.id === id) && item.startsAt < lesson.endsAt && lesson.startsAt < item.endsAt);
-      state.unavailabilities.set(item.id, item);
-      return reply(201, item);
+    const unavailability = async siteIds => {
+      const input = await body();
+      if (!(Date.parse(input.endsAt) > Date.parse(input.startsAt)) || !input.reason?.trim()) return fail(400, "VALIDATION_FAILED");
+      return reply(201, declareUnavailability(state, id, siteIds, input));
     };
     if (root === "instructors") {
-      if (sub === "unavailabilities") return unavailability();
+      if (sub === "unavailabilities") return unavailability(state.assignments.filter(item => item.user.id === id && !item.revokedAt).map(item => item.siteId));
       if (method === "GET") return reply(200, state.availability.get(id) ?? []);
       const input = await body();
+      if (!session.assignments.some(item => item.role === "GERANT" && item.siteId === input.siteId)) return fail(403, "FORBIDDEN");
       state.availability.set(id, [...(state.availability.get(id) ?? []).filter(item => item.siteId !== input.siteId), input]);
       return reply(200, input);
     }
@@ -217,8 +157,9 @@ export function createManagerBackend(enrollmentBackend) {
       return reply(204);
     }
     if ((root === "sites" && sub === "vehicles") || root === "vehicles") {
-      if (root === "vehicles" && sub === "unavailabilities") return unavailability();
       const vehicle = root === "vehicles" ? state.vehicles.find(item => item.id === id) : null;
+      if (vehicle && sub === "unavailabilities") return unavailability([vehicle.siteId]);
+      if (sub && root === "vehicles") return false;
       if (method === "GET") return vehicle ? tagged(vehicle) : page(state.vehicles.filter(item => item.siteId === id));
       const input = await body();
       if (state.vehicles.some(item => item !== vehicle && item.registration === input.registration)) return fail(409, "REGISTRATION_ALREADY_EXISTS");
@@ -235,8 +176,11 @@ export function createManagerBackend(enrollmentBackend) {
       const role = url.searchParams.get("role");
       if (method === "GET") return page(state.assignments.filter(item => item.siteId === id && (!role || item.role === role)));
       const input = await body();
+      // Seul le super-gérant nomme un gérant (contrat, createAssignment).
+      if (input.role === "GERANT" && !session.assignments.some(item => item.role === "SUPER_GERANT")) return fail(403, "FORBIDDEN");
+      if (input.role === "MONITEUR" && !input.licenceCategories?.length) return fail(422, "LICENCE_CATEGORIES_REQUIRED");
       if (state.assignments.some(item => item.siteId === id && item.user.id === input.userId && !item.revokedAt)) return fail(409, "ASSIGNMENT_ALREADY_EXISTS");
-      const created = { id: randomUUID(), siteId: id, user: { id: input.userId, displayName: "Nouveau compte" }, role: input.role, licenceCategories: input.licenceCategories, startedAt: iso(Date.now()) };
+      const created = { id: randomUUID(), siteId: id, user: { id: input.userId, displayName: state.users.get(input.userId) ?? "Nouveau membre" }, role: input.role, licenceCategories: input.licenceCategories, startedAt: iso(Date.now()) };
       state.assignments.push(created);
       return reply(201, created);
     }
@@ -244,22 +188,30 @@ export function createManagerBackend(enrollmentBackend) {
       const assignment = state.assignments.find(item => item.id === id);
       if (!assignment) return false;
       assignment.revokedAt = iso(Date.now());
-      return reply(200, assignment);
+      return reply(204);
     }
 
     // --- Inscriptions
     if (root === "enrollments" && (sub === "activation" || sub === "instructor")) {
-      const enrollment = enrollmentState.enrollments.get(id);
+      const enrollment = state.enrollments.get(id);
       if (!enrollment) return false;
       if (sub === "instructor") {
         const input = await body();
-        enrollment.instructor = state.assignments.find(item => item.user.id === input.instructorId)?.user;
+        const assignment = state.assignments.find(item => item.siteId === enrollment.siteId && item.user.id === input.instructorId && item.role === "MONITEUR" && !item.revokedAt);
+        if (!assignment?.licenceCategories?.includes(enrollment.licenceCategory)) return fail(422, "INSTRUCTOR_NOT_QUALIFIED");
+        enrollment.instructor = assignment.user;
+        tell.instructorAssigned(state, enrollment);
       } else {
         if (enrollment.status !== "SUBMITTED") return fail(409, "INVALID_STATUS_TRANSITION");
         if (enrollment.fileStatus !== "COMPLETE") return fail(422, "ENROLLMENT_FILE_INCOMPLETE");
+        // Première échéance réellement encaissée (RM-GER-002) ; une seule inscription active par permis (RM-005).
+        if (!firstInstallmentPaid(enrollment)) return fail(422, "FIRST_INSTALLMENT_UNPAID");
+        if ([...state.enrollments.values()].some(item => item !== enrollment && item.status === "ACTIVE" && item.student.id === enrollment.student.id && item.licenceCategory === enrollment.licenceCategory)) return fail(409, "ACTIVE_ENROLLMENT_EXISTS");
         Object.assign(enrollment, { status: "ACTIVE", activatedAt: iso(Date.now()) });
+        creditQuotas(state, enrollment);
+        tell.enrollmentActivated(state, enrollment);
       }
-      return reply(200, Object.fromEntries(Object.entries(enrollment).filter(([key]) => !["documents", "payments", "account"].includes(key))));
+      return reply(200, enrollmentBackend.publicEnrollment(enrollment));
     }
     return false;
   }

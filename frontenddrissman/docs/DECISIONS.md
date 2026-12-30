@@ -337,3 +337,18 @@ Cette demande **remplace la maquette 05** pour l'accueil et l'en-tête de la vit
 - **Slogan** : proposition à valider. Je n'ai pas pu consulter la page d'accueil de référence citée dans la demande.
 - **Pied de page** : quatre colonnes (présentation, plateforme, auto-écoles, aide) et une ligne de droits. Pas de réseaux sociaux ni de pages légales : aucun compte ni texte n'existe encore.
 - **« À propos »** `/a-propos` : texte sans chiffre ni promesse non vérifiable, à faire valider.
+
+## Données de démonstration partagées (lot 1, 30/12/2026, demande explicite)
+Le faux backend lit et écrit une seule source de données, commune à tous les profils. Le contrat officiel, le client généré et l'architecture ne changent pas.
+- **En mémoire seulement** : rien n'est écrit sur le disque. La remise à zéro se fait depuis la page de choix du profil. Les tests gardent des données séparées (`FAKE_DEMO_MODE=isolated`).
+- **Droits** : le rôle vient de `x-actors` du contrat (403), puis le périmètre est vérifié (404, sans révéler que la donnée existe). **Exception** : le demandeur d'une auto-école lit sa demande et dépose ses pièces avant l'approbation, ce que le contrat réserve au super-gérant (question déjà posée au backend).
+- **Planning** : conflits d'élève, de moniteur et de véhicule, avec les maintenances et les absences. Hors des plages d'un moniteur, un créneau n'est jamais proposé, mais une saisie du gérant est acceptée. **Question au backend** : les disponibilités de l'élève n'existent pas au contrat.
+- **Conflit** : l'écran dit « indisponible », car la réponse ne distingue pas une séance d'une maintenance.
+- **Révocation** : le bouton « Révoquer » est retiré chez le gérant, le contrat la réservant au super-gérant.
+- **Activation** : dossier complet, première échéance encaissée (RM-GER-002), une seule inscription active par permis (RM-005).
+- **Totaux** : calculés depuis les paiements, les inscriptions et les séances. Net = brut moins la commission. **Hypothèse** : hors taxes = montant ÷ 1,1925 ; le contrat dit la règle de taxe « non définie ». **Question au backend.**
+- **Commissions** : barème en vigueur le jour du paiement ; un nouveau barème doit être futur et ne change pas le passé (RM-SADM-002).
+- **Taux de réussite du réseau** : retiré, faute de résultats d'examen dans les données (le champ est facultatif au contrat).
+- **Approbation d'une auto-école** : le demandeur devient super-gérant (contrat, `createOrganization`). La **suspension** ne retire l'auto-école que de la vitrine ; ses effets sur les inscriptions en cours ne sont pas précisés. **Question au backend.**
+- **Notifications** : imposées pour une pièce rejetée, un dossier complet et une absence constatée ; ajoutées pour les autres passages d'un profil à l'autre (paiement, activation, séances, notes, justificatifs, demandes d'auto-école). À valider.
+- **Fichiers** : le contenu déposé n'est pas conservé, un PDF d'exemple le remplace à la lecture.

@@ -3,13 +3,13 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Tunnel d'inscription et de paiement, de l'offre au premier versement, avec le faux backend.
 const OFFER = "00000000-0000-4000-b000-000000000001";
-const UNAVAILABLE_OFFER = "00000000-0000-4000-b000-000000000003";
+const UNAVAILABLE_OFFER = "00000000-0000-4000-b000-000000000007";
 const PAYMENT_TIMEOUT = 20_000;
 
 async function signInAsStudent(page: Page) {
   await page.goto("/login");
   await page.getByRole("link", { name: "Se connecter" }).last().click();
-  await page.getByRole("button", { name: "Élève", exact: true }).click();
+  await page.getByRole("button", { name: "Nouvel élève", exact: true }).click();
   await expect(page).toHaveURL(/\/eleve/);
 }
 

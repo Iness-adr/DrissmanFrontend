@@ -15,14 +15,14 @@ async function expectNoViolations(page: Page) {
   expect(results.violations.map(violation => `${violation.id} : ${violation.nodes.map(node => node.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 
-test("le gérant arrive sur son menu, change de site puis se déconnecte", async ({ page, context }) => {
+test("le gérant arrive sur son menu, change de site puis se déconnecte", async ({ page, context, baseURL }) => {
   // Parcours long : en développement, Next compile chaque route au premier appel.
   test.slow();
   await page.goto("/gerant/offres");
   await expect(page).toHaveURL(/\/login\?next=%2Fgerant%2Foffres$/);
   await signIn(page, "Gérant (deux sites)", page.url());
 
-  await expect(page).toHaveURL("http://localhost:3000/gerant/offres");
+  await expect(page).toHaveURL(`${baseURL}/gerant/offres`);
   await expect(page.getByRole("heading", { level: 1, name: "Offres" })).toBeVisible();
   await expect(menu(page, "Gérant")).toHaveText(["Tableau de bord", "Finances", "Planning du site", "Véhicules", "Offres", "Inscriptions", "Personnel"]);
 
@@ -32,17 +32,17 @@ test("le gérant arrive sur son menu, change de site puis se déconnecte", async
   expect(await page.content()).not.toContain(session!.value);
 
   const sites = page.getByRole("combobox", { name: "Site actif" });
-  await expect(sites.getByRole("option")).toHaveText(["Site Akwa", "Site Bonamoussadi"]);
-  await sites.selectOption({ label: "Site Bonamoussadi" });
+  await expect(sites.getByRole("option")).toHaveText(["Auto-école Démo – Akwa", "Auto-école Démo – Bonamoussadi"]);
+  await sites.selectOption({ label: "Auto-école Démo – Bonamoussadi" });
   await page.reload();
-  await expect(sites.locator("option:checked")).toHaveText("Site Bonamoussadi");
+  await expect(sites.locator("option:checked")).toHaveText("Auto-école Démo – Bonamoussadi");
 
   // Le navigateur passe par le relais, qui ajoute lui-même le jeton.
   expect(await page.evaluate(async () => (await fetch("/api/bff/api/v1/me/context")).status)).toBe(200);
   await expectNoViolations(page);
 
   await page.getByRole("button", { name: "Se déconnecter" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/");
+  await expect(page).toHaveURL(`${baseURL}/`);
   await page.goto("/gerant");
   await expect(page).toHaveURL(/\/login/);
 });

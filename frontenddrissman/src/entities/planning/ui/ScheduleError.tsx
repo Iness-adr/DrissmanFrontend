@@ -5,17 +5,21 @@ import type { Resources } from "./SlotFields";
 
 const RESOURCE_LABELS: Record<SlotConflict["resource"], string> = { STUDENT: "Élève", INSTRUCTOR: "Moniteur", VEHICLE: "Véhicule" };
 
-/** Erreur de planification. Pour un conflit : ressources occupées et créneaux proposés par le serveur. */
+/** Erreur de planification. Pour un conflit : ressources indisponibles et créneaux proposés par le serveur. */
 export function ScheduleError({ error, resources, onPick, onRetry }: { error: ApiError; resources: Resources; onPick: (slot: Slot) => void; onRetry: () => void }) {
   if (error.code !== "SCHEDULE_CONFLICT") return <ApiErrorPanel error={error} onRetry={onRetry} />;
-  const name = (conflict: SlotConflict) =>
-    conflict.resource === "INSTRUCTOR" ? resources.instructors.find(item => item.id === conflict.resourceId)?.name : resources.vehicles.find(item => item.id === conflict.resourceId)?.registration;
+  // Le contrat ne dit pas si la ressource est en séance ou en maintenance : « indisponible » convient aux deux.
+  const name = ({ resource, resourceId }: SlotConflict) => {
+    if (resource === "INSTRUCTOR") return resources.instructors.find(item => item.id === resourceId)?.name;
+    if (resource === "VEHICLE") return resources.vehicles.find(item => item.id === resourceId)?.registration;
+    return undefined;
+  };
   return (
     <Alert variant="error" title={error.message}>
       <ul>
         {error.conflicts.map(conflict => (
           <li key={`${conflict.resource}-${conflict.startsAt}`}>
-            {RESOURCE_LABELS[conflict.resource]} {name(conflict)} déjà occupé : {formatSlot(conflict)}
+            {[RESOURCE_LABELS[conflict.resource], name(conflict), "indisponible"].filter(Boolean).join(" ")} : {formatSlot(conflict)}
           </li>
         ))}
       </ul>

@@ -2,11 +2,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 // Profil, notifications et pages statiques avec le faux backend.
-async function signIn(page: Page) {
+async function signIn(page: Page, persona = "Élève", home = /\/eleve/) {
   await page.goto("/login");
   await page.getByRole("link", { name: "Se connecter" }).last().click();
-  await page.getByRole("button", { name: "Élève", exact: true }).click();
-  await expect(page).toHaveURL(/\/eleve/);
+  await page.getByRole("button", { name: persona, exact: true }).click();
+  await expect(page).toHaveURL(home);
 }
 
 async function expectNoViolations(page: Page) {
@@ -46,7 +46,8 @@ test("profil : modification, photo refusée puis acceptée, préférences", asyn
 
 test("notifications : cloche, pagination et filtre non lues", async ({ page }) => {
   test.slow();
-  await signIn(page);
+  // Ce compte technique a de quoi remplir trois pages.
+  await signIn(page, "Gérant et moniteur", /\/(espace|gerant|moniteur)/);
   await page.getByRole("link", { name: "Notifications, 3 non lues" }).click();
   const list = page.getByRole("list", { name: "Liste des notifications" });
   await expect(list.getByRole("listitem")).toHaveCount(10);

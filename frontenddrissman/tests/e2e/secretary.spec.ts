@@ -26,7 +26,7 @@ async function expectNoViolations(page: Page) {
 test("pièce rejetée → dossier incomplet", async ({ page }) => {
   test.slow();
   await signInAsSecretary(page);
-  await openDossier(page, "Candidate Alpha");
+  await openDossier(page, "Fabrice Nlend");
 
   // Aucun « Valider » global : la décision se prend pièce par pièce, puis sur le dossier.
   await expect(page.getByRole("button", { name: "Valider", exact: true })).toHaveCount(0);
@@ -48,13 +48,13 @@ test("pièce rejetée → dossier incomplet", async ({ page }) => {
   await expect(page.getByText("Nouvelle photo demandée")).toBeVisible();
 
   await page.goto("/secretaire/dossiers?fileStatus=INCOMPLETE");
-  await expect(page.getByRole("rowheader")).toHaveText(["Candidate Alpha"]);
+  await expect(page.getByRole("rowheader")).toHaveText(["Fabrice Nlend", "Hervé Simo"]);
 });
 
 test("dossier complet refusé tant qu'une pièce n'est pas validée, accepté ensuite", async ({ page }) => {
   test.slow();
   await signInAsSecretary(page);
-  await openDossier(page, "Candidat Bravo");
+  await openDossier(page, "Grâce Abena");
   await page.getByRole("button", { name: "Déclarer le dossier complet" }).click();
   await expect(alert(page)).toContainText("Toutes les pièces doivent être validées");
 
@@ -69,7 +69,7 @@ test("dossier complet refusé tant qu'une pièce n'est pas validée, accepté en
 test("la pièce s'ouvre dans la visionneuse, à travers le BFF", async ({ page }) => {
   test.slow();
   await signInAsSecretary(page);
-  await openDossier(page, "Candidate Alpha");
+  await openDossier(page, "Fabrice Nlend");
   await piece(page, "Pièce d’identité").getByRole("button", { name: "Voir : Pièce d’identité" }).click();
   const dialog = page.getByRole("dialog", { name: "Pièce d’identité" });
   await expect(dialog.locator("iframe")).toHaveAttribute("src", /^blob:/);
@@ -80,16 +80,16 @@ test("compteurs, filtres et traitement d'un justificatif", async ({ page }) => {
   test.slow();
   await signInAsSecretary(page);
   await page.goto("/secretaire");
-  await expect(page.getByRole("link", { name: "Tous les dossiers : 3" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tous les dossiers : 12" })).toBeVisible();
 
   await page.goto("/secretaire/dossiers");
   await page.getByLabel("État du dossier").selectOption("COMPLETE");
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/fileStatus=COMPLETE/);
-  await expect(page.getByRole("rowheader")).toHaveText(["Candidate Charlie"]);
+  await expect(page.getByRole("rowheader")).toHaveText(["Didier Fokou", "Chantal Mbarga", "Carine Moukoko", "Awa Ndongo", "Mireille Djomo", "Luc Owona", "Boris Tagne"]);
 
   await page.goto("/secretaire/justificatifs");
-  const item = page.getByRole("listitem", { name: /^Candidat Delta/ });
+  const item = page.getByRole("listitem", { name: /^Luc Owona/ });
   await item.getByRole("button", { name: "Accepter" }).click();
   await expect(item.getByText("Indiquez le motif de votre décision.")).toBeVisible();
   await item.getByLabel("Motif de la décision").fill("Certificat conforme");
@@ -107,7 +107,7 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     await expectNoViolations(page);
     await page.goto("/secretaire/dossiers");
     await expectNoViolations(page);
-    await openDossier(page, "Candidate Alpha");
+    await openDossier(page, "Fabrice Nlend");
     await expectNoViolations(page);
     await page.goto("/secretaire/justificatifs");
     await expectNoViolations(page);
@@ -120,12 +120,12 @@ test("recherche par nom et onglets avec compteurs", async ({ page }) => {
   await signInAsSecretary(page);
   await page.goto("/secretaire/dossiers");
   const tabs = page.getByRole("navigation", { name: "Dossiers par état" });
-  await expect(tabs.getByRole("link", { name: "Tous (3)" })).toHaveAttribute("aria-current", "page");
-  await page.getByRole("searchbox", { name: "Rechercher un dossier" }).fill("bravo");
+  await expect(tabs.getByRole("link", { name: "Tous (12)" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("searchbox", { name: "Rechercher un dossier" }).fill("abena");
   await page.getByRole("button", { name: "Filtrer" }).click();
-  await expect(page.getByRole("rowheader")).toHaveText(["Candidat Bravo"]);
+  await expect(page.getByRole("rowheader")).toHaveText(["Grâce Abena"]);
   await expect(tabs.getByRole("link", { name: "Tous (1)" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Vérifier le dossier de Candidat Bravo" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Vérifier le dossier de Grâce Abena" })).toBeVisible();
 });
 
 for (const [name, width] of [["mobile", 375], ["bureau", 1280]] as const) {
@@ -134,7 +134,7 @@ for (const [name, width] of [["mobile", 375], ["bureau", 1280]] as const) {
     await page.setViewportSize({ width, height: 800 });
     await signInAsSecretary(page);
     await page.goto("/secretaire/dossiers");
-    const box = (await page.getByRole("link", { name: "Vérifier le dossier de Candidate Alpha" }).boundingBox())!;
+    const box = (await page.getByRole("link", { name: "Vérifier le dossier de Fabrice Nlend" }).boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(width);
   });
 }

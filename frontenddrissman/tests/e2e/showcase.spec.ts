@@ -38,30 +38,30 @@ test("recherche → fiche → offre → comparaison", async ({ page }) => {
   await expect(page).toHaveURL(/\/sites\?ville=Douala&quartier=Akwa/);
   await expect(page.getByText("4 résultats")).toBeVisible();
 
-  await page.getByRole("link", { name: "Auto-école fictive 01" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Auto-école fictive 01" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Nos agences" })).toContainText("Auto-école fictive 02, Bonamoussadi, Douala");
+  await page.getByRole("link", { name: "Auto-école Démo – Akwa" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Auto-école Démo – Akwa" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Nos agences" })).toContainText("Auto-école Démo – Bonamoussadi, Bonamoussadi, Douala");
 
   await page.getByRole("link", { name: "Voir les offres" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Nos offres de conduite" })).toBeVisible();
-  await page.getByRole("link", { name: "Permis B – Classique (site 01)" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Permis B – Classique (site 01)" })).toBeVisible();
-  await page.getByRole("button", { name: "Comparer Permis B – Classique (site 01)" }).click();
+  await page.getByRole("link", { name: "Permis B – Classique (Akwa)" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Permis B – Classique (Akwa)" })).toBeVisible();
+  await page.getByRole("button", { name: "Comparer Permis B – Classique (Akwa)" }).click();
 
   await page.getByRole("link", { name: "Retour aux offres" }).click();
-  await page.getByRole("button", { name: "Comparer Permis B – Accélérée (site 01)" }).click();
+  await page.getByRole("button", { name: "Comparer Permis B – Accélérée (Akwa)" }).click();
   await page.getByRole("link", { name: "Ouvrir le comparateur" }).click();
 
   await expect(page).toHaveURL(/\/comparateur\?offre=.+&offre=.+/);
   await expect(page.getByRole("table").getByRole("columnheader")).toHaveCount(3);
-  await page.getByRole("link", { name: "Retirer Permis B – Accélérée (site 01)" }).click();
+  await page.getByRole("link", { name: "Retirer Permis B – Accélérée (Akwa)" }).click();
   await expect(page.getByRole("table").getByRole("columnheader")).toHaveCount(2);
 });
 
 test("la pagination et les critères sont dans l'adresse, rendus par le serveur", async ({ page, request }) => {
   const html = await (await request.get("/sites?page=2")).text();
   expect(html).toContain("Auto-école fictive 13");
-  expect(html).not.toContain("Auto-école fictive 01<");
+  expect(html).not.toContain("Auto-école Démo – Akwa<");
 
   await page.goto("/sites");
   await page.getByRole("link", { name: "Page suivante" }).click();
@@ -69,7 +69,7 @@ test("la pagination et les critères sont dans l'adresse, rendus par le serveur"
   await expect(page.getByRole("link", { name: "Auto-école fictive 13" })).toBeVisible();
 });
 
-test("états vides, 404 et référencement", async ({ page, request }) => {
+test("états vides, 404 et référencement", async ({ page, request, baseURL }) => {
   await page.goto("/sites?ville=Kribi");
   await expect(page.getByRole("heading", { name: "Aucune auto-école trouvée" })).toBeVisible();
   for (const path of ["/sites/inconnu", "/sites/00000000-0000-4000-9000-999999999999", "/offres/inconnu", "/nulle-part"]) {
@@ -79,8 +79,8 @@ test("états vides, 404 et référencement", async ({ page, request }) => {
   await expect(page.getByRole("heading", { name: "Aucune offre publiée" })).toBeVisible();
 
   await page.goto(`/sites/${SITE}`);
-  await expect(page).toHaveTitle(/Auto-école fictive 01 – Douala \| Drissman/);
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `http://localhost:3000/sites/${SITE}`);
+  await expect(page).toHaveTitle(/Auto-école Démo – Akwa – Douala \| Drissman/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${baseURL}/sites/${SITE}`);
   const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
   expect(data["@type"]).toBe("DrivingSchool");
   expect(await (await request.get("/sitemap.xml")).text()).toContain(`/sites/${SITE}`);

@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 async function signInAsManager(page: Page) {
   await page.goto("/login");
   await page.getByRole("link", { name: "Se connecter" }).last().click();
-  await page.getByRole("button", { name: "Gérant (deux sites)" }).click();
+  await page.getByRole("button", { name: "Gérant", exact: true }).click();
   await expect(page).toHaveURL(/\/gerant/);
 }
 
@@ -26,8 +26,8 @@ test("planifier → conflit → choisir une alternative", async ({ page }) => {
   await page.goto("/gerant/planning/nouvelle");
   const form = page.getByRole("form", { name: "Planifier une séance" });
   await expect(form.getByRole("button", { name: "Planifier la séance" })).toBeEnabled();
-  await form.getByLabel("Élève").selectOption({ label: "Candidat Hotel (permis B)" });
-  await form.getByLabel("Moniteur").selectOption({ label: "Moniteur Kamga" });
+  await form.getByLabel("Élève").selectOption({ label: "Boris Tagne (permis B)" });
+  await form.getByLabel("Moniteur").selectOption({ label: "Paul Kamga" });
   await form.getByLabel("Véhicule").selectOption({ label: "LT-001-AA" });
   await form.getByLabel("Date").fill(tomorrow());
   await form.getByLabel("Heure de début (Douala)").fill("09:30");
@@ -36,7 +36,7 @@ test("planifier → conflit → choisir une alternative", async ({ page }) => {
   await form.getByRole("button", { name: "Planifier la séance" }).click();
 
   await expect(alert(page)).toContainText("conflit avec le planning");
-  await expect(alert(page)).toContainText("Moniteur Moniteur Kamga déjà occupé");
+  await expect(alert(page)).toContainText("Moniteur Paul Kamga indisponible");
   // La séance existante finit à 11:00 (Douala) : le serveur propose ce créneau.
   await alert(page).getByRole("button", { name: /11:00 – 12:00/ }).click();
   await expect(form.getByLabel("Heure de début (Douala)")).toHaveValue("11:00");
@@ -74,7 +74,8 @@ test("412 sur une offre et sur une séance modifiées ailleurs", async ({ page, 
   await move.getByLabel("Heure de début (Douala)").fill("14:00");
   await move.getByLabel("Motif de la replanification").fill("Demande de l’élève");
   await move.getByRole("button", { name: "Replanifier" }).click();
-  await expect(other.getByRole("status")).toContainText("replanifiée");
+  // Le message de confirmation disparaît au rafraîchissement : c'est le nouvel horaire qui fait foi.
+  await expect(other.getByText(/14:00 – 16:00/)).toBeVisible();
   await cancel.getByLabel("Motif de l’annulation").fill("Pluie");
   await cancel.getByRole("button", { name: "Annuler la séance" }).click();
   await expect(alert(page)).toContainText("changé");
@@ -90,8 +91,8 @@ test("publication d'une offre, puis activation d'une inscription", async ({ page
   await expect(page.getByText("Une offre publiée ne se modifie pas.")).toBeVisible();
 
   await page.goto("/gerant/inscriptions");
-  await page.getByRole("link", { name: "Candidate Golf" }).click();
-  await page.getByLabel("Moniteur référent").selectOption({ label: "Moniteur Kamga" });
+  await page.getByRole("link", { name: "Chantal Mbarga" }).click();
+  await page.getByLabel("Moniteur référent").selectOption({ label: "Paul Kamga" });
   await page.getByRole("button", { name: "Affecter le moniteur" }).click();
   await expect(page.getByRole("status")).toContainText("Moniteur affecté");
   await page.getByRole("button", { name: "Activer l’inscription" }).click();
@@ -119,7 +120,7 @@ test("véhicule en double, maintenance et disponibilités", async ({ page }) => 
   await expect(page.getByText("Séances touchées, à replanifier :")).toBeVisible();
 
   await page.goto("/gerant/personnel");
-  await page.getByRole("link", { name: "Disponibilités de Moniteur Kamga" }).click();
+  await page.getByRole("link", { name: "Disponibilités de Paul Kamga" }).click();
   await expect(page.getByRole("button", { name: "Ajouter une plage" })).toBeEnabled();
   await page.getByRole("button", { name: "Ajouter une plage" }).click();
   await page.getByRole("button", { name: "Enregistrer les disponibilités" }).click();
@@ -147,9 +148,9 @@ test("tableau de bord et finances : encaissements, impayés, paiements et retard
   await expect(page.getByRole("img", { name: /Encaissements nets des six derniers mois/ })).toBeVisible();
   await page.getByRole("link", { name: "Voir les finances" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /Finances/ })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Liste des paiements" }).getByRole("rowheader")).toHaveCount(3);
-  await expect(page.getByRole("cell", { name: "MTN Mobile Money" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Liste des paiements" }).getByRole("rowheader")).toHaveCount(8);
+  await expect(page.getByRole("cell", { name: "MTN Mobile Money" }).first()).toBeVisible();
   await expect(page.getByText(/12 jours de retard/)).toBeVisible();
   await page.getByRole("link", { name: "Seulement les retards" }).click();
-  await expect(page.getByText("Candidate Golf")).toHaveCount(0);
+  await expect(page.getByText("Chantal Mbarga")).toHaveCount(0);
 });

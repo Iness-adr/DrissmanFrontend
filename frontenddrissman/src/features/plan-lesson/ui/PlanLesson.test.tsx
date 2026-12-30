@@ -23,7 +23,7 @@ describe("PlanLesson", () => {
         return HttpResponse.json(
           {
             title: "x", status: 409, code: "SCHEDULE_CONFLICT",
-            conflicts: [{ resource: "VEHICLE", resourceId: "v1", startsAt: "2027-01-15T08:00:00Z", endsAt: "2027-01-15T10:00:00Z" }],
+            conflicts: [{ resource: "VEHICLE", resourceId: "v1", startsAt: "2027-01-15T08:00:00Z", endsAt: "2027-01-15T10:00:00Z" }, { resource: "STUDENT", resourceId: "s1", startsAt: "2027-01-15T08:00:00Z", endsAt: "2027-01-15T10:00:00Z" }],
             alternatives: [{ startsAt: "2027-01-15T10:00:00Z", endsAt: "2027-01-15T11:00:00Z", vehicleId: "v1" }]
           },
           { status: 409, headers: { "Content-Type": "application/problem+json" } }
@@ -36,7 +36,8 @@ describe("PlanLesson", () => {
     await waitFor(() => expect(submit).toBeEnabled());
     await userEvent.click(submit);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Véhicule LT-001-AA déjà occupé");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Véhicule LT-001-AA indisponible");
+    expect(screen.getByRole("alert")).toHaveTextContent("Élève indisponible");
     await userEvent.click(screen.getByRole("button", { name: /11:00 – 12:00/ }));
     expect(screen.getByLabelText(/Heure de début/)).toHaveValue("11:00");
     expect(sent).toHaveLength(1); // jamais de renvoi automatique
