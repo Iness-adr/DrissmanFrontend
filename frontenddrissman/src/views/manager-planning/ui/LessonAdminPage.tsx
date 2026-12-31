@@ -32,7 +32,7 @@ export async function LessonAdminPage({ lessonId }: { lessonId: string }) {
         <>
           <section className={styles.panel} aria-labelledby="replanifier">
             <h2 id="replanifier">Replanifier</h2>
-            <RescheduleLesson key={etag ?? lesson.version} lessonId={lesson.id} etag={etag} resources={{ instructors, vehicles: vehicles.items }} initial={initial} />
+            <RescheduleLesson lessonId={lesson.id} etag={etag} resources={{ instructors, vehicles: vehicles.items }} initial={initial} />
           </section>
           <section className={styles.panel} aria-labelledby="annuler">
             <h2 id="annuler">Annuler</h2>

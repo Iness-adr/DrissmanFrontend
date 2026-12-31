@@ -17,7 +17,7 @@ export function ActivateEnrollment({ enrollmentId }: { enrollmentId: string }) {
     <div>
       {error ? <ApiErrorPanel error={error} context={{ enrollmentsHref: "/gerant/inscriptions" }} onRetry={() => router.refresh()} /> : null}
       <Button variant="primary" loading={pending} disabled={!hydrated} onClick={() => void execute(null).then(done => done && router.refresh())}>
-        Activer l’inscription
+        Valider l’inscription
       </Button>
     </div>
   );

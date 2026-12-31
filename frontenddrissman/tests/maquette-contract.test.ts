@@ -1,4 +1,4 @@
-// Le contrat de travail ne fait qu'ajouter à l'officiel, et chaque ajout est marqué (CLAUDE.md §1bis).
+// Le contrat de travail complète l'officiel : chaque ajout est marqué, chaque écart porte la référence de l'arbitrage.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ describe("contrat officiel", () => {
 });
 
 describe("contrat de travail", () => {
-  it("ne supprime ni ne modifie rien de l'officiel, et marque chaque ajout", () => {
+  it("marque chaque ajout et justifie chaque écart avec l'officiel", () => {
     expect(findDifferences(load(read("docs/api/drissman-openapi.yaml")), load(workingText))).toEqual([]);
   });
 
@@ -29,6 +29,13 @@ describe("contrat de travail", () => {
     const marks = workingText.match(/x-maquette-added:\s*true/g)?.length ?? 0;
     const comments = workingText.match(/# AJOUT MAQUETTE :/g)?.length ?? 0;
     expect(comments).toBeGreaterThanOrEqual(marks);
+  });
+
+  it("décrit chaque écart arbitré dans les demandes au backend", () => {
+    const requests = read("docs/API-DEMANDES.md");
+    const references = new Set(workingText.match(/(?<=: ')C-\d{2}(?= : )/g));
+    expect(references.size).toBeGreaterThan(0);
+    for (const reference of references) expect(requests).toContain(`| ${reference} |`);
   });
 });
 
@@ -44,5 +51,17 @@ describe("findDifferences", () => {
     expect(findDifferences(official, {})).toEqual(["supprimé : /a"]);
     expect(findDifferences(official, { a: { enum: ["Z"], type: "number" } })).toEqual(['supprimé : /a/enum/"X"', 'ajout non marqué : /a/enum/"Z"', "modifié : /a/type"]);
     expect(findDifferences(official, { a: { enum: ["X"], type: "string" }, b: 1 })).toEqual(["ajout non marqué : /b"]);
+  });
+
+  it("accepte une modification ou une suppression justifiée, et seulement celle-là", () => {
+    const reason = "C-01 : raison";
+    expect(findDifferences(official, { a: { enum: ["X"], type: "number", "x-maquette-changed": { type: reason } } })).toEqual([]);
+    expect(findDifferences(official, { "x-maquette-changed": { a: reason } })).toEqual([]);
+    expect(findDifferences(official, { a: { enum: ["Z"], type: "number", "x-maquette-changed": { type: reason } } })).toEqual(['supprimé : /a/enum/"X"', 'ajout non marqué : /a/enum/"Z"']);
+  });
+
+  it("refuse un écart sans référence d'arbitrage ou sans effet", () => {
+    expect(findDifferences(official, { a: { enum: ["X"], type: "number", "x-maquette-changed": { type: "parce que" } } })).toEqual(["écart sans justification : /a/type"]);
+    expect(findDifferences(official, { a: { enum: ["X"], type: "string", "x-maquette-changed": { type: "C-01 : raison" } } })).toEqual(["écart déclaré sans effet : /a/type"]);
   });
 });

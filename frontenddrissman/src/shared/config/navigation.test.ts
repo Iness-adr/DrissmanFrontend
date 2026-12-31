@@ -1,16 +1,25 @@
+// @vitest-environment node
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { findEntry, menuFor } from "./navigation";
-import { isPhaseEnabled } from "./phases";
+import type { Role } from "@/shared/api";
+import { findEntry, menuFor, SPACES } from "./navigation";
 
-describe("menu par rôle et par phase", () => {
-  it("n'active que le MVP", () => {
-    expect([isPhaseEnabled("MVP"), isPhaseEnabled("APRES_MVP"), isPhaseEnabled("SEMESTRE_2")]).toEqual([true, false, false]);
-  });
+/** Vrai si une page dédiée existe, quel que soit le groupe de routes : app/(gerant)/gerant/offres/page.tsx. */
+const hasPage = (role: Role, slug: string) => readdirSync("app").some(group => existsSync(join("app", group, SPACES[role].path, slug, "page.tsx")));
 
-  it("masque les entrées des phases inactives", () => {
+describe("menu par rôle et par écran", () => {
+  it("masque les entrées dont l'écran n'est pas actif", () => {
     expect(menuFor("GERANT").map(item => item.slug)).toEqual(["finances", "planning", "flotte", "offres", "inscriptions", "personnel"]);
     expect(findEntry("GERANT", "examens")).toBeUndefined();
     expect(findEntry("MONITEUR", "offres")).toBeUndefined();
     expect(findEntry("ELEVE", "paiements")?.label).toBe("Paiements");
+  });
+
+  it("n'active que des écrans qui existent, quelle que soit leur phase", () => {
+    const roles = Object.keys(SPACES) as Role[];
+    const missing = roles.flatMap(role => menuFor(role).filter(item => !hasPage(role, item.slug)).map(item => `${role} : ${item.slug}`));
+    expect(missing).toEqual([]);
+    expect(findEntry("SUPER_ADMIN", "commissions")?.phase).toBe("APRES_MVP");
   });
 });

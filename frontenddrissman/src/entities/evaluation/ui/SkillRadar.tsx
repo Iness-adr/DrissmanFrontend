@@ -1,12 +1,6 @@
 import type { Evaluation } from "@/shared/api";
+import { SKILL_AXES as AXES } from "../model/axes";
 import styles from "./SkillRadar.module.css";
-
-// Barèmes du contrat : connaissance du véhicule /5, circulation /8, stationnement /7.
-const AXES = [
-  { key: "vehicleKnowledge", label: "Véhicule", max: 5 },
-  { key: "traffic", label: "Circulation", max: 8 },
-  { key: "parking", label: "Créneau", max: 7 }
-] as const;
 
 const point = (index: number, ratio: number) => {
   const angle = (Math.PI * 2 * index) / AXES.length - Math.PI / 2;

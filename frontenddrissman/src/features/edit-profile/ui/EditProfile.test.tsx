@@ -10,6 +10,21 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 const profile = { userId: "u", firstName: "Awa", lastName: "Test", email: "awa@example.org" };
 
 describe("EditProfile", () => {
+  it("s'ouvre en consultation, et « Annuler » rend les valeurs de départ", async () => {
+    render(<EditProfile profile={profile} />);
+    expect(screen.queryByRole("button", { name: "Enregistrer" })).toBeNull();
+    expect(screen.queryByLabelText(/Prénom/)).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Modifier" }));
+    expect(screen.getByLabelText(/Prénom/)).toHaveFocus();
+    await userEvent.type(screen.getByLabelText(/Prénom/), "zzz");
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(screen.getByText("Awa")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Modifier" })).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Modifier" }));
+    expect(screen.getByLabelText(/Prénom/)).toHaveValue("Awa");
+  });
+
   it("exige le prénom, puis envoie seulement les champs modifiables", async () => {
     const bodies: unknown[] = [];
     server.use(
@@ -19,6 +34,8 @@ describe("EditProfile", () => {
       })
     );
     render(<EditProfile profile={profile} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Modifier" }));
     const save = screen.getByRole("button", { name: "Enregistrer" });
     await waitFor(() => expect(save).toBeEnabled());
     await userEvent.clear(screen.getByLabelText(/Prénom/));
@@ -28,5 +45,8 @@ describe("EditProfile", () => {
     await userEvent.type(screen.getByLabelText(/Prénom/), "Ama");
     await userEvent.click(save);
     await waitFor(() => expect(bodies).toEqual([{ firstName: "Ama", lastName: "Test", phone: "" }]));
+    expect(await screen.findByText("Profil enregistré.")).toBeInTheDocument();
+    expect(screen.getByText("Ama")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Enregistrer" })).toBeNull();
   });
 });

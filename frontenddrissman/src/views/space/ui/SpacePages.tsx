@@ -13,7 +13,7 @@ export function SpaceHomePage({ role }: { role: Role }) {
   );
 }
 
-/** Page provisoire d'une entrée de menu ; 404 si elle n'existe pas ou si sa phase est inactive. */
+/** Page provisoire d'une entrée de menu ; 404 si elle n'existe pas ou si son écran n'est pas actif. */
 export function SpaceSectionPage({ role, section }: { role: Role; section: string }) {
   const entry = findEntry(role, section);
   if (!entry) notFound();

@@ -48,6 +48,10 @@ test("le super-gérant voit son réseau, ajoute un site et affecte un gérant", 
 test("le super-administrateur instruit une demande, modère et fixe un barème", async ({ page }) => {
   test.slow();
   await signInAs(page, "Super-administrateur", /\/admin/);
+  await page.getByRole("link", { name: "Auto-écoles actives" }).click();
+  await expect(page.getByRole("link", { name: /^Actives \(/ })).toHaveAttribute("aria-current", "page");
+  await page.goto("/admin");
+  await expect(page.getByText("Inscriptions actives")).toHaveCount(0);
   await page.getByRole("link", { name: "Voir : Auto-école Les Palmiers" }).click();
   await page.getByRole("button", { name: "Voir : Agrément ministériel" }).click();
   await expect(page.getByRole("link", { name: "Télécharger" })).toBeVisible();

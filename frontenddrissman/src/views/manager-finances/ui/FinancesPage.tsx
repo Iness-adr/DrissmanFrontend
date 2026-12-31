@@ -7,6 +7,7 @@ import { dashboardStyles as styles, EmptyState, Pagination, pageStyles, StatusBa
 
 const PAGE_SIZE = 10;
 
+/** Paiements des élèves et sommes restant dues, sans aucune dépense de l'auto-école (arbitrage 8). */
 export async function FinancesPage({ page, overdueOnly }: { page: number; overdueOnly: boolean }) {
   const { active } = await getActiveSite(await getSessionContext(), "GERANT");
   if (!active) return <EmptyState title="Aucun site" description="Aucun site n’est rattaché à votre compte." />;
@@ -17,14 +18,14 @@ export async function FinancesPage({ page, overdueOnly }: { page: number; overdu
     getSiteReceivables(active.id, overdueOnly, 0, 20)
   ]);
   const totals = [
-    ["Encaissé ce mois (brut)", figures.grossCollected],
-    ["Encaissé ce mois (net)", figures.netCollected],
+    ["Paiements reçus ce mois (brut)", figures.grossCollected],
+    ["Paiements reçus ce mois (net)", figures.netCollected],
     ["Impayés", figures.overdueAmount]
   ] as const;
 
   return (
     <div className={styles.page}>
-      <h1>Finances • {active.label}</h1>
+      <h1>Suivi des paiements • {active.label}</h1>
       <ul className={styles.stats}>
         {totals.map(([label, amount]) => (
           <li key={label}>

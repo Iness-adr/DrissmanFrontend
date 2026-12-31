@@ -7,7 +7,7 @@ import { RunLesson } from "@/features/run-lesson";
 import { formatDuration, formatSlot } from "@/shared/lib";
 import { dashboardStyles as styles, StatusBadge } from "@/shared/ui";
 
-/** Une séance : la conduire, puis la noter. */
+/** Une séance : la conduire et la noter pendant son déroulement. */
 export async function InstructorLessonPage({ lessonId }: { lessonId: string }) {
   const lesson = await getLessonOr404(lessonId);
   const started = lesson.status === "IN_PROGRESS" || lesson.status === "COMPLETED";
@@ -42,7 +42,7 @@ export async function InstructorLessonPage({ lessonId }: { lessonId: string }) {
           {evaluation ? (
             <>
               <p>
-                Total : {evaluation.total.toLocaleString("fr-FR")} / 20 • {evaluation.thresholdsMet ? "Seuils atteints" : "Seuils non atteints"}
+                Total : {evaluation.total.toLocaleString("fr-FR")} / 20 • {evaluation.thresholdsMet ? "Seuil de 12/20 atteint" : "Seuil de 12/20 non atteint"}
               </p>
               <SkillRadar evaluation={evaluation} />
               {evaluation.observations ? <p>{evaluation.observations}</p> : null}
@@ -50,7 +50,7 @@ export async function InstructorLessonPage({ lessonId }: { lessonId: string }) {
           ) : started ? (
             <EvaluateLesson lessonId={lesson.id} />
           ) : (
-            <p>Les notes se saisissent une fois la séance démarrée.</p>
+            <p>{lesson.status === "PLANNED" ? "Les notes se saisissent pendant la séance, une fois démarrée." : "Cette séance n’a pas eu lieu : aucune note."}</p>
           )}
         </section>
       </div>

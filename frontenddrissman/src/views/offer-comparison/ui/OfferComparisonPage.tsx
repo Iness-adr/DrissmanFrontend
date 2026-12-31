@@ -8,32 +8,37 @@ import { cx } from "@/shared/lib";
 import { ButtonLink, EmptyState, pageStyles as styles } from "@/shared/ui";
 import local from "./OfferComparisonPage.module.css";
 
-const list = (items: string[]): ReactNode =>
-  items.length === 0 ? (
+const show = (value: string | string[]): ReactNode =>
+  typeof value === "string" ? (
+    value
+  ) : value.length === 0 ? (
     "—"
   ) : (
     <ul>
-      {items.map(item => (
+      {value.map(item => (
         <li key={item}>{item}</li>
       ))}
     </ul>
   );
 
-const ROWS: [string, (offer: PublicOffer) => ReactNode][] = [
+const ROWS: [string, (offer: PublicOffer) => string | string[]][] = [
   ["Permis", offer => offer.licenceCategory],
   ["Prix à la souscription", offer => formatMoney(offer.totalPrice.amount)],
   ["Frais d’examen", offer => `${formatMoney(offer.examFee.amount)} (${offer.examFeeIncluded ? "inclus" : "en plus"})`],
   ["Code", offer => formatDuration(offer.theoryMinutes)],
   ["Conduite", offer => formatDuration(offer.practicalMinutes)],
   ["Âge minimum", offer => (offer.minimumAge !== undefined ? `${offer.minimumAge} ans` : "—")],
-  ["Inclus", offer => list(offer.includedServices)],
-  ["Non compris", offer => list(offer.excludedServices)],
-  ["Pièces à prévoir", offer => list(offer.requiredDocuments.map(type => DOCUMENT_LABELS[type]))],
-  ["Paiement", offer => list(offer.installments.map(installmentLabel))],
+  ["Inclus", offer => offer.includedServices],
+  ["Non compris", offer => offer.excludedServices],
+  ["Pièces à prévoir", offer => offer.requiredDocuments.map(type => DOCUMENT_LABELS[type])],
+  ["Paiement", offer => offer.installments.map(installmentLabel)],
   ["Annulation", offer => offer.cancellationPolicy],
   ["Remboursement", offer => offer.refundPolicy],
   ["Valable jusqu’au", offer => formatDate(offer.validUntil)]
 ];
+
+/** Vrai si une offre au moins n'a pas la même valeur ; l'ordre d'une liste ne compte pas. */
+const differs = (offers: PublicOffer[], read: (offer: PublicOffer) => string | string[]) => new Set(offers.map(offer => JSON.stringify([read(offer)].flat().sort()))).size > 1;
 
 export async function OfferComparisonPage({ offerIds }: { offerIds: string[] }) {
   const offers = await getComparison(offerIds);
@@ -87,14 +92,20 @@ export async function OfferComparisonPage({ offerIds }: { offerIds: string[] }) 
                 </tr>
               </thead>
               <tbody>
-                {ROWS.map(([label, render]) => (
-                  <tr key={label}>
-                    <th scope="row">{label}</th>
-                    {offers.map(offer => (
-                      <td key={offer.id}>{render(offer)}</td>
-                    ))}
-                  </tr>
-                ))}
+                {ROWS.map(([label, read]) => {
+                  const different = differs(offers, read);
+                  return (
+                    <tr key={label} className={different ? local.different : undefined}>
+                      <th scope="row">
+                        {label}
+                        {different ? <span className={local.mark}>Différent</span> : null}
+                      </th>
+                      {offers.map(offer => (
+                        <td key={offer.id}>{show(read(offer))}</td>
+                      ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

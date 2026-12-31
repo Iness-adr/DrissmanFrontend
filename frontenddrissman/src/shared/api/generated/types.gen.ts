@@ -1308,7 +1308,7 @@ export type QuizAttemptPage = {
 };
 
 /**
- * Connaissance du véhicule /5, circulation /8, créneau /7.
+ * Connaissance du véhicule /6, circulation /8, créneau /6.
  */
 export type EvaluationInput = {
     vehicleKnowledge: number;
@@ -1326,7 +1326,7 @@ export type EvaluationCorrection = {
 };
 
 /**
- * total est calculé par le serveur. Seuils : 12/20 et 2,5 / 4 / 3,5 par axe.
+ * total est calculé par le serveur. thresholdsMet : total d’au moins 12/20, sans minimum par axe.
  */
 export type Evaluation = {
     id: string;
@@ -7791,7 +7791,7 @@ export type CreateEvaluationErrors = {
      */
     404: Problem;
     /**
-     * Conflit avec l’état actuel. Codes : `LESSON_NOT_COMPLETED`, `EVALUATION_ALREADY_EXISTS`.
+     * Conflit avec l’état actuel. Codes : `LESSON_NOT_STARTED`, `EVALUATION_ALREADY_EXISTS`.
      */
     409: Problem;
 };

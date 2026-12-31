@@ -1,4 +1,4 @@
-import { Banknote, CalendarDays, Car, FileCheck, Tag, TriangleAlert } from "lucide-react";
+import { CalendarDays, Car, FileCheck, Tag, TriangleAlert } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { getSiteAbsences } from "@/entities/absence/server";
@@ -12,8 +12,8 @@ import { getActiveSite, getSessionContext } from "@/shared/auth";
 import { formatMoney, formatTime, lastMonths, todayRange } from "@/shared/lib";
 import { Alert, ButtonLink, dashboardStyles as styles, EmptyState, LineChart, StatusBadge } from "@/shared/ui";
 
-/** Encaissements des six derniers mois ; `null` si les finances sont indisponibles (le reste s'affiche). */
-async function readFinances(siteId: string) {
+/** Encaissements des six derniers mois ; `null` si les montants sont indisponibles (le reste s'affiche). */
+async function readPayments(siteId: string) {
   try {
     return await Promise.all(lastMonths(new Date(), 6).map(async month => ({ month, figures: await getDashboard(siteId, month.from, month.to) })));
   } catch (error) {
@@ -28,15 +28,15 @@ export async function ManagerHomePage() {
   const { active } = await getActiveSite(context, "GERANT");
   if (!active) return <EmptyState title="Aucun site" description="Aucun site n’est rattaché à votre compte." />;
   const { from, to } = todayRange(1);
-  const [toActivate, lessons, drafts, absences, vehicles, finances] = await Promise.all([
+  const [toValidate, lessons, drafts, absences, vehicles, payments] = await Promise.all([
     countSiteEnrollments(active.id, { status: "SUBMITTED", fileStatus: "COMPLETE" }),
     getSiteLessons(active.id, { from, to }, 0, 5),
     getSiteOffers(active.id, "DRAFT", 0, 1),
     getSiteAbsences(active.id, "JUSTIFICATION_SUBMITTED", 0, 1),
     getVehicles(active.id, 0, 1),
-    readFinances(active.id)
+    readPayments(active.id)
   ]);
-  const current = finances?.at(-1)?.figures;
+  const current = payments?.at(-1)?.figures;
 
   return (
     <div className={styles.page}>
@@ -46,19 +46,12 @@ export async function ManagerHomePage() {
       </header>
 
       <ul className={styles.stats}>
-        <li>
-          <Banknote size={28} aria-hidden="true" focusable="false" />
-          <div>
-            <span>Encaissements du mois</span>
-            <span className={styles.value}>{current ? formatMoney(current.netCollected.amount) : "Indisponible"}</span>
-          </div>
-        </li>
         <li className={styles.alert}>
           <TriangleAlert size={28} aria-hidden="true" focusable="false" />
           <div>
             <span>Impayés</span>
             <span className={styles.value}>{current ? formatMoney(current.overdueAmount.amount) : "Indisponible"}</span>
-            <Link href="/gerant/finances">Voir les finances</Link>
+            <Link href="/gerant/finances">Voir le suivi des paiements</Link>
           </div>
         </li>
         <li>
@@ -67,11 +60,11 @@ export async function ManagerHomePage() {
         </li>
         <li>
           <CalendarDays size={28} aria-hidden="true" focusable="false" />
-          <Link href="/gerant/planning">Séances du jour : {lessons.totalItems}</Link>
+          <Link href="/gerant/planning">Planning du site : {lessons.totalItems} séance{lessons.totalItems > 1 ? "s" : ""} aujourd’hui</Link>
         </li>
         <li>
           <FileCheck size={28} aria-hidden="true" focusable="false" />
-          <Link href="/gerant/inscriptions">Inscriptions à activer : {toActivate}</Link>
+          <Link href="/gerant/inscriptions">Inscriptions à valider : {toValidate}</Link>
         </li>
         <li>
           <Tag size={28} aria-hidden="true" focusable="false" />
@@ -83,8 +76,8 @@ export async function ManagerHomePage() {
       <div className={styles.two}>
         <section className={styles.panel} aria-labelledby="evolution">
           <h2 id="evolution">Évolution des encaissements</h2>
-          {finances ? (
-            <LineChart caption="Encaissements nets des six derniers mois, en FCFA" points={finances.map(({ month, figures }) => ({ label: month.label, value: figures.netCollected.amount, text: formatMoney(figures.netCollected.amount) }))} />
+          {payments ? (
+            <LineChart caption="Encaissements nets des six derniers mois, en FCFA" points={payments.map(({ month, figures }) => ({ label: month.label, value: figures.netCollected.amount, text: formatMoney(figures.netCollected.amount) }))} />
           ) : (
             <Alert variant="error">Les montants n’ont pas pu être chargés. Actualisez la page dans un instant.</Alert>
           )}

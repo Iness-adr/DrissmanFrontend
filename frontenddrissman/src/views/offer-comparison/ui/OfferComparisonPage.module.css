@@ -16,6 +16,24 @@
   background: var(--color-blue-faint);
 }
 
+/* Les écarts entre offres : repère écrit, et valeurs en gras (jamais la couleur seule). */
+.region .different td {
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.mark {
+  display: block;
+  width: fit-content;
+  margin-top: var(--space-1);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-1);
+  color: var(--text-main);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
 .compare aside h2 {
   font-size: var(--fs-h4);
 }
@@ -38,5 +56,7 @@
   .region th[scope="row"],
   .region thead th:first-child {
     max-width: 7rem;
+    hyphens: auto;
+    overflow-wrap: anywhere;
   }
 }

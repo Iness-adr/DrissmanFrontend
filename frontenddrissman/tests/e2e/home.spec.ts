@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // Accueil (photos qui défilent, auto-écoles à découvrir), liste des auto-écoles, en-tête et pied de page, avec le faux backend.
 test("accueil : slogan, photos qui défilent, auto-écoles à découvrir", async ({ page }) => {
@@ -79,6 +79,58 @@ test("auto-écoles : liste, filtre par permis et par ville, onglet des offres", 
   await expect(page.getByRole("button", { name: /Comparer|Souscrire/ }).or(page.getByRole("link", { name: /Permis B/ })).first()).toBeVisible();
   await page.getByRole("link", { name: "Liste" }).click();
   await expect(page).toHaveURL(/vue=liste/);
+});
+
+/** Retient les requêtes visées jusqu'à l'appel de la fonction rendue. */
+async function hold(page: Page, url: RegExp) {
+  let release = () => {};
+  const held = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  await page.route(url, async route => {
+    await held;
+    await route.continue();
+  });
+  return release;
+}
+const SCRIPTS = /\/_next\/static\/.*\.js/;
+
+test("auto-écoles : un filtre choisi pendant une remise à zéro est conservé", async ({ page }) => {
+  await page.goto("/auto-ecoles?ville=Yaound%C3%A9&permis=B");
+  const city = page.getByLabel("Ville", { exact: true });
+  await expect(city).toHaveValue("Yaoundé");
+  await expect.poll(() => city.evaluate(node => Object.keys(node).some(key => key.startsWith("__react")))).toBe(true);
+  const release = await hold(page, /_rsc=/);
+  await page.getByRole("link", { name: "Réinitialiser" }).click();
+  await city.selectOption("Douala");
+  release();
+  await expect(page).toHaveURL(/\/auto-ecoles$/);
+  await expect(city).toHaveValue("Douala");
+  await expect(page.getByRole("checkbox", { name: /Permis B/ })).not.toBeChecked();
+});
+
+test("carte : un filtre choisi avant la fin du chargement est appliqué", async ({ page }) => {
+  const release = await hold(page, SCRIPTS);
+  await page.goto("/sites", { waitUntil: "commit" });
+  await page.getByLabel("Ville", { exact: true }).selectOption("Douala");
+  release();
+  await expect(page).toHaveURL(/ville=Douala/);
+});
+
+test("auto-écoles : un filtre choisi avant la fin du chargement est conservé", async ({ page }) => {
+  const release = await hold(page, SCRIPTS);
+  await page.goto("/auto-ecoles", { waitUntil: "commit" });
+  const city = page.getByLabel("Ville", { exact: true });
+  const permit = page.getByRole("checkbox", { name: /Permis A/ });
+  await city.selectOption("Douala");
+  await permit.check();
+  release();
+  // React prend la main sur la page : le repère qu'il pose sur ses éléments apparaît.
+  await expect.poll(() => city.evaluate(node => Object.keys(node).some(key => key.startsWith("__react")))).toBe(true);
+  await expect(city).toHaveValue("Douala");
+  await expect(permit).toBeChecked();
+  await page.getByRole("button", { name: "Appliquer les filtres" }).click();
+  await expect(page).toHaveURL(/ville=Douala&permis=A/);
 });
 
 test("fiche : présentation, rubriques, puis les offres et la souscription", async ({ page }) => {

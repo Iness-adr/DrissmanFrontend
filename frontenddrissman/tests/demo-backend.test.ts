@@ -18,7 +18,7 @@ type Json = {
   id: string; userId: string; status: string; displayName: string; totalItems: number;
   organizationId: string; offerVersionId: string; versionId: string; enrollmentId: string; providerReference: string;
   student: Json; instructor?: Json; vehicle: Json; user: Json;
-  code: string; type: string; startsAt: string; endsAt: string; absenceType: string; total: number; restoredMinutes: number; resource: string; vehicleId: string;
+  thresholdsMet: boolean; code: string; type: string; startsAt: string; endsAt: string; absenceType: string; total: number; restoredMinutes: number; resource: string; vehicleId: string;
   practice: Json; theory: Json; remainingMinutes: number; completedMinutes: number; plannedMinutes: number;
   conflicts: Json[]; alternatives: Json[]; impactedLessons: Json[]; movements: Json[];
   title: string; label: string; paymentId: string; readAt?: string; daysLate: number; installment: Json; amount: number; activeEnrollments: number; activeStudents: number; pendingFiles: number;
@@ -171,10 +171,12 @@ describe("mondes", () => {
   it("les comptes techniques ne sont proposés que dans les tests", async () => {
     const page = async () => (await fetch(`${base}/authorize?redirect_uri=${encodeURIComponent(REDIRECT)}`)).text();
     await start();
-    expect(await page()).not.toContain("Gérant et moniteur");
+    expect(await page()).not.toContain("Gérant (deux sites)");
     kernel.kill();
     await start("isolated");
-    expect(await page()).toContain("Gérant et moniteur");
+    expect(await page()).toContain("Gérant (deux sites)");
+    // Profil supprimé : un gérant n'est pas moniteur (arbitrage 1).
+    expect(await page()).not.toContain("Gérant et moniteur");
   });
 });
 
@@ -347,19 +349,30 @@ describe("séances, quotas et notes", () => {
     const before = await practice(student);
     const send = (action: string, body: unknown = { occurredAt: at(0, "14:00") }) => instructor(`/lessons/${AWA_TODAY}/${action}`, { method: "POST", body });
     const notes = { vehicleKnowledge: 4, traffic: 7, parking: 5, observations: "Très bien." };
-    expect((await send("evaluation", notes)).body.code).toBe("LESSON_NOT_COMPLETED");
+    expect((await send("evaluation", notes)).body.code).toBe("LESSON_NOT_STARTED");
     expect((await send("completion")).body.code).toBe("INVALID_STATUS_TRANSITION");
     expect((await send("start")).body.status).toBe("IN_PROGRESS");
+    expect((await send("evaluation", { ...notes, vehicleKnowledge: 6.5 })).status).toBe(400);
+    expect((await send("evaluation", { ...notes, parking: 7 })).status).toBe(400);
+    // Les notes se saisissent pendant la séance.
+    expect((await send("evaluation", notes)).status).toBe(201);
     expect((await send("completion")).body.status).toBe("COMPLETED");
     expect((await send("completion")).status).toBe(409);
 
     // L'heure était déjà réservée : elle passe de « planifiée » à « effectuée ».
     const after = await practice(student);
     expect([after.plannedMinutes, after.completedMinutes, after.remainingMinutes]).toEqual([before.plannedMinutes - 60, before.completedMinutes + 60, before.remainingMinutes]);
-    expect((await send("evaluation", notes)).status).toBe(201);
     expect((await send("evaluation", notes)).body.code).toBe("EVALUATION_ALREADY_EXISTS");
     expect((await read(student, `/enrollments/${AWA}/evaluations`)).items[0]).toEqual(expect.objectContaining({ lessonId: AWA_TODAY, total: 16, observations: "Très bien." }));
     expect(await myLessons(student)).toContainEqual(expect.objectContaining({ id: AWA_TODAY, status: "COMPLETED" }));
+  });
+
+  it("la pratique est validée sur le total seul, même avec un axe faible", async () => {
+    await start();
+    const instructor = await signIn("moniteur");
+    await instructor(`/lessons/${AWA_TODAY}/start`, { method: "POST", body: { occurredAt: at(0, "14:00") } });
+    const { body } = await instructor(`/lessons/${AWA_TODAY}/evaluation`, { method: "POST", body: { vehicleKnowledge: 1, traffic: 6, parking: 5 } });
+    expect([body.total, body.thresholdsMet]).toEqual([12, true]);
   });
 
   it("les heures de conduite ne touchent pas les heures de code", async () => {

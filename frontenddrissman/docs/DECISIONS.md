@@ -352,3 +352,13 @@ Le faux backend lit et écrit une seule source de données, commune à tous les 
 - **Approbation d'une auto-école** : le demandeur devient super-gérant (contrat, `createOrganization`). La **suspension** ne retire l'auto-école que de la vitrine ; ses effets sur les inscriptions en cours ne sont pas précisés. **Question au backend.**
 - **Notifications** : imposées pour une pièce rejetée, un dossier complet et une absence constatée ; ajoutées pour les autres passages d'un profil à l'autre (paiement, activation, séances, notes, justificatifs, demandes d'auto-école). À valider.
 - **Fichiers** : le contenu déposé n'est pas conservé, un PDF d'exemple le remplace à la lecture.
+
+## Socle et corrections simples (lot 2, 31/12/2026, demande explicite)
+Référence fonctionnelle : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1), qui prévaut sur les notes plus anciennes de ce fichier.
+- **Contrat de travail** : il peut désormais s'écarter de l'officiel, si l'écart est marqué `x-maquette-changed` avec la référence de l'arbitrage. Le contrat officiel reste intact.
+- **Affichage écran par écran** : `enabled` dans `navigation.ts` remplace `PHASE_FLAGS`. Un test refuse une entrée active sans page.
+- **Notes** : barème 6 / 8 / 6, saisie pendant la séance, seuil sur le total de 12/20 sans minimum par axe. **Remplace** la note « barèmes du contrat (véhicule /5, circulation /8, créneau /7) » de l'espace moniteur. Après la clôture, la saisie reste possible : question ouverte (N-08).
+- **« Suivi des paiements »** remplace « Finances » ; l'indicateur « Encaissements du mois » est supprimé. L'adresse reste `/gerant/finances`. Brut, net et « Impayés » sont inchangés : ils dépendent de P-10 et du lot 4.
+- **Compte « Gérant et moniteur »** supprimé. Le frontend sait toujours afficher plusieurs espaces, car le contrat permet plusieurs rôles.
+- **Administrateur** : « Inscriptions actives » est retiré et « Volume encaissé » devient « Paiements des élèves ce mois » (revue du frontend, 9.1).
+- **Filtres** : un choix fait pendant un chargement n'est plus perdu, sur la liste comme sur la carte.

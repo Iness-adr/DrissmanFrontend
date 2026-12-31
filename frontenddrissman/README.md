@@ -87,7 +87,6 @@ Pour entrer dans un espace, cliquer sur « Se connecter » : la page du faux Ker
 | Moniteur | `/moniteur` |
 | Super-gérant | `/super-gerant` |
 | Super-administrateur | `/admin` |
-| Gérant et moniteur | choix entre deux espaces |
 
 Chaque connexion repart de données vierges (l'état est en mémoire).
 
@@ -148,8 +147,8 @@ Les écrans reprennent les maquettes de `docs/maquettes/` (index : `docs/maquett
 |---|---|
 | **Élève** `/eleve` | tableau de bord (heures effectuées, compétences, échéancier), suivi du dossier et des pièces (remplacement d'une pièce refusée), contrat, quotas en minutes, historique des paiements et reçus, planning en lecture, signalement d'absence avec justificatif |
 | **Secrétaire** `/secretaire` | repères, liste des dossiers (recherche, onglets à compteurs), fiche avec décision pièce par pièce, décision sur le dossier, activation de l'inscription |
-| **Gérant** `/gerant` | encaissements, impayés, courbe sur six mois, planning, flotte, offres (création, modification, publication), personnel et rôles, affectation des moniteurs, absences, finances |
-| **Moniteur** `/moniteur` | accueil, planning à la semaine, séance (démarrer, terminer, absence), notes aux barèmes du contrat, quotas des élèves, indisponibilités |
+| **Gérant** `/gerant` | courbe des paiements sur six mois, impayés, planning, flotte, offres (création, modification, publication), personnel et rôles, affectation des moniteurs, absences, suivi des paiements |
+| **Moniteur** `/moniteur` | accueil, planning à la semaine, séance (démarrer, terminer, absence), notes sur 6, 8 et 6, quotas des élèves, indisponibilités |
 | **Super-gérant** `/super-gerant` | tableau de bord du réseau, sites (ajout), personnel par site |
 | **Super-administrateur** `/admin` | supervision, demandes d'intégration des auto-écoles (décision motivée), utilisateurs et rôles de plateforme, modération des avis, commissions |
 | **Commun** | profil et photo, notifications (« tout marquer comme lu »), connexion, déconnexion, choix du site actif |
@@ -201,7 +200,7 @@ diff -u docs/api/drissman-openapi.yaml docs/api/drissman-openapi.maquette.yaml
 ```
 
 ### Phases du contrat
-Chaque opération porte `x-phase` : `MVP`, `APRES_MVP` ou `SEMESTRE_2` (`src/shared/config/phases.ts`). En mode maquette, certains écrans de phases ultérieures sont affichés parce que les maquettes les montrent (finances du gérant, démarrage de séance et notes du moniteur, tableaux de bord du réseau, commissions, modération des avis). Ces opérations existent bien au contrat officiel, mais **le backend ne les fournira peut-être pas dans le même ordre**.
+Chaque opération porte `x-phase` : `MVP`, `APRES_MVP` ou `SEMESTRE_2` (`src/shared/config/phases.ts`). L'affichage se décide écran par écran (`enabled` dans `src/shared/config/navigation.ts`) ; l'état de chaque fonction est dans `docs/ETAT-DES-FONCTIONS.md`. En mode maquette, certains écrans de phases ultérieures sont affichés parce que les maquettes les montrent (suivi des paiements du gérant, démarrage de séance et notes du moniteur, tableaux de bord du réseau, commissions, modération des avis). Ces opérations existent bien au contrat officiel, mais **le backend ne les fournira peut-être pas dans le même ordre**.
 
 ---
 
@@ -236,8 +235,8 @@ Pour suivre un parcours entier, ouvrir deux fenêtres (dont une privée) avec de
 
 1. **Nouvel élève** : choisir une offre de l'« Auto-école Démo – Akwa », déposer les pièces, soumettre, payer le premier versement.
 2. **Secrétaire** : valider les pièces, puis déclarer le dossier complet.
-3. **Gérant** : affecter un moniteur, activer l'inscription, planifier une séance.
-4. **Moniteur** : retrouver la séance ; la démarrer, la terminer et saisir les notes.
+3. **Gérant** : affecter un moniteur, valider l'inscription, planifier une séance.
+4. **Moniteur** : retrouver la séance ; la démarrer, saisir les notes, puis la terminer.
 5. **Nouvel élève** : retrouver la séance, les heures, les notes et les notifications.
 
 **Dans les tests** (`FAKE_DEMO_MODE=isolated`), chaque connexion reçoit ses propres données ; un test qui a besoin de plusieurs profils leur donne un monde commun par le cookie `fake_world`.

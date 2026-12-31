@@ -1,4 +1,4 @@
-import { CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { getSiteOffers, OfferCard } from "@/entities/offer";
@@ -18,6 +18,10 @@ export async function SiteOffersPage({ siteId, category }: { siteId: string; cat
 
   return (
     <main className={styles.page}>
+      <Link href={`/sites/${site.id}`} className={styles.back}>
+        <ArrowLeft size={18} aria-hidden="true" focusable="false" />
+        Retour à la fiche
+      </Link>
       <div className={styles.hero}>
         <Image src="/images/showcase/wheel.jpg" alt="" fill priority sizes="100vw" />
         <div>
@@ -28,7 +32,6 @@ export async function SiteOffersPage({ siteId, category }: { siteId: string; cat
       <p className={styles.school}>
         <strong>{site.name}</strong>
         <span>{[site.address.district, site.address.city].filter(Boolean).join(", ")}</span>
-        <Link href={`/sites/${site.id}`}>Voir la fiche</Link>
       </p>
       {current === undefined ? (
         <EmptyState title="Aucune offre publiée" description="Cette auto-école n’a pas encore publié d’offre pour ce site." />

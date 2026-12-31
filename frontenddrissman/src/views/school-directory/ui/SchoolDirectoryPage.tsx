@@ -1,9 +1,10 @@
-import { LayoutGrid, List, RotateCcw } from "lucide-react";
+import { LayoutGrid, List } from "lucide-react";
 import Link from "next/link";
 import { findOffers, OfferCard } from "@/entities/offer";
 import { findSites, getLicenceCategories, getLocations, SchoolCard } from "@/entities/site";
-import { Button, Checkbox, EmptyState, FilterPanel, NumberedPagination, Select } from "@/shared/ui";
+import { EmptyState, FilterPanel, NumberedPagination } from "@/shared/ui";
 import { DIRECTORY_PATH, directoryHref, parseDirectory, type DirectoryParams } from "../model/params";
+import { DirectoryFilters } from "./DirectoryFilters";
 import styles from "./SchoolDirectoryPage.module.css";
 
 const PAGE_SIZE = 6;
@@ -58,30 +59,7 @@ export async function SchoolDirectoryPage({ params }: { params: DirectoryParams 
 
       <div className={styles.columns}>
         <FilterPanel>
-          {/* Formulaire GET : fonctionne sans JavaScript. La clé le réinitialise quand l'adresse change. */}
-          {/* Formulaire GET : fonctionne sans JavaScript. La clé le réinitialise quand l'adresse change. */}
-          <form action={DIRECTORY_PATH} method="get" className={styles.filters} aria-labelledby="filtres-titre" key={directoryHref(search)}>
-            <h2 id="filtres-titre">Filtres</h2>
-            {search.tab === "offres" ? <input type="hidden" name="onglet" value="offres" /> : null}
-            {search.view === "liste" ? <input type="hidden" name="vue" value="liste" /> : null}
-            <Select label="Ville" name="ville" defaultValue={search.city} options={[{ value: "", label: "Toutes les villes" }, ...locations.map(item => ({ value: item.city, label: item.city }))]} />
-            {schoolsTab ? (
-              <fieldset className={styles.permits}>
-                <legend>Permis</legend>
-                {categories.map(category => (
-                  <Checkbox key={category.code} label={category.label} name="permis" value={category.code} defaultChecked={search.categories.includes(category.code)} />
-                ))}
-              </fieldset>
-            ) : null}
-            <hr className={styles.separator} />
-            <Button type="submit" variant="primary">
-              Appliquer les filtres
-            </Button>
-            <Link href={directoryHref({ ...search, city: "", categories: [], page: 0 })} className={styles.reset}>
-              <RotateCcw size={16} aria-hidden="true" focusable="false" />
-              Réinitialiser
-            </Link>
-          </form>
+          <DirectoryFilters search={search} cities={locations.map(item => item.city)} permits={categories} />
         </FilterPanel>
 
         <div className={styles.results}>

@@ -2,6 +2,44 @@
 
 Écart entre le contrat officiel `api/drissman-openapi.yaml` (1.0.0-rc.1) et le contrat de travail `api/drissman-openapi.maquette.yaml`. Mis à jour à chaque ajout.
 
+## Évolutions demandées par les arbitrages fonctionnels
+
+Origine : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) pour C-01 à C-26, réponses du 31/12/2026 pour C-27 à C-29. **Écrit** : présent dans le contrat de travail et simulé. **À venir** : écrit au lot indiqué. Aucune n'a encore reçu de réponse du backend.
+
+| Réf. | Opération ou schéma | Pourquoi il ne convient plus | Évolution demandée | Lot | Contrat de travail |
+|---|---|---|---|---|---|
+| C-01 | `createAssignment` | Ouvert au gérant | Réserver au super-gérant ; une affectation active par moniteur | 3 | À venir |
+| C-02 | `setInstructorAvailability` | Réservé au gérant | Écriture par le moniteur pour lui-même | 5 | À venir |
+| C-03 | `LessonCreate.meetingPoint` | Toujours obligatoire | Facultatif | 5 | À venir |
+| C-04 | Aucune opération | Comptes du personnel non prévus | Provisionnement par le super-gérant, à définir avec le Kernel | 6 | À venir |
+| C-05 | `OfferInput.totalPrice`, `examFeeIncluded` | Total fourni par le client | Total calculé par le serveur ; indicateur sans objet | 4 | À venir |
+| C-06 | `ExamEligibility.accountCompliant` | Sens non précisé | Vrai seulement si le solde est nul | 11 | À venir |
+| C-07 | `assignInstructor`, `Enrollment.instructor` | Lien permanent supprimé | Retrait | 3 | À venir |
+| C-08 | `Lesson`, `LessonCreate` | Type de séance absent | Distinguer séance ordinaire et synthèse | 9 | À venir |
+| C-09 | `Evaluation` | Auteur absent | Ajouter le moniteur | 9 | À venir |
+| C-10 | Aucune opération | Liste des élèves d'un moniteur absente | Lecture fondée sur ses séances | 3 | À venir |
+| C-11 | `decideAbsence`, états de `AbsenceReport` | Le justificatif n'est plus jugé | Retrait | 5 | À venir |
+| C-12 | `listAbsenceReports`, `downloadJustification` | Ouverts au secrétaire | Retirer le secrétaire | 5 | À venir |
+| C-13 | `reportAbsence` | Pas de décision sur l'absence du moniteur | Demande du moniteur et décision du gérant | 5 | À venir |
+| C-14 | `cancelLesson`, `Lesson` | Origine de l'annulation absente | Conserver l'origine : élève ou auto-école | 5 | À venir |
+| C-15 | Aucune opération | Disponibilités de l'élève absentes | Écriture par l'élève, lecture par le gérant, avertissement à la planification | 5 | À venir |
+| C-16 | `Evaluation`, `EvaluationInput`, `EvaluationCorrection` | Barème 5 / 8 / 7, avec un minimum par axe | Barème 6 / 8 / 6 ; `thresholdsMet` : total d'au moins 12/20, sans minimum par axe | 2 | **Écrit** |
+| C-17 | `TheoryProgress` | Examen blanc non visible | Refléter les deux conditions de validation | 8 | À venir |
+| C-18 | `Payment`, `Receivable`, `SiteDashboard` | Ni nom sur le paiement, ni solde par élève | Rendre ces données lisibles pour le site | 4 | À venir |
+| C-19 | `createVehicle`, `updateVehicle` | Réservés au gérant | Réserver au super-gérant | 3 | À venir |
+| C-20 | `Vehicle` | Ni état, ni transfert, ni désactivation | Ajouter ces notions et la flotte de l'organisation | 3 | À venir |
+| C-21 | `createVehicleUnavailability` | Indisponibilités non listables | Ajouter leur lecture | 3 | À venir |
+| C-22 | `OrganizationDecision.reason` | Toujours obligatoire | Facultatif pour `APPROVE` | 6 | À venir |
+| C-23 | `Organization` | Pas d'historique des décisions | Ajouter sa lecture | 6 | À venir |
+| C-24 | `Commission` | Liée au paiement et au hors taxes | Lier à la souscription ; prix total, taux appliqué | 7 | À venir |
+| C-25 | `CommissionSchedule` | Taux unique | Taux général et taux par auto-école | 7 | À venir |
+| C-26 | Aucune opération | Règlements de commission absents | Règlements, solde et historique | 7 | À venir |
+| C-27 | `createEvaluation` | Notes refusées avant la fin de la séance | Accepter une séance en cours ; code `LESSON_NOT_STARTED` au lieu de `LESSON_NOT_COMPLETED` | 2 | **Écrit** |
+| C-28 | `refuseEnrollment`, `requestRefund`, `decideRefund` | Rien ne relie un refus à un remboursement | Ouvrir un remboursement quand l'inscription refusée a été payée | 4, 10 | À venir |
+| C-29 | `OfferInput.installments`, `createPayment` | Premier versement libre | Refuser un premier versement inférieur à la commission | 7 | À venir |
+
+**À confirmer avant d'être considéré comme définitif** : C-11 dépend de l'effet d'un justificatif tardif (P-12) ; C-27 ne dit pas encore si les notes restent possibles après la clôture (N-08, accepté en attendant).
+
 ## Ajouts au contrat de travail
 
 | Écran | Opération ou champ | Justification | Priorité (MVP / souhaitable / plus tard) |
@@ -41,11 +79,11 @@ Commande (depuis la racine du projet) :
 diff -u docs/api/drissman-openapi.yaml docs/api/drissman-openapi.maquette.yaml
 ```
 
-Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, qui refuse toute suppression ou modification) :
+Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, qui refuse tout ajout non marqué et tout écart non justifié) :
 
 ```diff
---- docs/api/drissman-openapi.yaml	2026-12-19 18:52:12.000000000 +0100
-+++ docs/api/drissman-openapi.maquette.yaml	2026-12-21 17:10:41.067000312 +0100
+--- docs/api/drissman-openapi.yaml
++++ docs/api/drissman-openapi.maquette.yaml
 @@ -262,6 +262,168 @@
            $ref: '#/components/responses/E403'
          '502':
@@ -289,7 +327,31 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - $ref: '#/components/parameters/Page'
        - $ref: '#/components/parameters/Size'
        - $ref: '#/components/parameters/Sort'
-@@ -7203,6 +7425,33 @@
+@@ -5634,7 +5856,10 @@
+       tags:
+       - Formation pratique
+       operationId: createEvaluation
+-      summary: Évaluer une séance réalisée
++      summary: Évaluer une séance démarrée
++      # ÉCART ARBITRÉ : C-27 : notes saisies pendant la séance (P-09, 31/12/2026)
++      x-maquette-changed:
++        summary: 'C-27 : notes saisies pendant la séance (P-09, 31/12/2026)'
+       x-phase: APRES_MVP
+       x-actors:
+       - MONITEUR
+@@ -5670,7 +5895,10 @@
+         '404':
+           $ref: '#/components/responses/E404'
+         '409':
+-          description: 'Conflit avec l’état actuel. Codes : `LESSON_NOT_COMPLETED`, `EVALUATION_ALREADY_EXISTS`.'
++          description: 'Conflit avec l’état actuel. Codes : `LESSON_NOT_STARTED`, `EVALUATION_ALREADY_EXISTS`.'
++          # ÉCART ARBITRÉ : C-27 : la séance doit seulement être démarrée
++          x-maquette-changed:
++            description: 'C-27 : la séance doit seulement être démarrée'
+           content:
+             application/problem+json:
+               schema:
+@@ -7203,6 +7431,33 @@
          reviewCount:
            type: integer
            format: int32
@@ -323,7 +385,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      PublicSite:
        type: object
        required:
-@@ -7248,6 +7497,85 @@
+@@ -7248,6 +7503,85 @@
          reviewCount:
            type: integer
            format: int32
@@ -409,7 +471,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Installment:
        type: object
        required:
-@@ -7343,6 +7671,24 @@
+@@ -7343,6 +7677,24 @@
          validUntil:
            type: string
            format: date-time
@@ -434,7 +496,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        description: totalPrice est le montant dû à la souscription. Si examFeeIncluded est faux, examFee est un coût
          à prévoir en plus.
      PublicReview:
-@@ -7461,6 +7807,53 @@
+@@ -7461,6 +7813,53 @@
          email:
            type: string
            format: email
@@ -488,7 +550,7 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Organization:
        type: object
        required:
-@@ -8289,6 +8682,10 @@
+@@ -8289,6 +8688,10 @@
          quoteId:
            type: string
            format: uuid
@@ -499,6 +561,97 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          licenceCategory:
            $ref: '#/components/schemas/LicenceCode'
          status:
+@@ -10197,7 +10600,10 @@
+           type: number
+           format: double
+           minimum: 0
+-          maximum: 5
++          maximum: 6
++          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
++          x-maquette-changed:
++            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
+         traffic:
+           type: number
+           format: double
+@@ -10207,10 +10613,16 @@
+           type: number
+           format: double
+           minimum: 0
+-          maximum: 7
++          maximum: 6
++          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
++          x-maquette-changed:
++            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
+         observations:
+           type: string
+-      description: Connaissance du véhicule /5, circulation /8, créneau /7.
++      description: Connaissance du véhicule /6, circulation /8, créneau /6.
++      # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
++      x-maquette-changed:
++        description: 'C-16 : barème 6 / 8 / 6 (décision 7)'
+     EvaluationCorrection:
+       type: object
+       required:
+@@ -10223,7 +10635,10 @@
+           type: number
+           format: double
+           minimum: 0
+-          maximum: 5
++          maximum: 6
++          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
++          x-maquette-changed:
++            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
+         traffic:
+           type: number
+           format: double
+@@ -10233,7 +10648,10 @@
+           type: number
+           format: double
+           minimum: 0
+-          maximum: 7
++          maximum: 6
++          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
++          x-maquette-changed:
++            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
+         observations:
+           type: string
+         reason:
+@@ -10264,7 +10682,10 @@
+           type: number
+           format: double
+           minimum: 0
+-          maximum: 5
++          maximum: 6
++          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
++          x-maquette-changed:
++            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
+         traffic:
+           type: number
+           format: double
+@@ -10274,7 +10695,10 @@
+           type: number
+           format: double
+           minimum: 0
+-          maximum: 7
++          maximum: 6
++          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
++          x-maquette-changed:
++            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
+         total:
+           type: number
+           format: double
+@@ -10285,7 +10709,10 @@
+         evaluatedAt:
+           type: string
+           format: date-time
+-      description: 'total est calculé par le serveur. Seuils : 12/20 et 2,5 / 4 / 3,5 par axe.'
++      description: 'total est calculé par le serveur. thresholdsMet : total d’au moins 12/20, sans minimum par axe.'
++      # ÉCART ARBITRÉ : C-16 : seul le total compte (P-08, 31/12/2026)
++      x-maquette-changed:
++        description: 'C-16 : seul le total compte (P-08, 31/12/2026)'
+     OpinionCreate:
+       type: object
+       required:
 ```
 
 ## Règles pour un ajout
@@ -506,3 +659,8 @@ Résultat au 21/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 - Commentaire `# AJOUT MAQUETTE : <écran> – <raison>` et propriété `x-maquette-added: true` (pour une valeur d'énumération ajoutée, la propriété se pose sur le schéma qui la porte).
 - Une opération ajoutée porte aussi `x-phase`, sinon elle n'est pas simulée dans les tests.
 - Puis `npm run generate:api`, simulation dans le faux Kernel, et une ligne dans le tableau ci-dessus.
+
+## Règles pour un écart arbitré
+
+- Réservé à une décision validée. La propriété `x-maquette-changed` se pose sur l'objet qui contient la clé modifiée ou supprimée : `x-maquette-changed: { maximum: 'C-16 : raison' }`.
+- Commentaire `# ÉCART ARBITRÉ : …` au-dessus, et une ligne dans le tableau des évolutions. Le test refuse une raison sans référence, un écart déclaré mais sans effet, et une référence absente du tableau.

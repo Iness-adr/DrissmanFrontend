@@ -1552,7 +1552,7 @@ export const getQuizAttempt = <ThrowOnError extends boolean = true>(options: Opt
 });
 
 /**
- * Évaluer une séance réalisée
+ * Évaluer une séance démarrée
  */
 export const createEvaluation = <ThrowOnError extends boolean = true>(options: Options<CreateEvaluationData, ThrowOnError>): RequestResult<CreateEvaluationResponses, CreateEvaluationErrors, ThrowOnError> => (options.client ?? client).post<CreateEvaluationResponses, CreateEvaluationErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

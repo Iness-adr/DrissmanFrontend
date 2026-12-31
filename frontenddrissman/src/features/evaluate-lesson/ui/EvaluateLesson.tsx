@@ -2,11 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+import { SKILL_AXES } from "@/entities/evaluation";
 import { useIntentMutation, type EvaluationInput } from "@/shared/api";
 import { useHydrated, type IdempotencyIntent } from "@/shared/lib";
 import { ApiErrorPanel, Button, Field, TextArea } from "@/shared/ui";
 import { evaluate } from "../api/evaluate";
-import { parseScores, SCORES } from "../model/scores";
+import { parseScores } from "../model/scores";
 
 /** « Saisie des notes » d'une séance. */
 export function EvaluateLesson({ lessonId }: { lessonId: string }) {
@@ -30,7 +31,7 @@ export function EvaluateLesson({ lessonId }: { lessonId: string }) {
   return (
     <form onSubmit={event => void onSubmit(event)} noValidate aria-label="Saisie des notes">
       {error ? <ApiErrorPanel error={error} /> : null}
-      {SCORES.map(score => (
+      {SKILL_AXES.map(score => (
         <Field key={score.key} label={`${score.label} (sur ${score.max})`} inputMode="decimal" value={values[score.key] ?? ""} onChange={event => setValues({ ...values, [score.key]: event.target.value })} required />
       ))}
       <TextArea label="Observations" value={observations} onChange={event => setObservations(event.target.value)} />

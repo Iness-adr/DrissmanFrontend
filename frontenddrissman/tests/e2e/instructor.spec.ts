@@ -9,25 +9,27 @@ async function signInAsInstructor(page: Page) {
   await expect(page).toHaveURL(/\/moniteur/);
 }
 
-test("démarrer, terminer et noter une séance", async ({ page }) => {
+test("démarrer une séance, la noter pendant son déroulement, puis la terminer", async ({ page }) => {
   test.slow();
   await signInAsInstructor(page);
   await expect(page.getByRole("heading", { name: "Aujourd’hui" })).toBeVisible();
   await page.getByRole("button", { name: /^Démarrer : Luc Owona/ }).click();
-  await page.getByRole("button", { name: /^Terminer : Luc Owona/ }).click();
-  await expect(page.getByRole("button", { name: /: Luc Owona/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Terminer : Luc Owona/ })).toBeVisible();
 
   await page.getByRole("link", { name: "Luc Owona" }).click();
   const form = page.getByRole("form", { name: "Saisie des notes" });
   await expect(form.getByRole("button", { name: "Valider l’évaluation" })).toBeEnabled();
-  await form.getByLabel("Véhicule (sur 5)").fill("9");
+  await form.getByLabel("Connaissance du véhicule (sur 6)").fill("9");
   await form.getByRole("button", { name: "Valider l’évaluation" }).click();
   await expect(page.getByText("Saisissez les trois notes")).toBeVisible();
-  await form.getByLabel("Véhicule (sur 5)").fill("4");
+  await form.getByLabel("Connaissance du véhicule (sur 6)").fill("4");
   await form.getByLabel("Circulation (sur 8)").fill("6,5");
-  await form.getByLabel("Créneau (sur 7)").fill("5");
+  await form.getByLabel("Créneau (sur 6)").fill("5");
   await form.getByRole("button", { name: "Valider l’évaluation" }).click();
-  await expect(page.getByText("Total : 15,5 / 20 • Seuils atteints")).toBeVisible();
+  await expect(page.getByText("Total : 15,5 / 20 • Seuil de 12/20 atteint")).toBeVisible();
+  await page.getByRole("button", { name: /^Terminer : Luc Owona/ }).click();
+  await expect(page.getByRole("button", { name: /: Luc Owona/ })).toHaveCount(0);
+  await expect(page.getByText("Total : 15,5 / 20")).toBeVisible();
 });
 
 for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", { width: 1280, height: 900 }]] as const) {

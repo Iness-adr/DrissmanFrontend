@@ -32,12 +32,13 @@ export function createInstructorBackend() {
     };
 
     if (sub === "evaluation") {
-      if (lesson.status !== "COMPLETED") return problem(409, "LESSON_NOT_COMPLETED"), true;
+      // Notes saisies pendant la séance. Après la clôture : comportement conservé, question N-08 ouverte.
+      if (!["IN_PROGRESS", "COMPLETED"].includes(lesson.status)) return problem(409, "LESSON_NOT_STARTED"), true;
       if (list.some(item => item.evaluation.lessonId === lesson.id)) return problem(409, "EVALUATION_ALREADY_EXISTS"), true;
       const valid = (value, max) => typeof value === "number" && value >= 0 && value <= max;
-      if (!valid(input.vehicleKnowledge, 5) || !valid(input.traffic, 8) || !valid(input.parking, 7)) return problem(400, "VALIDATION_FAILED"), true;
+      if (!valid(input.vehicleKnowledge, 6) || !valid(input.traffic, 8) || !valid(input.parking, 6)) return problem(400, "VALIDATION_FAILED"), true;
       const total = input.vehicleKnowledge + input.traffic + input.parking;
-      const evaluation = { id: randomUUID(), lessonId: lesson.id, versionNumber: 1, vehicleKnowledge: input.vehicleKnowledge, traffic: input.traffic, parking: input.parking, total, thresholdsMet: total >= 12 && input.vehicleKnowledge >= 2.5 && input.traffic >= 4 && input.parking >= 3.5, ...(input.observations ? { observations: input.observations } : {}), evaluatedAt: iso(Date.now()) };
+      const evaluation = { id: randomUUID(), lessonId: lesson.id, versionNumber: 1, vehicleKnowledge: input.vehicleKnowledge, traffic: input.traffic, parking: input.parking, total, thresholdsMet: total >= 12, ...(input.observations ? { observations: input.observations } : {}), evaluatedAt: iso(Date.now()) };
       list.push({ enrollmentId: lesson.enrollmentId, evaluation });
       tell.lessonEvaluated(state, lesson);
       return done(201, evaluation);

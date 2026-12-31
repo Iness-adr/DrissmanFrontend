@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, replaceMyPhoto, toApiError } from "@/shared/api";
-import { sniffType } from "@/shared/lib";
+import { sniffType, useHydrated } from "@/shared/lib";
 import { ApiErrorPanel, Button, FileUpload, pageStyles as styles } from "@/shared/ui";
 
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
@@ -17,6 +17,8 @@ type Choice = { file: File; preview: string };
  */
 export function UploadPhoto() {
   const router = useRouter();
+  const hydrated = useHydrated();
+  const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [invalid, setInvalid] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -48,6 +50,7 @@ export function UploadPhoto() {
       await replaceMyPhoto({ body: { file } });
       setState("done");
       setChoice(null);
+      setOpen(false);
       setRound(current => current + 1);
       router.refresh();
     } catch (caught) {
@@ -56,10 +59,19 @@ export function UploadPhoto() {
     }
   }
 
+  if (!open)
+    return (
+      <div className={styles.list}>
+        <div role="status">{state === "done" ? <p>Photo mise à jour.</p> : null}</div>
+        <Button variant="tertiary" disabled={!hydrated} onClick={() => { setState("idle"); setOpen(true); }}>
+          Changer la photo
+        </Button>
+      </div>
+    );
+
   return (
     <div className={styles.list}>
       {error ? <ApiErrorPanel error={error} /> : null}
-      {state === "done" ? <p role="status">Photo mise à jour.</p> : null}
       <FileUpload key={round} label="Nouvelle photo" accept={PHOTO_TYPES} maxSizeBytes={PHOTO_MAX_BYTES} onChange={files => void select(files[0])} />
       {invalid ? <p role="alert">{invalid}</p> : null}
       {choice ? (
@@ -71,6 +83,9 @@ export function UploadPhoto() {
           </Button>
         </>
       ) : null}
+      <Button variant="tertiary" disabled={state === "pending"} onClick={() => { void select(undefined); setOpen(false); }}>
+        Annuler
+      </Button>
     </div>
   );
 }

@@ -9,14 +9,26 @@ import { Button, Field, pageStyles as styles } from "@/shared/ui";
 
 export type RescheduleLessonProps = { lessonId: string; etag: string | null; resources: Resources; initial: SlotValues };
 
-/** rescheduleLesson – GER-009 : `If-Match` et `Idempotency-Key`. */
-export function RescheduleLesson({ lessonId, etag, resources, initial }: RescheduleLessonProps) {
+/**
+ * rescheduleLesson – GER-009 : `If-Match` et `Idempotency-Key`. Le formulaire repart des valeurs du serveur à chaque
+ * nouvelle version de la séance ; la confirmation, tenue ici, reste affichée.
+ */
+export function RescheduleLesson(props: RescheduleLessonProps) {
+  const [done, setDone] = useState(false);
+  return (
+    <>
+      <div role="status">{done ? <p>Séance replanifiée.</p> : null}</div>
+      <RescheduleForm key={props.etag} {...props} onDone={setDone} />
+    </>
+  );
+}
+
+function RescheduleForm({ lessonId, etag, resources, initial, onDone }: RescheduleLessonProps & { onDone: (done: boolean) => void }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [slot, setSlot] = useState(initial);
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState<SlotErrors & { reason?: string }>({});
-  const [done, setDone] = useState(false);
 
   const run = useCallback(
     async (body: LessonReschedule, intent: IdempotencyIntent) => (await rescheduleLesson({ path: { lessonId }, body, headers: { ...idempotencyHeaders(intent), ...ifMatchHeaders(etag ?? "") } })).data,
@@ -26,20 +38,19 @@ export function RescheduleLesson({ lessonId, etag, resources, initial }: Resched
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setDone(false);
+    onDone(false);
     const parsed = parseSlot(slot);
     const next = { ...parsed.errors, ...(reason.trim() ? {} : { reason: "Indiquez le motif." }) };
     setErrors(next);
     if (!parsed.slot || Object.keys(next).length > 0) return;
     if (await execute({ ...parsed.slot, reason: reason.trim() })) {
-      setDone(true);
+      onDone(true);
       router.refresh();
     }
   }
 
   return (
     <form onSubmit={submit} noValidate className={styles.list} aria-label="Replanifier la séance">
-      {done ? <p role="status">Séance replanifiée.</p> : null}
       {error ? (
         <ScheduleError
           error={error}

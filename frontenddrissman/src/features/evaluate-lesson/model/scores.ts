@@ -1,16 +1,11 @@
-// Barèmes du contrat (EvaluationInput).
-export const SCORES = [
-  { key: "vehicleKnowledge", label: "Véhicule", max: 5 },
-  { key: "traffic", label: "Circulation", max: 8 },
-  { key: "parking", label: "Créneau", max: 7 }
-] as const;
+import { SKILL_AXES } from "@/entities/evaluation";
 
-export type Scores = Record<(typeof SCORES)[number]["key"], number>;
+export type Scores = Record<(typeof SKILL_AXES)[number]["key"], number>;
 
 /** `null` si une note manque ou sort du barème. */
 export function parseScores(values: Record<string, string>): Scores | null {
   const result = {} as Scores;
-  for (const { key, max } of SCORES) {
+  for (const { key, max } of SKILL_AXES) {
     const text = (values[key] ?? "").trim().replace(",", ".");
     const value = Number(text);
     if (text === "" || !Number.isFinite(value) || value < 0 || value > max) return null;

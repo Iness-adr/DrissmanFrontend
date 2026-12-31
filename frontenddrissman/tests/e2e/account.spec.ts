@@ -23,13 +23,19 @@ test("profil : modification, photo refusée puis acceptée, préférences", asyn
   await page.getByRole("link", { name: /^Mon profil :/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Mon profil" })).toBeVisible();
 
+  await expect(page.getByRole("button", { name: "Enregistrer", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Mes pièces justificatives" }).getByRole("link", { name: /^Ouvrir le dossier/ }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
   const form = page.getByRole("form", { name: "Mes informations" });
   await expect(form.getByRole("button", { name: "Enregistrer" })).toBeEnabled();
   await form.getByLabel(/Prénom/).fill("Ama");
   await form.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(form.getByRole("status")).toContainText("Profil enregistré.");
+  await expect(page.getByText("Profil enregistré.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Mes informations" }).getByText("Ama", { exact: true })).toBeVisible();
 
   const file = page.getByLabel("Nouvelle photo");
+  await expect(file).toHaveCount(0);
+  await page.getByRole("button", { name: "Changer la photo" }).click();
   await file.setInputFiles({ name: "faux.png", mimeType: "image/png", buffer: Buffer.from("<html>") });
   await expect(page.getByText("Ce fichier n’est pas une image JPEG ou PNG.")).toBeVisible();
   await file.setInputFiles({ name: "moi.png", mimeType: "image/png", buffer: PNG });
@@ -47,7 +53,7 @@ test("profil : modification, photo refusée puis acceptée, préférences", asyn
 test("notifications : cloche, pagination et filtre non lues", async ({ page }) => {
   test.slow();
   // Ce compte technique a de quoi remplir trois pages.
-  await signIn(page, "Gérant et moniteur", /\/(espace|gerant|moniteur)/);
+  await signIn(page, "Gérant (deux sites)", /\/gerant/);
   await page.getByRole("link", { name: "Notifications, 3 non lues" }).click();
   const list = page.getByRole("list", { name: "Liste des notifications" });
   await expect(list.getByRole("listitem")).toHaveCount(10);

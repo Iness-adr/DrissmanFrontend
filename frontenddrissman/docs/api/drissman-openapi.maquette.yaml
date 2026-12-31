@@ -5856,7 +5856,10 @@ paths:
       tags:
       - Formation pratique
       operationId: createEvaluation
-      summary: Évaluer une séance réalisée
+      summary: Évaluer une séance démarrée
+      # ÉCART ARBITRÉ : C-27 : notes saisies pendant la séance (P-09, 31/12/2026)
+      x-maquette-changed:
+        summary: 'C-27 : notes saisies pendant la séance (P-09, 31/12/2026)'
       x-phase: APRES_MVP
       x-actors:
       - MONITEUR
@@ -5892,7 +5895,10 @@ paths:
         '404':
           $ref: '#/components/responses/E404'
         '409':
-          description: 'Conflit avec l’état actuel. Codes : `LESSON_NOT_COMPLETED`, `EVALUATION_ALREADY_EXISTS`.'
+          description: 'Conflit avec l’état actuel. Codes : `LESSON_NOT_STARTED`, `EVALUATION_ALREADY_EXISTS`.'
+          # ÉCART ARBITRÉ : C-27 : la séance doit seulement être démarrée
+          x-maquette-changed:
+            description: 'C-27 : la séance doit seulement être démarrée'
           content:
             application/problem+json:
               schema:
@@ -10594,7 +10600,10 @@ components:
           type: number
           format: double
           minimum: 0
-          maximum: 5
+          maximum: 6
+          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
+          x-maquette-changed:
+            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
         traffic:
           type: number
           format: double
@@ -10604,10 +10613,16 @@ components:
           type: number
           format: double
           minimum: 0
-          maximum: 7
+          maximum: 6
+          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
+          x-maquette-changed:
+            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
         observations:
           type: string
-      description: Connaissance du véhicule /5, circulation /8, créneau /7.
+      description: Connaissance du véhicule /6, circulation /8, créneau /6.
+      # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
+      x-maquette-changed:
+        description: 'C-16 : barème 6 / 8 / 6 (décision 7)'
     EvaluationCorrection:
       type: object
       required:
@@ -10620,7 +10635,10 @@ components:
           type: number
           format: double
           minimum: 0
-          maximum: 5
+          maximum: 6
+          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
+          x-maquette-changed:
+            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
         traffic:
           type: number
           format: double
@@ -10630,7 +10648,10 @@ components:
           type: number
           format: double
           minimum: 0
-          maximum: 7
+          maximum: 6
+          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
+          x-maquette-changed:
+            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
         observations:
           type: string
         reason:
@@ -10661,7 +10682,10 @@ components:
           type: number
           format: double
           minimum: 0
-          maximum: 5
+          maximum: 6
+          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
+          x-maquette-changed:
+            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
         traffic:
           type: number
           format: double
@@ -10671,7 +10695,10 @@ components:
           type: number
           format: double
           minimum: 0
-          maximum: 7
+          maximum: 6
+          # ÉCART ARBITRÉ : C-16 : barème 6 / 8 / 6 (décision 7)
+          x-maquette-changed:
+            maximum: 'C-16 : barème 6 / 8 / 6 (décision 7)'
         total:
           type: number
           format: double
@@ -10682,7 +10709,10 @@ components:
         evaluatedAt:
           type: string
           format: date-time
-      description: 'total est calculé par le serveur. Seuils : 12/20 et 2,5 / 4 / 3,5 par axe.'
+      description: 'total est calculé par le serveur. thresholdsMet : total d’au moins 12/20, sans minimum par axe.'
+      # ÉCART ARBITRÉ : C-16 : seul le total compte (P-08, 31/12/2026)
+      x-maquette-changed:
+        description: 'C-16 : seul le total compte (P-08, 31/12/2026)'
     OpinionCreate:
       type: object
       required:

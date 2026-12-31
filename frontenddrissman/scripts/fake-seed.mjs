@@ -52,13 +52,12 @@ export const PERSONAS = {
   "nouvel-eleve": { label: "Nouvel élève", hint: "aucun dossier : parcours d’inscription complet", user: PEOPLE.newStudent, student: true },
   moniteur: { label: "Moniteur", hint: "séances du jour et élèves, site d’Akwa", user: PEOPLE.instructor },
   secretaire: { label: "Secrétaire", hint: "pièces, dossiers et justificatifs, site d’Akwa", user: PEOPLE.secretary },
-  gerant: { label: "Gérant", hint: "offres, planning, activation et finances, site d’Akwa", user: PEOPLE.manager },
+  gerant: { label: "Gérant", hint: "offres, planning, inscriptions et suivi des paiements, site d’Akwa", user: PEOPLE.manager },
   "super-gerant": { label: "Super-gérant", hint: "les trois sites de l’Auto-école Démo", user: PEOPLE.owner },
   admin: { label: "Super-administrateur", hint: "toute la plateforme", user: PEOPLE.admin },
   "autre-moniteur": { label: "Autre moniteur", user: PEOPLE.instructorC, testOnly: true },
   "autre-gerant": { label: "Gérant (autre site)", user: PEOPLE.managerB, testOnly: true },
-  "deux-sites": { label: "Gérant (deux sites)", user: PEOPLE.technical, testOnly: true, assignments: [at("GERANT", AKWA), at("GERANT", BONAMOUSSADI)] },
-  multiple: { label: "Gérant et moniteur", user: PEOPLE.technical, testOnly: true, assignments: [at("GERANT", AKWA), at("MONITEUR", BONAMOUSSADI)] }
+  "deux-sites": { label: "Gérant (deux sites)", user: PEOPLE.technical, testOnly: true, assignments: [at("GERANT", AKWA), at("GERANT", BONAMOUSSADI)] }
 };
 
 /** Sites et offres : ce que montre la vitrine, et ce que gèrent les espaces. */
@@ -325,12 +324,12 @@ export function seedWorld() {
   const note = (n, lessonId, vehicleKnowledge, traffic, parking, observations) => {
     const lesson = world.lessons.find(item => item.id === uuid("8300", lessonId));
     const total = vehicleKnowledge + traffic + parking;
-    world.evaluations.push({ enrollmentId: lesson.enrollmentId, evaluation: { id: uuid("8b00", n), lessonId: lesson.id, versionNumber: 1, vehicleKnowledge, traffic, parking, total, thresholdsMet: total >= 12 && vehicleKnowledge >= 2.5 && traffic >= 4 && parking >= 3.5, observations, evaluatedAt: lesson.endsAt } });
+    world.evaluations.push({ enrollmentId: lesson.enrollmentId, evaluation: { id: uuid("8b00", n), lessonId: lesson.id, versionNumber: 1, vehicleKnowledge, traffic, parking, total, thresholdsMet: total >= 12, observations, evaluatedAt: lesson.endsAt } });
     tell.lessonEvaluated(world, lesson, Date.parse(lesson.endsAt));
   };
-  note(1, 1, 3, 4, 3, "Bon début. Revoir les contrôles avant le départ.");
-  note(2, 2, 4, 6, 4.5, "Bonne progression en circulation. Travailler le créneau.");
-  note(3, 3, 3.5, 5, 4, "Conduite prudente.");
+  note(1, 1, 3.5, 4, 2.5, "Bon début. Revoir les contrôles avant le départ.");
+  note(2, 2, 4.5, 6, 4, "Bonne progression en circulation. Travailler le créneau.");
+  note(3, 3, 4, 5, 3.5, "Conduite prudente.");
   const absence = (n, lessonId, status, reason) => {
     const lesson = world.lessons.find(item => item.id === uuid("8300", lessonId));
     const reportedAt = Date.parse(lesson.startsAt) - 7_200_000;

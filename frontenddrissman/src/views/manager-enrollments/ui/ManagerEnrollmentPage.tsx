@@ -54,9 +54,9 @@ export async function ManagerEnrollmentPage({ enrollmentId }: { enrollmentId: st
       </section>
 
       {enrollment.status === "SUBMITTED" ? (
-        <section className={styles.panel} aria-labelledby="activation">
-          <h2 id="activation">Activation</h2>
-          <p>L’activation demande un dossier complet et la première échéance payée.</p>
+        <section className={styles.panel} aria-labelledby="validation">
+          <h2 id="validation">Validation de l’inscription</h2>
+          <p>La validation demande un dossier complet et la première échéance payée.</p>
           <ActivateEnrollment enrollmentId={enrollment.id} />
         </section>
       ) : null}

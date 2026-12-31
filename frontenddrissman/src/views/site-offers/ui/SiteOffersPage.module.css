@@ -7,6 +7,16 @@
   padding: 0 var(--space-3) var(--space-5);
 }
 
+.back {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .hero {
   position: relative;
   display: flex;

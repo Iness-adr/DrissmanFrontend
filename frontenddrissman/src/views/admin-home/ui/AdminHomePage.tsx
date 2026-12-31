@@ -1,4 +1,4 @@
-import { Building2, ClipboardList, CreditCard, GraduationCap, Percent, Star } from "lucide-react";
+import { Building2, ClipboardList, CreditCard, Percent, Star } from "lucide-react";
 import Link from "next/link";
 import { getOrganizations } from "@/entities/organization/server";
 import { getModerationQueue, getPlatformFigures } from "@/entities/platform/server";
@@ -9,12 +9,11 @@ export async function AdminHomePage() {
   const month = lastMonths(new Date(), 1)[0]!;
   const [figures, pending, reviews] = await Promise.all([getPlatformFigures(month.from, month.to), getOrganizations("PENDING", 0, 3), getModerationQueue("REPORTED", 0, 1)]);
   const stats = [
-    [ClipboardList, "Demandes d’intégration", pending.totalItems.toLocaleString("fr-FR")],
-    [Building2, "Auto-écoles actives", figures.activeOrganizations.toLocaleString("fr-FR")],
-    [Star, "Avis en attente", reviews.totalItems.toLocaleString("fr-FR")],
-    [GraduationCap, "Inscriptions actives", figures.activeEnrollments.toLocaleString("fr-FR")],
-    [CreditCard, "Volume encaissé ce mois", formatMoney(figures.transactionVolume.amount)],
-    [Percent, "Commissions ce mois", formatMoney(figures.commissions.amount)]
+    [ClipboardList, "Demandes d’intégration", pending.totalItems.toLocaleString("fr-FR"), "/admin/auto-ecoles?etat=PENDING"],
+    [Building2, "Auto-écoles actives", figures.activeOrganizations.toLocaleString("fr-FR"), "/admin/auto-ecoles?etat=ACTIVE"],
+    [Star, "Avis signalés à modérer", reviews.totalItems.toLocaleString("fr-FR"), "/admin/moderation"],
+    [CreditCard, "Paiements des élèves ce mois", formatMoney(figures.transactionVolume.amount), null],
+    [Percent, "Commissions ce mois", formatMoney(figures.commissions.amount), "/admin/commissions"]
   ] as const;
 
   return (
@@ -24,11 +23,11 @@ export async function AdminHomePage() {
         <p>Supervision globale.</p>
       </header>
       <ul className={styles.stats}>
-        {stats.map(([Icon, label, value]) => (
+        {stats.map(([Icon, label, value, href]) => (
           <li key={label}>
             <Icon size={28} aria-hidden="true" focusable="false" />
             <div>
-              <span>{label}</span>
+              {href ? <Link href={href}>{label}</Link> : <span>{label}</span>}
               <span className={styles.value}>{value}</span>
             </div>
           </li>

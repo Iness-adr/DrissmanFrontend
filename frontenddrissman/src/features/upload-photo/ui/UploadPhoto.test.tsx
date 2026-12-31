@@ -17,16 +17,22 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]);
 const input = () => screen.getByLabelText("Nouvelle photo");
 const sendButton = () => screen.queryByRole("button", { name: "Envoyer la photo" });
 
+async function open() {
+  render(<UploadPhoto />);
+  expect(screen.queryByLabelText("Nouvelle photo")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Changer la photo" }));
+}
+
 describe("UploadPhoto", () => {
   it("refuse un fichier qui se dit PNG sans l'être", async () => {
-    render(<UploadPhoto />);
+    await open();
     await userEvent.upload(input(), new File(["<html>"], "photo.png", { type: "image/png" }));
     expect(await screen.findByText("Ce fichier n’est pas une image JPEG ou PNG.")).toBeInTheDocument();
     expect(sendButton()).toBeNull();
   });
 
   it("refuse un fichier trop lourd", async () => {
-    render(<UploadPhoto />);
+    await open();
     await userEvent.upload(input(), new File([new Uint8Array(PHOTO_MAX_BYTES + 1)], "grande.png", { type: "image/png" }));
     expect(screen.getByRole("alert")).toHaveTextContent("grande.png");
     expect(sendButton()).toBeNull();
@@ -34,7 +40,7 @@ describe("UploadPhoto", () => {
 
   it("montre un aperçu, puis envoie ; une erreur est affichée en français", async () => {
     replaceMyPhoto.mockRejectedValueOnce(new ApiError(502)).mockResolvedValue({ data: {} });
-    render(<UploadPhoto />);
+    await open();
     await userEvent.upload(input(), new File([PNG], "moi.png", { type: "image/png" }));
     await userEvent.click(await screen.findByRole("button", { name: "Envoyer la photo" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("momentanément indisponible");

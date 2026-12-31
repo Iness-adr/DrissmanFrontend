@@ -44,6 +44,15 @@ test("planifier → conflit → choisir une alternative", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/gerant\/planning\/[0-9a-f-]{36}$/);
   await expect(page.getByText(/11:00 – 12:00/)).toBeVisible();
+
+  // La confirmation reste affichée une fois la séance rechargée avec sa nouvelle heure.
+  const move = page.getByRole("form", { name: "Replanifier la séance" });
+  await expect(move.getByRole("button", { name: "Replanifier" })).toBeEnabled();
+  await move.getByLabel("Heure de début (Douala)").fill("15:00");
+  await move.getByLabel(/Motif/).fill("Pluie");
+  await move.getByRole("button", { name: "Replanifier" }).click();
+  await expect(page.getByText(/15:00 – 16:00/)).toBeVisible();
+  await expect(page.getByText("Séance replanifiée.")).toBeVisible();
 });
 
 test("412 sur une offre et sur une séance modifiées ailleurs", async ({ page, context }) => {
@@ -95,8 +104,8 @@ test("publication d'une offre, puis activation d'une inscription", async ({ page
   await page.getByLabel("Moniteur référent").selectOption({ label: "Paul Kamga" });
   await page.getByRole("button", { name: "Affecter le moniteur" }).click();
   await expect(page.getByRole("status")).toContainText("Moniteur affecté");
-  await page.getByRole("button", { name: "Activer l’inscription" }).click();
-  await expect(page.getByRole("button", { name: "Activer l’inscription" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Valider l’inscription" }).click();
+  await expect(page.getByRole("button", { name: "Valider l’inscription" })).toHaveCount(0);
 });
 
 test("véhicule en double, maintenance et disponibilités", async ({ page }) => {
@@ -141,13 +150,13 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
   });
 }
 
-test("tableau de bord et finances : encaissements, impayés, paiements et retards", async ({ page }) => {
+test("tableau de bord et suivi des paiements : courbe, paiements et retards", async ({ page }) => {
   test.slow();
   await signInAsManager(page);
   await page.goto("/gerant");
   await expect(page.getByRole("img", { name: /Encaissements nets des six derniers mois/ })).toBeVisible();
-  await page.getByRole("link", { name: "Voir les finances" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /Finances/ })).toBeVisible();
+  await page.getByRole("link", { name: "Voir le suivi des paiements" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /Suivi des paiements/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Liste des paiements" }).getByRole("rowheader")).toHaveCount(8);
   await expect(page.getByRole("cell", { name: "MTN Mobile Money" }).first()).toBeVisible();
   await expect(page.getByText(/12 jours de retard/)).toBeVisible();

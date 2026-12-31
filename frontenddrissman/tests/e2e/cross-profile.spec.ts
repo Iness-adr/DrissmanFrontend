@@ -96,24 +96,25 @@ test("gérant, moniteur et élève : la séance planifiée est la même chez les
   await expect(student.getByText("Annulé", { exact: true })).toBeVisible();
 });
 
-test("moniteur et élève : la séance terminée et ses notes arrivent chez l'élève", async ({ browser }) => {
+test("moniteur et élève : les notes saisies pendant la séance arrivent chez l'élève", async ({ browser }) => {
   test.slow();
   const [instructor, student] = (await openProfiles(browser, "Moniteur", "Élève")) as [Page, Page];
-  await expect(student.getByText("4,5 / 7")).toBeVisible();
+  await expect(student.getByText("4 / 6", { exact: true })).toBeVisible();
   await instructor.getByRole("button", { name: /^Démarrer : Awa Ndongo/ }).click();
-  await instructor.getByRole("button", { name: /^Terminer : Awa Ndongo/ }).click();
-  await expect(instructor.getByRole("button", { name: /: Awa Ndongo/ })).toHaveCount(0);
+  await expect(instructor.getByRole("button", { name: /^Terminer : Awa Ndongo/ })).toBeVisible();
   await instructor.getByRole("link", { name: "Awa Ndongo" }).click();
   const form = instructor.getByRole("form", { name: "Saisie des notes" });
   await expect(form.getByRole("button", { name: "Valider l’évaluation" })).toBeEnabled();
-  await form.getByLabel("Véhicule (sur 5)").fill("5");
+  await form.getByLabel("Connaissance du véhicule (sur 6)").fill("5");
   await form.getByLabel("Circulation (sur 8)").fill("7");
-  await form.getByLabel("Créneau (sur 7)").fill("6");
+  await form.getByLabel("Créneau (sur 6)").fill("6");
   await form.getByRole("button", { name: "Valider l’évaluation" }).click();
-  await expect(instructor.getByText("Total : 18 / 20 • Seuils atteints")).toBeVisible();
+  await expect(instructor.getByText("Total : 18 / 20 • Seuil de 12/20 atteint")).toBeVisible();
+  await instructor.getByRole("button", { name: /^Terminer : Awa Ndongo/ }).click();
+  await expect(instructor.getByRole("button", { name: /: Awa Ndongo/ })).toHaveCount(0);
 
   await student.reload();
-  await expect(student.getByText("6 / 7")).toBeVisible();
+  await expect(student.getByText("6 / 6", { exact: true })).toBeVisible();
   await expect(student.getByRole("region", { name: "Ma progression" })).toContainText("Effectuées : 5 h");
 });
 
@@ -125,14 +126,14 @@ test("élève, gérant et super-gérant : l'activation attend le premier verseme
   // Dossier complet, premier versement non payé.
   await manager.goto("/gerant/inscriptions");
   await manager.getByRole("link", { name: "Didier Fokou" }).click();
-  await manager.getByRole("button", { name: "Activer l’inscription" }).click();
+  await manager.getByRole("button", { name: "Valider l’inscription" }).click();
   await expect(manager.getByText("La première échéance doit être payée avant de continuer.")).toBeVisible();
 
   // Dossier complet et premier versement payé.
   await manager.goto("/gerant/inscriptions");
   await manager.getByRole("link", { name: "Chantal Mbarga" }).click();
-  await manager.getByRole("button", { name: "Activer l’inscription" }).click();
-  await expect(manager.getByRole("button", { name: "Activer l’inscription" })).toHaveCount(0);
+  await manager.getByRole("button", { name: "Valider l’inscription" }).click();
+  await expect(manager.getByRole("button", { name: "Valider l’inscription" })).toHaveCount(0);
   await owner.reload();
   await expect(owner.getByRole("listitem").filter({ hasText: "Élèves actifs" })).toContainText("8");
 });

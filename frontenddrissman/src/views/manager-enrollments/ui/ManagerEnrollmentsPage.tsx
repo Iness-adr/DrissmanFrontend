@@ -5,7 +5,7 @@ import { EmptyState, Pagination, StatusBadge, dashboardStyles as styles } from "
 
 const PAGE_SIZE = 20;
 const VIEWS = [
-  { key: "a-activer", label: "À activer", filters: { status: "SUBMITTED", fileStatus: "COMPLETE" } },
+  { key: "a-valider", label: "À valider", filters: { status: "SUBMITTED", fileStatus: "COMPLETE" } },
   { key: "actives", label: "Actives", filters: { status: "ACTIVE" } },
   { key: "toutes", label: "Toutes", filters: {} }
 ] as const;

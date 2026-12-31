@@ -21,7 +21,7 @@ export async function NetworkHomePage() {
     [Building2, "Sites", sites.length.toLocaleString("fr-FR")],
     [GraduationCap, "Élèves actifs", figures.activeStudents.toLocaleString("fr-FR")],
     ...(figures.examPassRatePercent === undefined ? [] : [[Trophy, "Taux de réussite", `${Math.round(figures.examPassRatePercent)} %`] as const]),
-    [Wallet, "Encaissé ce mois (net)", formatMoney(figures.netCollected.amount)]
+    [Wallet, "Paiements reçus ce mois (net)", formatMoney(figures.netCollected.amount)]
   ] as const;
 
   return (
@@ -35,7 +35,7 @@ export async function NetworkHomePage() {
           <li key={label}>
             <Icon size={28} aria-hidden="true" focusable="false" />
             <div>
-              <span>{label}</span>
+              {label === "Sites" ? <Link href="/super-gerant/sites">{label}</Link> : <span>{label}</span>}
               <span className={styles.value}>{value}</span>
             </div>
           </li>

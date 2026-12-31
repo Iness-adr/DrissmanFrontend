@@ -24,7 +24,7 @@ test("le gérant arrive sur son menu, change de site puis se déconnecte", async
 
   await expect(page).toHaveURL(`${baseURL}/gerant/offres`);
   await expect(page.getByRole("heading", { level: 1, name: "Offres" })).toBeVisible();
-  await expect(menu(page, "Gérant")).toHaveText(["Tableau de bord", "Finances", "Planning du site", "Véhicules", "Offres", "Inscriptions", "Personnel"]);
+  await expect(menu(page, "Gérant")).toHaveText(["Tableau de bord", "Suivi des paiements", "Planning du site", "Véhicules", "Offres", "Inscriptions", "Personnel"]);
 
   const session = (await context.cookies()).find(cookie => cookie.name === "__Host-drissman_session");
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
@@ -64,9 +64,8 @@ test("les pages ne peuvent pas être encadrées", async ({ request }) => {
   expect(headers["x-content-type-options"]).toBe("nosniff");
 });
 
-test("un écran hors phase répond 404 et un autre rôle est refusé à l'affichage", async ({ page }) => {
-  await signIn(page, "Gérant et moniteur");
-  await expect(page.getByRole("navigation", { name: "Autres espaces" }).getByRole("link")).toHaveText(["Espace Moniteur"]);
+test("un écran inactif répond 404 et un autre rôle est refusé à l'affichage", async ({ page }) => {
+  await signIn(page, "Gérant (deux sites)");
   expect((await page.goto("/gerant/examens"))?.status()).toBe(404);
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Accès refusé" })).toBeVisible();
