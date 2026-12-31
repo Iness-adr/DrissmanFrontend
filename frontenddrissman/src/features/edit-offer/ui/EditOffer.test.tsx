@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 const xaf = (amount: number) => ({ amount, currency: "XAF" as const });
 const offer: Offer = {
   id: "00000000-0000-4000-8000-000000000001", siteId: "s", versionId: "v", versionNumber: 1, status: "DRAFT", name: "Permis B", licenceCategory: "B",
-  trainingPrice: xaf(100), examFee: xaf(0), examFeeIncluded: true, totalPrice: xaf(100), theoryMinutes: 60, practicalMinutes: 60, includedServices: [], excludedServices: [],
+  trainingPrice: xaf(100), examFee: xaf(0), totalPrice: xaf(100), theoryMinutes: 60, practicalMinutes: 60, includedServices: [], excludedServices: [],
   cancellationPolicy: "24 h", lateCancellationDeductionPercent: 0, refundPolicy: "Aucun", installments: [{ rank: 1, amount: xaf(100), dueDaysAfterSubmission: 0 }],
   validFrom: "2027-01-01T00:00:00Z", validUntil: "2027-12-31T00:00:00Z", version: 3
 };
@@ -27,7 +27,7 @@ describe("EditOffer", () => {
         return problem(412, { code: "VERSION_CONFLICT" });
       })
     );
-    render(<EditOffer offer={offer} etag={'"3"'} />);
+    render(<EditOffer baseDocuments={{}} offer={offer} etag={'"3"'} />);
     const save = screen.getByRole("button", { name: "Enregistrer les modifications" });
     await waitFor(() => expect(save).toBeEnabled());
     await userEvent.click(save);

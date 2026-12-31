@@ -11,8 +11,8 @@ const DAY = 86_400_000;
 const ASSUMED_TAX_PERCENT = 19.25;
 
 /** Date du calendrier à Douala (UTC+1, sans heure d'été). */
-const doualaDay = value => iso(Date.parse(value) + 3_600_000).slice(0, 10);
-const today = () => doualaDay(iso(Date.now()));
+export const doualaDay = value => iso(Date.parse(value) + 3_600_000).slice(0, 10);
+export const today = () => doualaDay(iso(Date.now()));
 const sum = (items, amountOf) => items.reduce((total, item) => total + amountOf(item), 0);
 
 // --- Échéancier
@@ -46,6 +46,14 @@ export function applyPayment(world, enrollment, payment, when = Date.now()) {
   world.commissions.push({ paymentId: payment.id, organizationId: enrollment.organizationId, grossAmount: money(gross), netOfTaxAmount: money(netOfTax), commission: money(commission), organizationNet: money(gross - commission), calculatedAt: iso(when) });
 }
 
+/**
+ * Remboursement d'un paiement encaissé pour une inscription refusée : un seul par paiement, à l'état « demandé ».
+ * Hypothèse (N-09) : montant payé en entier ; la décision et le versement relèvent du lot 10.
+ */
+export function openRefund(payment, reason, newId, when = Date.now()) {
+  if (payment.status === "SUCCEEDED" && !payment.refund) payment.refund = { id: newId(), paymentId: payment.id, amount: payment.amount, reason, status: "REQUESTED", createdAt: iso(when) };
+}
+
 // --- Totaux
 const enrollmentsOf = (world, siteId) => [...world.enrollments.values()].filter(item => item.siteId === siteId);
 const within = (value, { from, to }) => doualaDay(value) >= from && doualaDay(value) <= to;
@@ -58,6 +66,17 @@ export function receivablesOf(world, siteId) {
     .sort((a, b) => b.daysLate - a.daysLate);
 }
 
+/** Solde de chaque inscription soumise et non refusée, du plus en retard au moins en retard, puis par nom. */
+export function balancesOf(world, siteId) {
+  return enrollmentsOf(world, siteId)
+    .filter(item => item.account && item.status !== "REFUSED")
+    .map(({ id: enrollmentId, student, offerName, licenceCategory, account }) => {
+      const open = account.installments.filter(item => item.status !== "PAID").sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      return { enrollmentId, student, offerName, licenceCategory, netDue: account.netDue, paid: account.paid, balance: account.balance, overdueAmount: money(sum(open.filter(item => daysLate(item) > 0), item => item.amount.amount)), ...(open[0] ? { nextDueDate: open[0].dueDate } : {}) };
+    })
+    .sort((a, b) => b.overdueAmount.amount - a.overdueAmount.amount || a.student.displayName.localeCompare(b.student.displayName, "fr"));
+}
+
 /**
  * Tableau de bord d'un site. Encaissements et séances portent sur la période ; inscriptions actives, dossiers à
  * vérifier et retards donnent la situation du jour.
@@ -66,15 +85,18 @@ export function siteFigures(world, siteId, period) {
   const enrollments = enrollmentsOf(world, siteId);
   const paid = new Set(enrollments.flatMap(item => item.payments).map(entry => entry.payment.id));
   const collected = world.commissions.filter(item => paid.has(item.paymentId) && within(item.calculatedAt, period));
+  const unsettled = balancesOf(world, siteId).filter(item => item.balance.amount > 0);
   const lessons = status => world.lessons.filter(item => item.siteId === siteId && item.status === status && within(item.startsAt, period)).length;
   return {
     siteId, ...period,
     activeEnrollments: enrollments.filter(item => item.status === "ACTIVE").length,
-    pendingFiles: enrollments.filter(item => item.fileStatus === "UNDER_REVIEW").length,
+    pendingFiles: enrollments.filter(item => item.status === "SUBMITTED" && ["PENDING", "UNDER_REVIEW"].includes(item.fileStatus)).length,
     lessonsPlanned: lessons("PLANNED"), lessonsCompleted: lessons("COMPLETED"),
     grossCollected: money(sum(collected, item => item.grossAmount.amount)),
     netCollected: money(sum(collected, item => item.organizationNet.amount)),
-    overdueAmount: money(sum(receivablesOf(world, siteId).filter(item => item.daysLate > 0), item => item.installment.amount.amount))
+    overdueAmount: money(sum(receivablesOf(world, siteId).filter(item => item.daysLate > 0), item => item.installment.amount.amount)),
+    unsettledStudents: new Set(unsettled.map(item => item.student.id)).size,
+    outstandingAmount: money(sum(unsettled, item => item.balance.amount))
   };
 }
 

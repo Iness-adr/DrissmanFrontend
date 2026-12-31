@@ -59,6 +59,7 @@ export async function StudentHomePage() {
 
   const submitted = enrollment.status !== "DRAFT";
   const active = enrollment.status === "ACTIVE";
+  const refused = enrollment.status === "REFUSED";
   const [quotas, account, payments, lessons, contract, evaluation] = await Promise.all([
     active ? safe(getEnrollmentQuotas(enrollment.id)) : null,
     submitted ? safe(getAccount(enrollment.id)) : null,
@@ -105,7 +106,7 @@ export async function StudentHomePage() {
           {pendingPayment ? <Hourglass size={28} aria-hidden="true" focusable="false" /> : <Wallet size={28} aria-hidden="true" focusable="false" />}
           <div>
             <p>Paiement</p>
-            <strong>{pendingPayment ? "En attente de confirmation" : account?.ok ? SETTLEMENT_LABELS[settlementState(account.data.installments)] : submitted ? "Indisponible" : "Après la soumission"}</strong>
+            <strong>{refused ? "Rien à payer" : pendingPayment ? "En attente de confirmation" : account?.ok ? SETTLEMENT_LABELS[settlementState(account.data.installments)] : submitted ? "Indisponible" : "Après la soumission"}</strong>
           </div>
         </li>
       </ul>
@@ -125,8 +126,8 @@ export async function StudentHomePage() {
           {evaluation?.ok && evaluation.data ? <SkillRadar evaluation={evaluation.data} /> : null}
         </DashboardBlock>
 
-        <DashboardBlock id="echeance" title="Mon échéancier" href="/eleve/paiements" hrefLabel="Paiements" failed={account ? !account.ok : false} empty={!submitted ? { title: "Échéancier après la soumission", description: "Soumettez votre dossier pour voir vos échéances." } : undefined}>
-          {account?.ok ? (
+        <DashboardBlock id="echeance" title="Mon échéancier" href="/eleve/paiements" hrefLabel="Paiements" failed={account ? !account.ok : false} empty={!submitted ? { title: "Échéancier après la soumission", description: "Soumettez votre dossier pour voir vos échéances." } : refused ? { title: "Inscription refusée", description: "Le motif et le remboursement éventuel sont dans le suivi de votre dossier." } : undefined}>
+          {account?.ok && !refused ? (
             <>
               <p className={styles.amount}>{formatMoney(account.data.netDue.amount)}</p>
               <p>Reste à payer : {formatMoney(account.data.balance.amount)}</p>

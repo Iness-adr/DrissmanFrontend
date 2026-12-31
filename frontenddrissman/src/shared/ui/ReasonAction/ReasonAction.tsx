@@ -24,14 +24,16 @@ export function ReasonAction({ label, about, run, variant = "secondary" }: Reaso
   const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [missing, setMissing] = useState(false);
+  const [invalid, setInvalid] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setMissing(!reason.trim());
-    if (!reason.trim()) return;
+    // Le contrat demande au moins trois caractères (schéma Reason).
+    const problem = !reason.trim() ? "Indiquez le motif." : reason.trim().length < 3 ? "Le motif doit contenir au moins 3 caractères." : undefined;
+    setInvalid(problem);
+    if (problem) return;
     setPending(true);
     setError(null);
     try {
@@ -54,7 +56,7 @@ export function ReasonAction({ label, about, run, variant = "secondary" }: Reaso
       <Modal open={open} onClose={() => setOpen(false)} title={`${label} : ${about}`}>
         <form onSubmit={submit} noValidate className={styles.list}>
           {error ? <ApiErrorPanel error={error} onRetry={() => router.refresh()} /> : null}
-          <Field label="Motif" required value={reason} error={missing ? "Indiquez le motif." : undefined} onChange={event => setReason(event.target.value)} />
+          <Field label="Motif" required value={reason} error={invalid} onChange={event => setReason(event.target.value)} />
           <div className={styles.row}>
             <Button type="submit" variant="secondary" loading={pending}>
               Confirmer

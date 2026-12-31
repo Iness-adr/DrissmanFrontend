@@ -1,13 +1,13 @@
 import { DOCUMENT_LABELS } from "@/entities/offer";
 import { UploadDocument } from "@/features/upload-enrollment-document";
 import type { DocumentType, EnrollmentDocument } from "@/shared/api";
-import { formatDate } from "@/shared/lib";
+import { formatCalendarDate, formatDate } from "@/shared/lib";
 import { StatusBadge, pageStyles } from "@/shared/ui";
 import styles from "./DocumentChecklist.module.css";
 
 export type DocumentChecklistProps = {
   enrollmentId: string;
-  /** Pièces exigées pour la catégorie de permis (GET /document-requirements). */
+  /** Pièces exigées pour ce dossier (`requiredDocuments`). */
   required: DocumentType[];
   /** Toutes les versions déposées ; la plus récente de chaque type fait foi. */
   documents: EnrollmentDocument[];
@@ -36,7 +36,7 @@ export function documentsReady(required: DocumentType[], documents: EnrollmentDo
 
 export function DocumentChecklist({ enrollmentId, required, documents, editable }: DocumentChecklistProps) {
   const latest = latestByType(documents);
-  if (required.length === 0) return <p>Aucune pièce n’est exigée pour cette catégorie de permis.</p>;
+  if (required.length === 0) return <p>Aucune pièce n’est exigée pour ce dossier.</p>;
   return (
     <ul className={pageStyles.list} id="pieces">
       {required.map(type => {
@@ -54,6 +54,7 @@ export function DocumentChecklist({ enrollmentId, required, documents, editable 
               </p>
             ) : null}
             {document?.status === "REFUSED" && document.rejectionReason ? <p>Motif du refus : {document.rejectionReason}</p> : null}
+            {document?.expiresAt ? <p>{document.status === "EXPIRED" ? `Expirée depuis le ${formatCalendarDate(document.expiresAt)} : une pièce en cours de validité est nécessaire.` : `Valable jusqu’au ${formatCalendarDate(document.expiresAt)}.`}</p> : null}
             {editable ? <UploadDocument enrollmentId={enrollmentId} documentType={type} label={label} replacing={Boolean(document)} /> : null}
           </li>
         );

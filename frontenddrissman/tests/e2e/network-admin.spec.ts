@@ -109,6 +109,25 @@ test("le super-gérant administre la flotte et la fiche d'un site", async ({ pag
   await expect(page.getByRole("heading", { level: 1, name: "Auto-école Démo – Bastos centre" })).toBeVisible();
 });
 
+test("le super-administrateur publie une liste de pièces pour un permis", async ({ page }) => {
+  test.slow();
+  await signInAs(page, "Super-administrateur", /\/admin/);
+  await page.goto("/admin/pieces");
+  const permit = page.getByRole("listitem", { name: "Permis C" });
+  await expect(permit).toContainText("Pièce d’identité, Certificat médical, Photo d’identité");
+  const form = page.getByRole("form", { name: "Nouvelle liste de pièces" });
+  await expect(form.getByRole("button", { name: "Publier la liste" })).toBeEnabled();
+  await form.getByLabel("Permis", { exact: true }).selectOption("C");
+  await form.getByLabel("Autre pièce").check();
+  await form.getByRole("button", { name: "Publier la liste" }).click();
+  await expect(form.getByText("Liste publiée.")).toBeVisible();
+  await expect(permit).toContainText("Autre pièce");
+  await expect(page.getByRole("listitem", { name: "Permis B" })).not.toContainText("Autre pièce");
+  await form.getByLabel("En vigueur à partir du").fill("2020-01-01");
+  await form.getByRole("button", { name: "Publier la liste" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Choisissez aujourd’hui ou une date à venir.");
+});
+
 test("le super-administrateur instruit une demande, modère et fixe un barème", async ({ page }) => {
   test.slow();
   await signInAs(page, "Super-administrateur", /\/admin/);
@@ -138,7 +157,7 @@ test("le super-administrateur instruit une demande, modère et fixe un barème",
 
 const SPACES = [
   ["super-gerant", "Super-gérant", /\/super-gerant/, ["/super-gerant", "/super-gerant/sites", "/super-gerant/sites/00000000-0000-4000-9000-000000000001", "/super-gerant/personnel", "/super-gerant/flotte", "/super-gerant/flotte/00000000-0000-4000-8400-000000000001"]],
-  ["admin", "Super-administrateur", /\/admin/, ["/admin", "/admin/auto-ecoles", "/admin/roles", "/admin/moderation", "/admin/commissions"]]
+  ["admin", "Super-administrateur", /\/admin/, ["/admin", "/admin/auto-ecoles", "/admin/roles", "/admin/moderation", "/admin/commissions", "/admin/pieces"]]
 ] as const;
 
 for (const [device, size] of [["mobile", { width: 375, height: 800 }], ["bureau", { width: 1280, height: 900 }]] as const) {

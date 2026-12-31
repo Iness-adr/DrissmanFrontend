@@ -2,15 +2,20 @@
 // Les données viennent du monde de la session (fake-store.mjs). Le comportement est inventé pour exercer
 // le frontend ; il ne remplace pas le contrat (voir docs/DECISIONS.md).
 import { randomUUID } from "node:crypto";
-import { accountOf, applyPayment, iso, money, openAccount } from "./fake-finance.mjs";
+import { accountOf, applyPayment, iso, openAccount, openRefund, today } from "./fake-finance.mjs";
 import { tell } from "./fake-notifications.mjs";
 import { creditQuotas, debitLesson, quotasOf, restoreLesson } from "./fake-planning.mjs";
-import { quoteFrom, REQUIRED_DOCUMENTS as REQUIRED } from "./fake-seed.mjs";
+import { freezeContract, quoteFrom, requiredFor } from "./fake-seed.mjs";
 
 const PDF = Buffer.from("%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 
 /** Offre dont la création de devis est refusée (OFFER_NOT_AVAILABLE) : sert à tester ce cas d'erreur. */
 export const UNAVAILABLE_OFFER = "00000000-0000-4000-b000-000000000007";
+
+/** Une pièce expire le lendemain de sa date de validité : l'état se déduit du jour, il ne s'enregistre pas. */
+const dated = document => (document.expiresAt && document.expiresAt < today() && document.status !== "REFUSED" ? { ...document, status: "EXPIRED" } : document);
+/** Champs acceptés pour trier les dossiers d'un site. */
+const SORTS = ["createdAt", "submittedAt"];
 
 export function createEnrollmentBackend(port) {
   const payments = new Map(); // id -> { world, payment, enrollment, polls, plan }
@@ -40,6 +45,8 @@ export function createEnrollmentBackend(port) {
     payment.reconciledAt = iso(Date.now());
     if (outcome === "FAILED") payment.failureReason = "Paiement refusé par l’opérateur.";
     if (outcome === "SUCCEEDED") applyPayment(world, enrollment, payment);
+    // Paiement confirmé après le refus : l'argent est rendu comme les autres versements.
+    if (enrollment.status === "REFUSED") openRefund(payment, enrollment.fileDecisionReason, randomUUID);
     tell.paymentSettled(world, enrollment, payment);
   }
 
@@ -82,7 +89,7 @@ export function createEnrollmentBackend(port) {
 
     if (path === "/__test/requests") return send(response, 200, state.requests.filter(item => item.token === token).map(item => ({ method: item.method, path: item.path, key: item.key })));
 
-    if (path === "/document-requirements") return send(response, 200, ["A", "B", "C"].map(licenceCategory => ({ licenceCategory, documents: REQUIRED, versionNumber: 1, effectiveFrom: "2026-01-01" })));
+    if (path === "/document-requirements") return send(response, 200, requirementsInForce(state, url.searchParams.get("licenceCategory")));
 
     if (path === "/quotes" && method === "POST") {
       const input = JSON.parse((await readBody(request)).toString() || "{}");
@@ -106,11 +113,11 @@ export function createEnrollmentBackend(port) {
         const quote = state.quotes.get(input.quoteId);
         if (!quote) return { status: 404, body: { title: "Devis introuvable", status: 404, code: "NOT_FOUND" } };
         if (Date.parse(quote.validUntil) <= Date.now()) return { status: 409, body: { title: "Devis expiré", status: 409, code: "QUOTE_EXPIRED" } };
-        const offer = state.offers.find(item => item.id === quote.offerId);
+        const offer = [...state.offers, ...state.offerHistory].find(item => item.offerVersionId === quote.offerVersionId);
         const enrollment = {
           id: randomUUID(), student: me, organizationId: state.sites.find(site => site.id === offer.siteId).organizationId,
           siteId: offer.siteId, offerName: offer.name, offerVersionId: quote.offerVersionId, quoteId: quote.id, licenceCategory: offer.licenceCategory, status: "DRAFT", fileStatus: "PENDING", createdAt: iso(Date.now()),
-          documents: [], payments: [], account: null
+          requiredDocuments: requiredFor(state, offer), documents: [], payments: [], account: null
         };
         state.enrollments.set(enrollment.id, enrollment);
         return { status: 201, body: publicEnrollment(enrollment) };
@@ -123,7 +130,7 @@ export function createEnrollmentBackend(port) {
       if (!enrollment) return missing();
       const input = JSON.parse((await readBody(request)).toString() || "{}");
       if (enrollment.status !== "SUBMITTED") return problem(send, response, 409, "INVALID_STATUS_TRANSITION", "Transition impossible");
-      if (input.decision === "COMPLETE" && !REQUIRED.every(type => enrollment.documents.some(document => document.documentType === type && document.status === "VALID"))) return problem(send, response, 422, "DOCUMENTS_NOT_ALL_VALID", "Pièces non validées");
+      if (input.decision === "COMPLETE" && !enrollment.requiredDocuments.every(type => enrollment.documents.some(document => document.documentType === type && dated(document).status === "VALID"))) return problem(send, response, 422, "DOCUMENTS_NOT_ALL_VALID", "Pièces non validées");
       if (input.decision === "INCOMPLETE" && !input.reason) return problem(send, response, 422, "REASON_REQUIRED", "Motif requis");
       enrollment.fileStatus = input.decision;
       // Le motif d'un dossier incomplet ne concerne plus un dossier déclaré complet.
@@ -138,15 +145,15 @@ export function createEnrollmentBackend(port) {
       const sub = parts[2];
       if (!sub && method === "GET") return send(response, 200, publicEnrollment(enrollment));
       if (sub === "documents" && method === "GET") {
-        const latest = type => enrollment.documents.some(document => document.documentType === type);
-        return send(response, 200, { documents: enrollment.documents, missing: REQUIRED.filter(type => !latest(type)), expired: [] });
+        const documents = enrollment.documents.map(dated);
+        return send(response, 200, { documents, missing: enrollment.requiredDocuments.filter(type => !documents.some(document => document.documentType === type)), expired: documents.filter(document => document.status === "EXPIRED").map(document => document.documentType) });
       }
       if (sub === "documents" && method === "POST") {
         state.requests.push({ token, method, path: request.url, key: null });
         const body = (await readBody(request)).toString("latin1");
         const type = /name="documentType"\r\n\r\n([A-Z_]+)/.exec(body)?.[1];
         const fileName = /filename="([^"]*)"/.exec(body)?.[1] ?? "piece";
-        if (!type || !REQUIRED.includes(type)) return problem(send, response, 400, "VALIDATION_FAILED", "Type de pièce invalide");
+        if (!type || !enrollment.requiredDocuments.includes(type)) return problem(send, response, 400, "VALIDATION_FAILED", "Type de pièce invalide");
         const version = enrollment.documents.filter(document => document.documentType === type).length + 1;
         // Un fichier nommé « refuse… » est rejeté par le faux secrétariat : sert à tester le remplacement d'une pièce.
         const refused = fileName.startsWith("refuse");
@@ -160,11 +167,13 @@ export function createEnrollmentBackend(port) {
         return idempotent(session, request, send, response, `submit:${enrollment.id}`, () => {
           if (enrollment.status !== "DRAFT") return { status: 409, body: { title: "Transition impossible", status: 409, code: "INVALID_STATUS_TRANSITION" } };
           if (input.termsAccepted !== true || input.termsVersion !== enrollment.offerVersionId) return { status: 422, body: { title: "Conditions", status: 422, code: "CONSENT_MISSING" } };
-          if (!REQUIRED.every(type => enrollment.documents.some(document => document.documentType === type && document.status !== "REFUSED"))) return { status: 422, body: { title: "Pièces", status: 422, code: "DOCUMENTS_NOT_ALL_VALID" } };
+          if (!enrollment.requiredDocuments.every(type => enrollment.documents.some(document => document.documentType === type && !["REFUSED", "EXPIRED"].includes(dated(document).status)))) return { status: 422, body: { title: "Pièces", status: 422, code: "DOCUMENTS_NOT_ALL_VALID" } };
           const quote = state.quotes.get(enrollment.quoteId);
           enrollment.status = "SUBMITTED";
-          enrollment.fileStatus = "UNDER_REVIEW";
+          // « En attente » jusqu'à la première décision du secrétariat sur une pièce.
+          enrollment.fileStatus = "PENDING";
           enrollment.submittedAt = iso(Date.now());
+          enrollment.contract = freezeContract(enrollment, quote, [...state.offers, ...state.offerHistory].find(item => item.offerVersionId === quote.offerVersionId), randomUUID());
           enrollment.account = openAccount(enrollment, quote, () => randomUUID());
           tell.fileSubmitted(state, enrollment);
           return { status: 200, body: publicEnrollment(enrollment) };
@@ -172,8 +181,7 @@ export function createEnrollmentBackend(port) {
       }
       if (sub === "contract" && method === "GET") {
         if (enrollment.status === "DRAFT") return problem(send, response, 409, "INVALID_STATUS_TRANSITION", "Dossier non soumis");
-        const quote = state.quotes.get(enrollment.quoteId);
-        return send(response, 200, { id: randomUUID(), enrollmentId: enrollment.id, offerVersionId: enrollment.offerVersionId, totalPrice: quote.total, examFee: money(25000), theoryMinutes: quote.theoryMinutes, practicalMinutes: quote.practicalMinutes, cancellationPolicy: "Annulation possible jusqu’à 24 h avant la séance.", acceptedAt: enrollment.submittedAt, amendments: [] });
+        return send(response, 200, enrollment.contract);
       }
       if (sub === "quotas" && method === "GET") {
         if (enrollment.status !== "ACTIVE") return problem(send, response, 409, "INVALID_STATUS_TRANSITION", "Inscription non active");
@@ -203,11 +211,12 @@ export function createEnrollmentBackend(port) {
         return idempotent(session, request, send, response, `pay:${enrollment.id}`, () => {
           const installment = enrollment.account?.installments.find(item => item.id === input.installmentId);
           if (!installment) return { status: 404, body: { title: "Échéance introuvable", status: 404, code: "NOT_FOUND" } };
+          if (enrollment.status === "REFUSED") return { status: 409, body: { title: "Inscription refusée", status: 409, code: "INVALID_STATUS_TRANSITION" } };
           if (installment.status === "PAID") return { status: 409, body: { title: "Déjà payée", status: 409, code: "INSTALLMENT_ALREADY_PAID" } };
           const mobile = input.method !== "CARD";
           if (mobile && !/^237 ?6\d{8}$/.test(String(input.phone ?? ""))) return { status: 400, body: { title: "Numéro invalide", status: 400, code: "VALIDATION_FAILED", errors: [{ field: "phone", message: "Numéro invalide" }] } };
           const id = randomUUID();
-          const payment = { id, enrollmentId: enrollment.id, installmentId: installment.id, amount: installment.amount, method: input.method, status: "PENDING", providerReference: `FAKE-${id.slice(0, 8)}`, createdAt: iso(Date.now()) };
+          const payment = { id, enrollmentId: enrollment.id, installmentId: installment.id, installmentRank: installment.rank, student: enrollment.student, offerName: enrollment.offerName, amount: installment.amount, method: input.method, status: "PENDING", providerReference: `FAKE-${id.slice(0, 8)}`, createdAt: iso(Date.now()) };
           if (!mobile) payment.redirectUrl = `http://127.0.0.1:${port}/pay/${id}?return=${encodeURIComponent(input.returnUrl ?? "")}`;
           const entry = { world: state, payment, enrollment, polls: 0, plan: mobile && String(input.phone).endsWith("00") ? "FAILED" : "SUCCEEDED" };
           payments.set(id, entry);
@@ -264,7 +273,12 @@ export function createEnrollmentBackend(port) {
       const wanted = q?.trim().toLowerCase();
       const size = Number(url.searchParams.get("size") ?? 20);
       const number = Number(url.searchParams.get("page") ?? 0);
-      const found = [...state.enrollments.values()].filter(item => item.siteId === parts[1] && (!status || item.status === status) && (!fileStatus || item.fileStatus === fileStatus) && (!wanted || item.student.displayName.toLowerCase().includes(wanted))).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const sort = url.searchParams.get("sort") ?? "-createdAt";
+      const [field, direction] = sort.startsWith("-") ? [sort.slice(1), -1] : [sort, 1];
+      if (!SORTS.includes(field)) return problem(send, response, 400, "VALIDATION_FAILED", "Tri non autorisé");
+      // Un dossier sans date (brouillon non soumis) passe toujours en dernier.
+      const byDate = (a, b) => (a[field] && b[field] ? direction * a[field].localeCompare(b[field]) : Number(!a[field]) - Number(!b[field]));
+      const found = [...state.enrollments.values()].filter(item => item.siteId === parts[1] && (!status || item.status === status) && (!fileStatus || item.fileStatus === fileStatus) && (!wanted || item.student.displayName.toLowerCase().includes(wanted))).sort(byDate);
       return send(response, 200, { items: found.slice(number * size, (number + 1) * size).map(publicEnrollment), page: number, size, totalItems: found.length });
     }
     if (parts[0] === "sites" && parts[2] === "absence-reports" && method === "GET") {
@@ -280,11 +294,14 @@ export function createEnrollmentBackend(port) {
         if (input.decision === "REJECT" && !input.reason) return problem(send, response, 422, "REASON_REQUIRED", "Motif requis");
         if (found.document.status !== "PENDING") return problem(send, response, 409, "INVALID_STATUS_TRANSITION", "Pièce déjà traitée");
         found.document.status = input.decision === "VALIDATE" ? "VALID" : "REFUSED";
+        if (input.expiresAt) found.document.expiresAt = input.expiresAt;
+        // La première décision ouvre l'examen du dossier.
+        if (found.enrollment.status === "SUBMITTED" && found.enrollment.fileStatus === "PENDING") found.enrollment.fileStatus = "UNDER_REVIEW";
         if (input.decision === "REJECT") {
           found.document.rejectionReason = input.reason;
           tell.documentRejected(state, found.enrollment, found.document);
         }
-        return send(response, 200, found.document);
+        return send(response, 200, dated(found.document));
       }
     }
     if (parts[0] === "absence-reports" && parts[1] && (parts[2] === "document" || parts[2] === "decisions")) {
@@ -321,7 +338,14 @@ export function createEnrollmentBackend(port) {
     return false;
   }
 
-  const HIDDEN = ["documents", "payments", "account"];
+  /** Pour chaque permis : la liste en vigueur, puis celles qui prendront effet plus tard. */
+  function requirementsInForce(state, licenceCategory) {
+    const upcoming = item => Date.parse(item.effectiveFrom) > Date.now();
+    const last = item => !state.documentRequirements.some(other => other.licenceCategory === item.licenceCategory && !upcoming(other) && other.versionNumber > item.versionNumber);
+    return state.documentRequirements.filter(item => (!licenceCategory || item.licenceCategory === licenceCategory) && (upcoming(item) || last(item))).sort((a, b) => a.licenceCategory.localeCompare(b.licenceCategory) || a.effectiveFrom.localeCompare(b.effectiveFrom));
+  }
+
+  const HIDDEN = ["documents", "requiredDocuments", "payments", "account", "contract"];
   const publicEnrollment = enrollment => Object.fromEntries(Object.entries(enrollment).filter(([key]) => !HIDDEN.includes(key)));
   return { handle, providerPage, publicEnrollment };
 }

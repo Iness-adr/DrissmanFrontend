@@ -3,7 +3,7 @@
 // absence constatée → gérant (EF-MON-005). Les autres rendent visible le passage d'un profil à l'autre.
 import { randomUUID } from "node:crypto";
 
-const DOCUMENTS = { IDENTITY_DOCUMENT: "Pièce d’identité", MEDICAL_CERTIFICATE: "Certificat médical", PHOTO: "Photo d’identité" };
+const DOCUMENTS = { IDENTITY_DOCUMENT: "Pièce d’identité", MEDICAL_CERTIFICATE: "Certificat médical", PHOTO: "Photo d’identité", OTHER: "Autre pièce" };
 /** Jour et heure de Douala (UTC+1). */
 const when = value => {
   const text = new Date(Date.parse(value) + 3_600_000).toISOString();
@@ -32,6 +32,7 @@ export const tell = {
   // Paiement et activation
   paymentSettled: (world, { student }, payment, at) => notify(world, [student.id], ...(payment.status === "SUCCEEDED" ? ["Paiement confirmé", `Nous avons reçu ${amount(payment)}.`] : ["Paiement refusé", `Le paiement de ${amount(payment)} n’a pas abouti.`]), at),
   enrollmentActivated: (world, { student, offerName }, at) => notify(world, [student.id], "Inscription active", `Votre formation « ${offerName} » peut commencer.`, at),
+  enrollmentRefused: (world, { student, payments }, reason, at) => notify(world, [student.id], "Inscription refusée", `${reason}${payments.some(({ payment }) => payment.refund) ? " Un remboursement est demandé pour vous." : ""}`, at),
   // Séances
   lessonPlanned: (world, lesson, at) => notify(world, [lesson.student.id, lesson.instructor.id], "Séance planifiée", `Conduite ${when(lesson.startsAt)}, ${lesson.meetingPoint}.`, at),
   lessonMoved: (world, lesson, before) => {

@@ -12,7 +12,7 @@ Origine : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) pour C-01 à C-26, réponses du 3
 | C-02 | `setInstructorAvailability` | Réservé au gérant | Écriture par le moniteur pour lui-même | 5 | À venir |
 | C-03 | `LessonCreate.meetingPoint` | Toujours obligatoire | Facultatif | 5 | À venir |
 | C-04 | Aucune opération | Comptes du personnel non prévus | Provisionnement par le super-gérant, à définir avec le Kernel | 6 | À venir |
-| C-05 | `OfferInput.totalPrice`, `examFeeIncluded` | Total fourni par le client | Total calculé par le serveur ; indicateur sans objet | 4 | À venir |
+| C-05 | `OfferInput.totalPrice`, `examFeeIncluded` | Total fourni par le client | Total calculé par le serveur : les deux champs sortent d'`OfferInput`, `examFeeIncluded` sort aussi d'`Offer` et de `PublicOffer`. `Contract.trainingPrice` ajouté, pour distinguer formation et frais d'examen | 4 | **Écrit** |
 | C-06 | `ExamEligibility.accountCompliant` | Sens non précisé | Vrai seulement si le solde est nul | 11 | À venir |
 | C-07 | `assignInstructor`, `Enrollment.instructor` | Lien permanent supprimé | Retrait, avec le schéma `InstructorAssignment` | 3 | **Écrit** |
 | C-08 | `Lesson`, `LessonCreate` | Type de séance absent | Distinguer séance ordinaire et synthèse | 9 | À venir |
@@ -25,7 +25,7 @@ Origine : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) pour C-01 à C-26, réponses du 3
 | C-15 | Aucune opération | Disponibilités de l'élève absentes | Écriture par l'élève, lecture par le gérant, avertissement à la planification | 5 | À venir |
 | C-16 | `Evaluation`, `EvaluationInput`, `EvaluationCorrection` | Barème 5 / 8 / 7, avec un minimum par axe | Barème 6 / 8 / 6 ; `thresholdsMet` : total d'au moins 12/20, sans minimum par axe | 2 | **Écrit** |
 | C-17 | `TheoryProgress` | Examen blanc non visible | Refléter les deux conditions de validation | 8 | À venir |
-| C-18 | `Payment`, `Receivable`, `SiteDashboard` | Ni nom sur le paiement, ni solde par élève | Rendre ces données lisibles pour le site | 4 | À venir |
+| C-18 | `Payment`, `Receivable`, `SiteDashboard` | Ni nom sur le paiement, ni solde par élève | Rendre ces données lisibles pour le site : `Payment.student`, `offerName`, `installmentRank` ; `GET /sites/{siteId}/balances` (`listSiteBalances`) ; `SiteDashboard.unsettledStudents`, `outstandingAmount` | 4 | **Écrit** |
 | C-19 | `createVehicle`, `updateVehicle` | Réservés au gérant | Réserver au super-gérant | 3 | **Écrit** |
 | C-20 | `Vehicle` | Ni état, ni transfert, ni désactivation | Ajouter ces notions et la flotte de l'organisation | 3 | **Écrit en partie** : flotte (`GET /organizations/{organizationId}/vehicles`). État, transfert et désactivation attendent P-15 |
 | C-21 | `createVehicleUnavailability` | Indisponibilités non listables | Ajouter leur lecture : `GET /vehicles/{vehicleId}/unavailabilities` | 3 | **Écrit** |
@@ -35,7 +35,7 @@ Origine : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) pour C-01 à C-26, réponses du 3
 | C-25 | `CommissionSchedule` | Taux unique | Taux général et taux par auto-école | 7 | À venir |
 | C-26 | Aucune opération | Règlements de commission absents | Règlements, solde et historique | 7 | À venir |
 | C-27 | `createEvaluation` | Notes refusées avant la fin de la séance | Accepter une séance en cours ; code `LESSON_NOT_STARTED` au lieu de `LESSON_NOT_COMPLETED` | 2 | **Écrit** |
-| C-28 | `refuseEnrollment`, `requestRefund`, `decideRefund` | Rien ne relie un refus à un remboursement | Ouvrir un remboursement quand l'inscription refusée a été payée | 4, 10 | À venir |
+| C-28 | `refuseEnrollment`, `requestRefund`, `decideRefund` | Rien ne relie un refus à un remboursement | Ouvrir un remboursement quand l'inscription refusée a été payée ; `Payment.refund` le rend lisible ; plus de paiement après un refus (409 `INVALID_STATUS_TRANSITION`) | 4, 10 | **Écrit en partie** : ouverture et lecture. Décision et versement au lot 10 (N-09) |
 | C-29 | `OfferInput.installments`, `createPayment` | Premier versement libre | Refuser un premier versement inférieur à la commission | 7 | À venir |
 
 **À confirmer avant d'être considéré comme définitif** : C-11 dépend de l'effet d'un justificatif tardif (P-12) ; C-27 ne dit pas encore si les notes restent possibles après la clôture (N-08, accepté en attendant).
@@ -49,7 +49,7 @@ Origine : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) pour C-01 à C-26, réponses du 3
 | Accueil (05) | `PublicSiteSummary.startingPrice` | « À partir de … FCFA » | MVP |
 | Accueil (05) | `GET /public/offers` (`listPublicOffers`) | Onglet « Offres » et son compteur | MVP |
 | Accueil (05) | `GET /public/locations` (`listPublicLocations`), schéma `PublicLocation` | Listes « Ville » et « Quartier » | MVP |
-| Recherche (10) | `GET /public/sites` : `licenceCategories`, `maxPrice`, `examFeeIncluded`, `openNow` ; valeurs de `sort` : `relevance`, `distance`, `rating`, `price` | Filtres et tri de la recherche | MVP |
+| Recherche (10) | `GET /public/sites` : `licenceCategories`, `maxPrice`, `openNow` ; valeurs de `sort` : `relevance`, `distance`, `rating`, `price` | Filtres et tri de la recherche | MVP |
 | Recherche (10) | `PublicSiteSummary.location` | Repères sur la carte | MVP |
 | Fiche (10) | `PublicSite` : `photos`, `description`, `highlights`, `yearsExperience`, `successRate` | Mosaïque, « À propos », chiffres clés | souhaitable |
 | Fiche (10) | `PublicSite` : `ratingBreakdown`, `team`, `vehicles`, `faq` | Avis, onglets « Équipe », « Véhicules », « FAQ » | souhaitable |
@@ -282,7 +282,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
    /api/v1/public/licence-categories:
      get:
        tags:
-@@ -332,6 +523,59 @@
+@@ -332,6 +523,52 @@
          required: false
          schema:
            $ref: '#/components/schemas/LicenceCode'
@@ -325,13 +325,6 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 +        schema:
 +          type: integer
 +          format: int64
-+      # AJOUT MAQUETTE : recherche avec carte (10) – « Frais d’examen inclus »
-+      - name: examFeeIncluded
-+        in: query
-+        required: false
-+        x-maquette-added: true
-+        schema:
-+          type: boolean
 +      # AJOUT MAQUETTE : recherche avec carte (10) – « Ouvert maintenant »
 +      - name: openNow
 +        in: query
@@ -342,7 +335,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - $ref: '#/components/parameters/Page'
        - $ref: '#/components/parameters/Size'
        - $ref: '#/components/parameters/Sort'
-@@ -947,10 +1191,13 @@
+@@ -947,10 +1184,13 @@
        - Organisation et accès
        operationId: createAssignment
        summary: Affecter un membre du personnel
@@ -358,7 +351,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - SUPER_GERANT
        x-requirements:
        - SG-003
-@@ -985,7 +1232,10 @@
+@@ -985,7 +1225,10 @@
          '404':
            $ref: '#/components/responses/E404'
          '409':
@@ -370,7 +363,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
            content:
              application/problem+json:
                schema:
-@@ -2191,6 +2441,13 @@
+@@ -2191,6 +2434,13 @@
          required: false
          schema:
            $ref: '#/components/schemas/FileStatus'
@@ -384,7 +377,23 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - $ref: '#/components/parameters/Page'
        - $ref: '#/components/parameters/Size'
        - $ref: '#/components/parameters/Sort'
-@@ -2394,50 +2651,9 @@
+@@ -2347,11 +2597,14 @@
+               schema:
+                 $ref: '#/components/schemas/Problem'
+   /api/v1/enrollments/{enrollmentId}/refusal:
++    # ÉCART ARBITRÉ : C-28 : un refus après paiement ouvre un remboursement (réponse du 31/12/2026) ; montant et validation : N-09
+     post:
++      x-maquette-changed:
++        summary: 'C-28 : un refus après paiement ouvre un remboursement (réponse du 31/12/2026)'
+       tags:
+       - Inscription
+       operationId: refuseEnrollment
+-      summary: Refuser une inscription
++      summary: Refuser une inscription ; ouvre un remboursement « REQUESTED » par paiement confirmé
+       x-phase: MVP
+       x-actors:
+       - GERANT
+@@ -2394,50 +2647,9 @@
                schema:
                  $ref: '#/components/schemas/Problem'
    /api/v1/enrollments/{enrollmentId}/instructor:
@@ -438,7 +447,77 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
    /api/v1/enrollments/{enrollmentId}/contract:
      get:
        tags:
-@@ -4265,6 +4481,42 @@
+@@ -2895,7 +3107,10 @@
+           $ref: '#/components/responses/E403'
+         '404':
+           $ref: '#/components/responses/E404'
++    # ÉCART ARBITRÉ : C-28 : une inscription refusée ne se paie plus
+     post:
++      x-maquette-changed:
++        responses/409/description: 'C-28 : une inscription refusée ne se paie plus'
+       tags:
+       - Finance
+       operationId: createPayment
+@@ -2936,7 +3151,7 @@
+         '404':
+           $ref: '#/components/responses/E404'
+         '409':
+-          description: 'Conflit avec l’état actuel. Codes : `INSTALLMENT_ALREADY_PAID`.'
++          description: 'Conflit avec l’état actuel. Codes : `INSTALLMENT_ALREADY_PAID`, `INVALID_STATUS_TRANSITION`.'
+           content:
+             application/problem+json:
+               schema:
+@@ -3115,6 +3330,49 @@
+           $ref: '#/components/responses/E403'
+         '404':
+           $ref: '#/components/responses/E404'
++  # AJOUT MAQUETTE : C-18 : solde par élève (décision 8) ; une ligne par inscription soumise et non refusée
++  /api/v1/sites/{siteId}/balances:
++    x-maquette-added: true
++    get:
++      tags:
++      - Finance
++      operationId: listSiteBalances
++      summary: Suivre le solde de chaque élève
++      x-phase: APRES_MVP
++      x-actors:
++      - GERANT
++      - SUPER_GERANT
++      x-requirements:
++      - GER-007
++      parameters:
++      - name: siteId
++        in: path
++        required: true
++        schema:
++          type: string
++          format: uuid
++      - name: unsettledOnly
++        in: query
++        required: false
++        schema:
++          type: boolean
++      - $ref: '#/components/parameters/Page'
++      - $ref: '#/components/parameters/Size'
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/SiteBalancePage'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++        '404':
++          $ref: '#/components/responses/E404'
+   /api/v1/enrollments/{enrollmentId}/invoices:
+     get:
+       tags:
+@@ -4265,6 +4523,42 @@
            $ref: '#/components/responses/E403'
          '404':
            $ref: '#/components/responses/E404'
@@ -481,7 +560,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
    /api/v1/sites/{siteId}/vehicles:
      get:
        tags:
-@@ -4308,9 +4560,12 @@
+@@ -4308,9 +4602,12 @@
        - Planning et flotte
        operationId: createVehicle
        summary: Enregistrer un véhicule
@@ -495,7 +574,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        x-requirements:
        - GER-012
        parameters:
-@@ -4353,9 +4608,12 @@
+@@ -4353,9 +4650,12 @@
        - Planning et flotte
        operationId: updateVehicle
        summary: Modifier un véhicule
@@ -509,7 +588,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        x-requirements:
        - GER-012
        parameters:
-@@ -4428,6 +4686,49 @@
+@@ -4428,6 +4728,49 @@
          '404':
            $ref: '#/components/responses/E404'
    /api/v1/vehicles/{vehicleId}/unavailabilities:
@@ -559,7 +638,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      post:
        tags:
        - Planning et flotte
-@@ -5634,7 +5935,10 @@
+@@ -5634,7 +5977,10 @@
        tags:
        - Formation pratique
        operationId: createEvaluation
@@ -571,7 +650,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        x-phase: APRES_MVP
        x-actors:
        - MONITEUR
-@@ -5670,7 +5974,10 @@
+@@ -5670,7 +6016,10 @@
          '404':
            $ref: '#/components/responses/E404'
          '409':
@@ -583,7 +662,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
            content:
              application/problem+json:
                schema:
-@@ -6771,6 +7078,9 @@
+@@ -6771,6 +7120,9 @@
          '400':
            $ref: '#/components/responses/E400'
  components:
@@ -593,7 +672,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
    securitySchemes:
      kernelJwt:
        type: http
-@@ -7203,6 +7513,33 @@
+@@ -7203,6 +7555,33 @@
          reviewCount:
            type: integer
            format: int32
@@ -627,7 +706,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      PublicSite:
        type: object
        required:
-@@ -7248,6 +7585,85 @@
+@@ -7248,6 +7627,85 @@
          reviewCount:
            type: integer
            format: int32
@@ -713,10 +792,41 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Installment:
        type: object
        required:
-@@ -7343,6 +7759,24 @@
+@@ -7265,6 +7723,11 @@
+           format: int32
+       description: Tranche définie dans l’offre.
+     PublicOffer:
++      # ÉCART ARBITRÉ : C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)
++      x-maquette-changed:
++        required: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
++        properties/examFeeIncluded: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
++        description: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
+       type: object
+       required:
+       - id
+@@ -7274,7 +7737,6 @@
+       - licenceCategory
+       - trainingPrice
+       - examFee
+-      - examFeeIncluded
+       - totalPrice
+       - theoryMinutes
+       - practicalMinutes
+@@ -7306,8 +7768,6 @@
+           $ref: '#/components/schemas/Money'
+         examFee:
+           $ref: '#/components/schemas/Money'
+-        examFeeIncluded:
+-          type: boolean
+         totalPrice:
+           $ref: '#/components/schemas/Money'
+         theoryMinutes:
+@@ -7343,8 +7803,25 @@
          validUntil:
            type: string
            format: date-time
+-      description: totalPrice est le montant dû à la souscription. Si examFeeIncluded est faux, examFee est un coût
+-        à prévoir en plus.
 +        # AJOUT MAQUETTE : offres et détail (10, 05) – photo de l’offre
 +        photoUrl:
 +          type: string
@@ -735,10 +845,11 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 +        popular:
 +          type: boolean
 +          x-maquette-added: true
-       description: totalPrice est le montant dû à la souscription. Si examFeeIncluded est faux, examFee est un coût
-         à prévoir en plus.
++      description: totalPrice est le montant dû à la souscription = trainingPrice + examFee.
      PublicReview:
-@@ -7461,6 +7895,53 @@
+       type: object
+       required:
+@@ -7461,6 +7938,53 @@
          email:
            type: string
            format: email
@@ -792,7 +903,71 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Organization:
        type: object
        required:
-@@ -8259,6 +8740,9 @@
+@@ -7919,14 +8443,18 @@
+       - OTHER
+       description: Exemples du CDC ; liste à compléter.
+     OfferInput:
++      # ÉCART ARBITRÉ : C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)
++      x-maquette-changed:
++        required: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
++        properties/examFeeIncluded: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
++        properties/totalPrice: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
++        description: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
+       type: object
+       required:
+       - name
+       - licenceCategory
+       - trainingPrice
+       - examFee
+-      - examFeeIncluded
+-      - totalPrice
+       - theoryMinutes
+       - practicalMinutes
+       - includedServices
+@@ -7946,10 +8474,6 @@
+           $ref: '#/components/schemas/Money'
+         examFee:
+           $ref: '#/components/schemas/Money'
+-        examFeeIncluded:
+-          type: boolean
+-        totalPrice:
+-          $ref: '#/components/schemas/Money'
+         taxAmount:
+           allOf:
+           - $ref: '#/components/schemas/Money'
+@@ -8000,8 +8524,13 @@
+         capacity:
+           type: integer
+           format: int32
+-      description: La somme des installments doit être égale à totalPrice (RM-GER-001).
++      description: Le serveur calcule totalPrice = trainingPrice + examFee ; il n’accepte pas de total envoyé. La somme
++        des installments doit être égale à ce total (RM-GER-001).
+     Offer:
++      # ÉCART ARBITRÉ : C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)
++      x-maquette-changed:
++        required: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
++        properties/examFeeIncluded: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
+       type: object
+       required:
+       - id
+@@ -8013,7 +8542,6 @@
+       - licenceCategory
+       - trainingPrice
+       - examFee
+-      - examFeeIncluded
+       - totalPrice
+       - theoryMinutes
+       - practicalMinutes
+@@ -8049,8 +8577,6 @@
+           $ref: '#/components/schemas/Money'
+         examFee:
+           $ref: '#/components/schemas/Money'
+-        examFeeIncluded:
+-          type: boolean
+         totalPrice:
+           $ref: '#/components/schemas/Money'
+         taxAmount:
+@@ -8259,6 +8785,9 @@
            type: string
            format: uuid
      Enrollment:
@@ -802,7 +977,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        type: object
        required:
        - id
-@@ -8289,6 +8773,10 @@
+@@ -8289,6 +8818,10 @@
          quoteId:
            type: string
            format: uuid
@@ -813,7 +988,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          licenceCategory:
            $ref: '#/components/schemas/LicenceCode'
          status:
-@@ -8297,8 +8785,6 @@
+@@ -8297,8 +8830,6 @@
            $ref: '#/components/schemas/FileStatus'
          fileDecisionReason:
            type: string
@@ -822,7 +997,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          createdAt:
            type: string
            format: date-time
-@@ -8414,14 +8900,6 @@
+@@ -8414,14 +8945,6 @@
          reason:
            type: string
        description: reason est obligatoire pour INCOMPLETE.
@@ -837,7 +1012,45 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Contract:
        type: object
        required:
-@@ -9700,6 +10178,75 @@
+@@ -8447,6 +8970,11 @@
+           format: uuid
+         totalPrice:
+           $ref: '#/components/schemas/Money'
++        # AJOUT MAQUETTE : C-05 : les trois montants sont figés au contrat (décision 3)
++        trainingPrice:
++          allOf:
++          - $ref: '#/components/schemas/Money'
++          x-maquette-added: true
+         examFee:
+           $ref: '#/components/schemas/Money'
+         theoryMinutes:
+@@ -8884,6 +9412,25 @@
+         reconciledAt:
+           type: string
+           format: date-time
++        # AJOUT MAQUETTE : C-18 : suivi des paiements – élève
++        student:
++          allOf:
++          - $ref: '#/components/schemas/PersonRef'
++          x-maquette-added: true
++        # AJOUT MAQUETTE : C-18 : suivi des paiements – offre souscrite
++        offerName:
++          type: string
++          x-maquette-added: true
++        # AJOUT MAQUETTE : C-18 : suivi des paiements – rang de l’échéance payée
++        installmentRank:
++          type: integer
++          format: int32
++          x-maquette-added: true
++        # AJOUT MAQUETTE : C-28 : remboursement ouvert par le refus de l’inscription ; suite au lot 10 (N-09)
++        refund:
++          allOf:
++          - $ref: '#/components/schemas/Refund'
++          x-maquette-added: true
+     PaymentNotification:
+       type: object
+       required:
+@@ -9700,6 +10247,75 @@
          totalItems:
            type: integer
            format: int64
@@ -913,7 +1126,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      VehiclePage:
        type: object
        required:
-@@ -10197,7 +10744,10 @@
+@@ -10197,7 +10813,10 @@
            type: number
            format: double
            minimum: 0
@@ -925,7 +1138,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          traffic:
            type: number
            format: double
-@@ -10207,10 +10757,16 @@
+@@ -10207,10 +10826,16 @@
            type: number
            format: double
            minimum: 0
@@ -944,7 +1157,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      EvaluationCorrection:
        type: object
        required:
-@@ -10223,7 +10779,10 @@
+@@ -10223,7 +10848,10 @@
            type: number
            format: double
            minimum: 0
@@ -956,7 +1169,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          traffic:
            type: number
            format: double
-@@ -10233,7 +10792,10 @@
+@@ -10233,7 +10861,10 @@
            type: number
            format: double
            minimum: 0
@@ -968,7 +1181,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          observations:
            type: string
          reason:
-@@ -10264,7 +10826,10 @@
+@@ -10264,7 +10895,10 @@
            type: number
            format: double
            minimum: 0
@@ -980,7 +1193,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          traffic:
            type: number
            format: double
-@@ -10274,7 +10839,10 @@
+@@ -10274,7 +10908,10 @@
            type: number
            format: double
            minimum: 0
@@ -992,7 +1205,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          total:
            type: number
            format: double
-@@ -10285,7 +10853,10 @@
+@@ -10285,7 +10922,10 @@
          evaluatedAt:
            type: string
            format: date-time
@@ -1002,6 +1215,86 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 +      x-maquette-changed:
 +        description: 'C-16 : seul le total compte (P-08, 31/12/2026)'
      OpinionCreate:
+       type: object
+       required:
+@@ -10650,6 +11290,62 @@
+           - HIDE
+         reason:
+           type: string
++    # AJOUT MAQUETTE : C-18 : solde d’une inscription, lisible par le site
++    SiteBalance:
++      x-maquette-added: true
++      type: object
++      required:
++      - enrollmentId
++      - student
++      - licenceCategory
++      - netDue
++      - paid
++      - balance
++      - overdueAmount
++      properties:
++        enrollmentId:
++          type: string
++          format: uuid
++        student:
++          $ref: '#/components/schemas/PersonRef'
++        offerName:
++          type: string
++        licenceCategory:
++          $ref: '#/components/schemas/LicenceCode'
++        netDue:
++          $ref: '#/components/schemas/Money'
++        paid:
++          $ref: '#/components/schemas/Money'
++        balance:
++          $ref: '#/components/schemas/Money'
++        overdueAmount:
++          $ref: '#/components/schemas/Money'
++        nextDueDate:
++          type: string
++          format: date
++    # AJOUT MAQUETTE : C-18 : page de soldes
++    SiteBalancePage:
++      x-maquette-added: true
++      type: object
++      required:
++      - items
++      - page
++      - size
++      - totalItems
++      properties:
++        items:
++          type: array
++          items:
++            $ref: '#/components/schemas/SiteBalance'
++        page:
++          type: integer
++          format: int32
++        size:
++          type: integer
++          format: int32
++        totalItems:
++          type: integer
++          format: int64
+     SiteDashboard:
+       type: object
+       required:
+@@ -10691,6 +11387,16 @@
+           $ref: '#/components/schemas/Money'
+         overdueAmount:
+           $ref: '#/components/schemas/Money'
++        # AJOUT MAQUETTE : C-18 : « Élèves non soldés » (décision 8) – élèves distincts dont le solde n’est pas nul
++        unsettledStudents:
++          type: integer
++          format: int32
++          x-maquette-added: true
++        # AJOUT MAQUETTE : C-18 : total restant à payer par les élèves du site
++        outstandingAmount:
++          allOf:
++          - $ref: '#/components/schemas/Money'
++          x-maquette-added: true
+     OrganizationDashboard:
        type: object
        required:
 ```

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getEnrollmentDocuments, getMyEnrollments, getRequiredDocuments } from "@/entities/enrollment/server";
+import { requiredDocuments } from "@/entities/enrollment";
+import { getEnrollmentDocuments, getMyEnrollments } from "@/entities/enrollment/server";
 import { DOCUMENT_LABELS } from "@/entities/offer";
 import { dashboardStyles as styles, StatusBadge } from "@/shared/ui";
 import { latestByType } from "@/widgets/document-checklist";
@@ -10,8 +11,8 @@ export async function EnrollmentDocuments() {
   if (enrollments.length === 0) return <p>Vos pièces apparaîtront ici après votre première inscription.</p>;
   const files = await Promise.all(
     enrollments.map(async enrollment => {
-      const [required, deposited] = await Promise.all([getRequiredDocuments(enrollment.licenceCategory), getEnrollmentDocuments(enrollment.id)]);
-      return { enrollment, required, latest: latestByType(deposited.documents) };
+      const deposited = await getEnrollmentDocuments(enrollment.id);
+      return { enrollment, required: requiredDocuments(deposited), latest: latestByType(deposited.documents) };
     })
   );
   return files.map(({ enrollment, required, latest }) => (

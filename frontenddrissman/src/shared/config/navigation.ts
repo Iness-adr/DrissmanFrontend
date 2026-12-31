@@ -70,6 +70,7 @@ export const SPACES: Readonly<Record<Role, Space>> = {
     items: [
       { slug: "auto-ecoles", label: "Auto-écoles", phase: "MVP", enabled: true },
       { slug: "roles", label: "Utilisateurs", phase: "MVP", enabled: true },
+      { slug: "pieces", label: "Pièces exigées", phase: "MVP", enabled: true },
       { slug: "moderation", label: "Modération", phase: "SEMESTRE_2", enabled: true },
       { slug: "commissions", label: "Commissions", phase: "APRES_MVP", enabled: true },
       { slug: "litiges", label: "Litiges", phase: "SEMESTRE_2", enabled: false }

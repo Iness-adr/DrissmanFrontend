@@ -12,6 +12,14 @@ describe("filtres des dossiers", () => {
   });
 });
 
+describe("tri par ancienneté", () => {
+  it("garde le tri dans l'adresse et ignore une valeur inconnue", () => {
+    expect(parseFilters({ tri: "anciens" })).toEqual({ oldestFirst: true });
+    expect(parseFilters({ tri: "x" })).toEqual({});
+    expect(dossiersHref({ q: "Ab", oldestFirst: true }, 1)).toBe("/secretaire/dossiers?q=Ab&tri=anciens&page=1");
+  });
+});
+
 describe("recherche d'un dossier", () => {
   it("garde le nom saisi, sans les espaces", () => {
     expect(parseFilters({ q: "  Alpha " })).toEqual({ q: "Alpha" });

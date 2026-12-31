@@ -9,9 +9,13 @@ describe("recherche dans l'adresse", () => {
   });
 
   it("transmet les filtres des maquettes et le tri", () => {
-    const search = parseSearch({ prix: "300000", note: "4", examen: "1", echelonne: "1", ouvert: "1", verifie: "1", tri: "price" });
-    expect(toSiteQuery(search)).toMatchObject({ maxPrice: 300000, minRating: 4, examFeeIncluded: true, installments: true, openNow: true, verified: true, sort: "price" });
-    expect(searchHref(search)).toBe("/sites?prix=300000&note=4&examen=1&echelonne=1&ouvert=1&verifie=1&tri=price");
+    const search = parseSearch({ prix: "300000", note: "4", echelonne: "1", ouvert: "1", verifie: "1", tri: "price" });
+    expect(toSiteQuery(search)).toMatchObject({ maxPrice: 300000, minRating: 4, installments: true, openNow: true, verified: true, sort: "price" });
+    expect(searchHref(search)).toBe("/sites?prix=300000&note=4&echelonne=1&ouvert=1&verifie=1&tri=price");
+  });
+
+  it("ignore l'ancien filtre « Frais d'examen inclus » d'un lien enregistré (décision 3)", () => {
+    expect(searchHref(parseSearch({ ville: "Douala", examen: "1" }))).toBe("/sites?ville=Douala");
   });
 
   it("ignore les valeurs vides, répétées ou invalides, et un curseur de prix au maximum", () => {

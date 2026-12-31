@@ -115,6 +115,29 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
   });
 }
 
+test("ancienneté, dossier en attente puis en cours d'examen, pièce expirée signalée", async ({ page }) => {
+  test.slow();
+  await signInAsSecretary(page);
+  await page.goto("/secretaire/dossiers");
+  await page.getByLabel("Ancienneté").selectOption("anciens");
+  await page.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(/tri=anciens/);
+  await expect(page.getByRole("rowheader").first()).toHaveText("Boris Tagne");
+  await expect(page.getByRole("row", { name: /Joël Ateba/ })).toContainText("Pas encore soumis");
+
+  // Un brouillon n'est pas « en attente » du secrétariat.
+  await page.getByRole("link", { name: /^En attente \(1\)/ }).click();
+  await expect(page.getByRole("rowheader")).toHaveText(["Grâce Abena"]);
+  await page.getByRole("link", { name: "Vérifier le dossier de Grâce Abena" }).click();
+  await expect(page.getByText("En cours d'examen", { exact: true })).toHaveCount(0);
+  await piece(page, "Photo d’identité").getByRole("button", { name: "Valider la pièce : Photo d’identité" }).click();
+  await expect(page.getByText("En cours d'examen", { exact: true })).toBeVisible();
+
+  await openDossier(page, "Hervé Simo");
+  await expect(page.getByText("Certificat médical : le dossier ne peut pas être déclaré complet.", { exact: false })).toBeVisible();
+  await expect(piece(page, "Certificat médical").getByText(/^Expirée depuis le/)).toBeVisible();
+});
+
 test("recherche par nom et onglets avec compteurs", async ({ page }) => {
   test.slow();
   await signInAsSecretary(page);

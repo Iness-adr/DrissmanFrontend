@@ -9,7 +9,7 @@ export type NavigationLink = { href: string; label: string };
 
 // Icône déduite du dernier segment de l'adresse ; l'accueil d'un espace prend celle du tableau de bord.
 const ICONS: Record<string, LucideIcon> = {
-  inscriptions: ClipboardList, planning: CalendarDays, paiements: CreditCard, theorie: BookOpen, dossiers: FileCheck,
+  inscriptions: ClipboardList, planning: CalendarDays, paiements: CreditCard, theorie: BookOpen, dossiers: FileCheck, pieces: FileCheck,
   justificatifs: ListChecks, finances: Wallet, flotte: Car, offres: Tag, personnel: Users, sites: Building2, site: Building2, quotas: Users,
   "auto-ecoles": Building2, roles: ShieldCheck, litiges: Scale, moderation: Star, commissions: Percent, profil: UserRound, notifications: Bell
 };

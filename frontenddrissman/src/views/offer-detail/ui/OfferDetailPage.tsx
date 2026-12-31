@@ -35,7 +35,6 @@ export async function OfferDetailPage({ offerId }: { offerId: string }) {
   const pills = [
     `${formatDuration(offer.theoryMinutes)} de code`,
     `${formatDuration(offer.practicalMinutes)} de conduite`,
-    `Frais d’examen : ${formatMoney(offer.examFee.amount)}${offer.examFeeIncluded ? " inclus" : " à prévoir en plus"}`,
     ...(offer.validityMonths ? [`Validité : ${offer.validityMonths} mois`] : [])
   ];
 
@@ -70,7 +69,9 @@ export async function OfferDetailPage({ offerId }: { offerId: string }) {
                 </p>
                 {offer.description ? <p>{offer.description}</p> : null}
                 <p className={styles.price}>{formatMoney(offer.totalPrice.amount)}</p>
-                <p>Formation : {formatMoney(offer.trainingPrice.amount)}</p>
+                <p>
+                  Prix total : formation {formatMoney(offer.trainingPrice.amount)} + frais d’examen {formatMoney(offer.examFee.amount)}
+                </p>
                 <ul className={styles.pills}>
                   {pills.map(pill => (
                     <li key={pill}>{pill}</li>

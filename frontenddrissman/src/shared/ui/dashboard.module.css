@@ -16,6 +16,11 @@
   font-size: var(--fs-h4);
 }
 
+.subtitle {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--fs-body);
+}
+
 .page p {
   margin: 0;
 }

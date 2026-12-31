@@ -1,8 +1,8 @@
 // Faux backend du super-gérant et du super-administrateur (développement et tests seulement). Données fictives.
 import { randomUUID } from "node:crypto";
-import { organizationFigures, platformFigures } from "./fake-finance.mjs";
+import { doualaDay, organizationFigures, platformFigures, today } from "./fake-finance.mjs";
 import { tell } from "./fake-notifications.mjs";
-import { managedSite } from "./fake-seed.mjs";
+import { DOCUMENT_TYPES, managedSite } from "./fake-seed.mjs";
 
 const daysAgo = days => new Date(Date.now() - days * 86_400_000).toISOString();
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
@@ -97,6 +97,14 @@ export function createAdminBackend() {
       item.revokedAt = daysAgo(0);
       response.writeHead(204).end();
       return true;
+    }
+    if (a === "licence-categories" && c === "document-requirements") {
+      const { documents = [], effectiveFrom } = await body();
+      // Une liste vaut dès aujourd'hui ou plus tard : elle ne change pas les dossiers déjà ouverts (RM-003).
+      if (documents.length === 0 || !documents.every(type => DOCUMENT_TYPES.includes(type)) || !(Date.parse(effectiveFrom) > 0) || doualaDay(effectiveFrom) < today()) return problem(400, "VALIDATION_FAILED");
+      const item = { licenceCategory: b, documents: DOCUMENT_TYPES.filter(type => documents.includes(type)), versionNumber: state.documentRequirements.filter(entry => entry.licenceCategory === b).length + 1, effectiveFrom };
+      state.documentRequirements.push(item);
+      return reply(201, item);
     }
     if (a === "commission-schedules") {
       if (get) return page(state.schedules);

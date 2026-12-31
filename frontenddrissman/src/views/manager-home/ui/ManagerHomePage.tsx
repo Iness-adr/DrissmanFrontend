@@ -4,18 +4,19 @@ import Link from "next/link";
 import { getSiteAbsences } from "@/entities/absence/server";
 import { getSiteOffers } from "@/entities/catalog/server";
 import { countSiteEnrollments } from "@/entities/dossier-queue/server";
-import { getDashboard } from "@/entities/finance/server";
+import { getDashboard, getSitePayments } from "@/entities/finance/server";
 import { getSiteLessons } from "@/entities/planning/server";
 import { getVehicles } from "@/entities/vehicle/server";
 import { ApiError } from "@/shared/api";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
-import { formatMoney, formatTime, lastMonths, todayRange } from "@/shared/lib";
+import { formatDate, formatMoney, formatTime, lastMonths, todayRange } from "@/shared/lib";
 import { Alert, ButtonLink, dashboardStyles as styles, EmptyState, LineChart, StatusBadge } from "@/shared/ui";
 
-/** Encaissements des six derniers mois ; `null` si les montants sont indisponibles (le reste s'affiche). */
+/** Encaissements des six derniers mois et cinq derniers paiements ; `null` si les montants sont indisponibles (le reste s'affiche). */
 async function readPayments(siteId: string) {
   try {
-    return await Promise.all(lastMonths(new Date(), 6).map(async month => ({ month, figures: await getDashboard(siteId, month.from, month.to) })));
+    const [months, latest] = await Promise.all([Promise.all(lastMonths(new Date(), 6).map(async month => ({ month, figures: await getDashboard(siteId, month.from, month.to) }))), getSitePayments(siteId, 0, 5)]);
+    return { months, latest: latest.items };
   } catch (error) {
     if (error instanceof ApiError) return null;
     throw error;
@@ -36,7 +37,7 @@ export async function ManagerHomePage() {
     getVehicles(active.id, 0, 1),
     readPayments(active.id)
   ]);
-  const current = payments?.at(-1)?.figures;
+  const current = payments?.months.at(-1)?.figures;
 
   return (
     <div className={styles.page}>
@@ -49,8 +50,8 @@ export async function ManagerHomePage() {
         <li className={styles.alert}>
           <TriangleAlert size={28} aria-hidden="true" focusable="false" />
           <div>
-            <span>Impayés</span>
-            <span className={styles.value}>{current ? formatMoney(current.overdueAmount.amount) : "Indisponible"}</span>
+            <span>Élèves non soldés</span>
+            <span className={styles.value}>{current?.unsettledStudents ?? "Indisponible"}</span>
             <Link href="/gerant/finances">Voir le suivi des paiements</Link>
           </div>
         </li>
@@ -77,7 +78,23 @@ export async function ManagerHomePage() {
         <section className={styles.panel} aria-labelledby="evolution">
           <h2 id="evolution">Évolution des encaissements</h2>
           {payments ? (
-            <LineChart caption="Encaissements nets des six derniers mois, en FCFA" points={payments.map(({ month, figures }) => ({ label: month.label, value: figures.netCollected.amount, text: formatMoney(figures.netCollected.amount) }))} />
+            <>
+              <LineChart caption="Encaissements nets des six derniers mois, en FCFA" points={payments.months.map(({ month, figures }) => ({ label: month.label, value: figures.netCollected.amount, text: formatMoney(figures.netCollected.amount) }))} />
+              <h3 className={styles.subtitle}>Derniers paiements</h3>
+              <ul className={styles.rows}>
+                {payments.latest.map(payment => (
+                  <li key={payment.id}>
+                    <span>
+                      {formatDate(payment.createdAt)} • {payment.student?.displayName ?? "Élève"}
+                    </span>
+                    <span>
+                      <strong>{formatMoney(payment.amount.amount)}</strong> <StatusBadge status={payment.status} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {payments.latest.length === 0 ? <p>Aucun paiement pour le moment.</p> : null}
+            </>
           ) : (
             <Alert variant="error">Les montants n’ont pas pu être chargés. Actualisez la page dans un instant.</Alert>
           )}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getEnrollmentDocuments, getEnrollmentOr404, getRequiredDocuments } from "@/entities/enrollment/server";
+import { requiredDocuments } from "@/entities/enrollment";
+import { getEnrollmentDocuments, getEnrollmentOr404 } from "@/entities/enrollment/server";
 import { getOfferOrNull } from "@/entities/offer";
 import { getQuoteOrNull } from "@/entities/quote/server";
 import { getSiteOrNull } from "@/entities/site";
@@ -31,7 +32,8 @@ export async function TunnelDossierPage({ enrollmentId, step }: { enrollmentId: 
   const enrollment = await getEnrollmentOr404(enrollmentId);
   if (enrollment.status !== "DRAFT") redirect(`/eleve/inscriptions/${enrollment.id}?soumis=1`);
 
-  const [required, documents, quote] = await Promise.all([getRequiredDocuments(enrollment.licenceCategory), getEnrollmentDocuments(enrollment.id), readQuote(enrollment.quoteId)]);
+  const [documents, quote] = await Promise.all([getEnrollmentDocuments(enrollment.id), readQuote(enrollment.quoteId)]);
+  const required = requiredDocuments(documents);
   const offer = quote ? await getOfferOrNull(quote.offerId) : null;
   const site = await getSiteOrNull(enrollment.siteId);
   const ready = documentsReady(required, documents.documents);

@@ -145,12 +145,12 @@ Les écrans reprennent les maquettes de `docs/maquettes/` (index : `docs/maquett
 ### Espaces connectés
 | Espace | Contenu |
 |---|---|
-| **Élève** `/eleve` | tableau de bord (heures effectuées, compétences, échéancier), suivi du dossier et des pièces (remplacement d'une pièce refusée), contrat, quotas en minutes, historique des paiements et reçus, planning en lecture, signalement d'absence avec justificatif |
-| **Secrétaire** `/secretaire` | repères, liste des dossiers (recherche, onglets à compteurs), fiche avec décision pièce par pièce, décision sur le dossier, activation de l'inscription |
-| **Gérant** `/gerant` | courbe des paiements sur six mois, impayés, planning, flotte, offres (création, modification, publication), fiche du site (adresse, contacts, horaires), occupation et indisponibilités des véhicules, équipe du site, absences, suivi des paiements |
+| **Élève** `/eleve` | tableau de bord (heures effectuées, compétences, échéancier), suivi du dossier et des pièces (remplacement d'une pièce refusée), contrat, quotas en minutes, historique des paiements (référence, rapprochement, remboursement demandé) et reçus, planning en lecture, signalement d'absence avec justificatif |
+| **Secrétaire** `/secretaire` | repères, liste des dossiers (recherche, onglets à compteurs, tri par ancienneté), fiche avec décision pièce par pièce, décision sur le dossier, activation de l'inscription |
+| **Gérant** `/gerant` | courbe des paiements sur six mois, élèves non soldés, planning, flotte, offres (création, modification, publication, pièces demandées), validation ou refus d'une inscription, fiche du site (adresse, contacts, horaires), occupation et indisponibilités des véhicules, équipe du site, absences, suivi des paiements (solde par élève, historique, échéances) |
 | **Moniteur** `/moniteur` | accueil, planning à la semaine, séance (démarrer, terminer, absence), notes sur 6, 8 et 6, ses élèves et leurs heures, son site et ses permis enseignés |
 | **Super-gérant** `/super-gerant` | tableau de bord du réseau, sites (ajout, fiche détaillée), personnel de tout le réseau (affectation, révocation), flotte (ajout, modification) |
-| **Super-administrateur** `/admin` | supervision, demandes d'intégration des auto-écoles (décision motivée), utilisateurs et rôles de plateforme, modération des avis, commissions |
+| **Super-administrateur** `/admin` | supervision, demandes d'intégration des auto-écoles (décision motivée), utilisateurs et rôles de plateforme, pièces exigées par permis, modération des avis, commissions |
 | **Commun** | profil et photo, notifications (« tout marquer comme lu »), connexion, déconnexion, choix du site actif |
 
 ### Socle technique
@@ -169,7 +169,7 @@ Il y a **deux fichiers**, dans `docs/api/` :
 | Fichier | Rôle |
 |---|---|
 | `drissman-openapi.yaml` | **Contrat officiel** publié par l'équipe backend (version 1.0.0-rc.1, 164 opérations). **Ne jamais le modifier.** |
-| `drissman-openapi.maquette.yaml` | **Contrat de travail** : copie de l'officiel, **les ajouts nécessaires** aux maquettes et aux arbitrages, et les écarts arbitrés (172 opérations). Le code est généré depuis celui-ci. |
+| `drissman-openapi.maquette.yaml` | **Contrat de travail** : copie de l'officiel, **les ajouts nécessaires** aux maquettes et aux arbitrages, et les écarts arbitrés (173 opérations). Le code est généré depuis celui-ci. |
 | `drissman-endpoints.md` | Résumé lisible des endpoints |
 
 Règles :
@@ -179,7 +179,7 @@ Règles :
 - Le client est généré par `npm run generate:api` dans `src/shared/api/generated` (**ne jamais l'éditer à la main** ; `npm run check:generated` détecte toute dérive).
 - Le mode d'emploi du client est dans `docs/API-USAGE.md`.
 
-### Les neuf opérations ajoutées au contrat officiel
+### Les dix opérations ajoutées au contrat officiel
 
 | Opération | Écran | Rôle |
 |---|---|---|
@@ -192,11 +192,12 @@ Règles :
 | `GET /me/students` (`listMyStudents`) | élèves du moniteur | liste déduite de ses séances |
 | `GET /organizations/{organizationId}/vehicles` (`listOrganizationVehicles`) | flotte du super-gérant | véhicules de tous les sites |
 | `GET /vehicles/{vehicleId}/unavailabilities` (`listVehicleUnavailabilities`) | page d'un véhicule | indisponibilités, pour les voir et les annuler |
+| `GET /sites/{siteId}/balances` (`listSiteBalances`) | suivi des paiements du gérant | solde de chaque élève |
 
 Opération retirée : `PUT /enrollments/{enrollmentId}/instructor` (`assignInstructor`), un élève n'ayant plus de moniteur permanent.
 
 ### Paramètres et champs ajoutés
-Filtres de `GET /public/sites` (`minRating`, `verified`, `installments`, `maxPrice`, `examFeeIncluded`, `openNow`, `licenceCategories`, nouveaux tris) ; champs de `PublicSiteSummary` / `PublicSite` / `PublicOffer` (photos, description, prix de départ, répartition des avis, équipe, véhicules, FAQ…) ; `q` sur `GET /sites/{siteId}/enrollments` ; `Enrollment.offerName` ; `OrganizationCreate.planCode`.
+Filtres de `GET /public/sites` (`minRating`, `verified`, `installments`, `maxPrice`, `openNow`, `licenceCategories`, nouveaux tris) ; champs de `PublicSiteSummary` / `PublicSite` / `PublicOffer` (photos, description, prix de départ, répartition des avis, équipe, véhicules, FAQ…) ; `q` sur `GET /sites/{siteId}/enrollments` ; `Enrollment.offerName` ; `OrganizationCreate.planCode` ; élève, offre, rang du versement et remboursement sur `Payment` ; `Contract.trainingPrice` ; élèves non soldés et reste à payer sur `SiteDashboard`.
 
 **La liste complète, avec justification et priorité (MVP / souhaitable / plus tard), est dans `docs/API-DEMANDES.md`**, avec le `diff` exact entre les deux contrats. Pour le recalculer :
 
@@ -288,7 +289,7 @@ Tout ce qui suit **fonctionne à l'écran mais n'existe pas pour de vrai**. À n
 7. **Déploiement** : `.yowyob/project.yaml` indique `pathPrefix: /DrissmanFrontend` mais `next.config.ts` n'a pas de `basePath`. À trancher (redirections et cookies concernés).
 
 ### Équipe backend
-**Fournir l'URL réelle** (`DRISSMAN_API_URL`) et **implémenter les neuf opérations ajoutées** (voir `docs/API-DEMANDES.md`), puis répondre à ces questions, regroupées par sujet.
+**Fournir l'URL réelle** (`DRISSMAN_API_URL`) et **implémenter les dix opérations ajoutées** (voir `docs/API-DEMANDES.md`), puis répondre à ces questions, regroupées par sujet.
 
 *Contrat et opérations manquantes*
 - Notifications : une opération pour marquer comme lue (`markAllNotificationsRead`), un lien et une catégorie par notification, un niveau d'importance.
@@ -392,7 +393,7 @@ Aucun secret n'est dans le dépôt : seul `.env.example` est suivi.
 
 ## Qualité et vérification automatique
 
-`npm run verify` enchaîne lint, types, dérive du code généré, tests unitaires, build et tests de bout en bout. Dernier résultat complet (31/12/2026, lot 3) : lint sans erreur (3 avertissements `<img>`), 448 tests unitaires et 111 tests de bout en bout réussis, 1 ignoré.
+`npm run verify` enchaîne lint, types, dérive du code généré, tests unitaires, build et tests de bout en bout. Dernier résultat complet (31/12/2026, lot 4) : lint sans erreur (3 avertissements `<img>`), 475 tests unitaires et 115 tests de bout en bout réussis, 1 ignoré.
 
 La CI GitHub (`.github/workflows/ci.yml`) exécute `npm ci` puis `npm run verify` à chaque envoi sur `main` et à chaque demande de fusion. Le déploiement (`deploy.yml`) ne tourne que sur le dépôt officiel de `yowyob`.
 

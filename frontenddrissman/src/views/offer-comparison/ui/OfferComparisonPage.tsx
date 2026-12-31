@@ -23,8 +23,9 @@ const show = (value: string | string[]): ReactNode =>
 
 const ROWS: [string, (offer: PublicOffer) => string | string[]][] = [
   ["Permis", offer => offer.licenceCategory],
-  ["Prix à la souscription", offer => formatMoney(offer.totalPrice.amount)],
-  ["Frais d’examen", offer => `${formatMoney(offer.examFee.amount)} (${offer.examFeeIncluded ? "inclus" : "en plus"})`],
+  ["Prix total", offer => formatMoney(offer.totalPrice.amount)],
+  ["Formation", offer => formatMoney(offer.trainingPrice.amount)],
+  ["Frais d’examen", offer => formatMoney(offer.examFee.amount)],
   ["Code", offer => formatDuration(offer.theoryMinutes)],
   ["Conduite", offer => formatDuration(offer.practicalMinutes)],
   ["Âge minimum", offer => (offer.minimumAge !== undefined ? `${offer.minimumAge} ans` : "—")],
@@ -111,7 +112,7 @@ export async function OfferComparisonPage({ offerIds }: { offerIds: string[] }) 
           </div>
           <aside className={styles.panel}>
             <h2>Bon à savoir</h2>
-            <p>Les prix affichés sont ceux dus à la souscription. Les frais d’examen non inclus s’ajoutent au prix.</p>
+            <p>Le prix total comprend toujours la formation et les frais d’examen : c’est le montant à payer.</p>
           </aside>
         </>
       )}

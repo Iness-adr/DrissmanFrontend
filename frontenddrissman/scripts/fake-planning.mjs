@@ -41,7 +41,7 @@ export function quotasOf(world, enrollmentId) {
 /** Décompte une séance : entière si elle a eu lieu ou si l'élève n'est pas venu, selon l'offre si l'annulation est tardive (RM-008). */
 export function debitLesson(world, lesson, when = Date.now()) {
   const enrollment = world.enrollments.get(lesson.enrollmentId);
-  const offer = world.offers.find(item => item.offerVersionId === enrollment.offerVersionId);
+  const offer = [...world.offers, ...world.offerHistory].find(item => item.offerVersionId === enrollment.offerVersionId);
   const share = lesson.absenceType === "LATE_CANCELLATION" ? (offer?.lateCancellationDeductionPercent ?? 100) : 100;
   record(world, enrollment.id, "DEBIT", "PRACTICE", Math.round((lesson.durationMinutes * share) / 100), lesson.id, when);
 }

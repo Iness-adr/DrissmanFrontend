@@ -374,3 +374,14 @@ Applique les décisions 1, 4 et 9 de `ARBITRAGES-FONCTIONNELS.pdf` (v1.1).
 - **Fiche détaillée d'un site** : les disponibilités des moniteurs n'y sont pas (`getInstructorAvailability` n'est pas ouvert au super-gérant), ni le nombre d'élèves par offre (aucune donnée au contrat).
 - **Un gérant, un seul site** (CDC 3.2.5) : non imposé, car absent des décisions validées. À confirmer.
 - **Contrôle du contrat** : une marque `x-maquette-changed` peut viser un seul champ d'un schéma (`properties/instructor`), pour ne pas masquer d'autres écarts.
+
+## Offres, dossiers et suivi des paiements (lot 4, 31/12/2026, demande explicite)
+Applique les décisions 3 et 8 de `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) et la règle « inscription refusée conduit au remboursement ». **Remplace** la mention « « Impayés » inchangés » du lot 2.
+- **Prix** : total = formation + frais d'examen, calculé par le serveur. L'écran l'affiche sans le rendre modifiable, et un total envoyé par le navigateur est ignoré. Le contrat d'un élève garde les prix du jour de sa souscription.
+- **Montants de démonstration** : les frais d'examen (A 20 000, B 25 000, C 50 000 FCFA) sont fictifs.
+- **Brut, net et courbe des encaissements** : inchangés, P-10 sans réponse. Le paiement d'un élève refusé y reste compté.
+- **Refus** : le gérant refuse une inscription soumise, avec un motif que l'élève lit. Le motif est enregistré dans `fileDecisionReason`, faute de champ dédié. **Question au backend.**
+- **Remboursement après refus** : **hypothèse**, une demande par paiement confirmé, pour son montant entier, à l'état « Demandé ». Un paiement confirmé après le refus en ouvre une aussi. Décision et versement au lot 10 (N-09) ; commission : P-16.
+- **« En attente » et « En cours d'examen »** : **hypothèse**, l'examen commence à la première décision sur une pièce. Les brouillons ne comptent pas dans « En attente ».
+- **Pièces exigées** : l'administrateur publie une liste par permis, à une date égale ou postérieure au jour même. Elle vaut pour les dossiers créés ensuite ; les autres gardent la leur. Une offre peut seulement ajouter « Autre pièce », que le contrat ne permet pas de nommer. **Question au backend.**
+- **Pièce expirée** : un dossier qui en contient une ne peut pas être déclaré complet.

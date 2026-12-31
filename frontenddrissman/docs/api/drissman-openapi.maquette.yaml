@@ -562,13 +562,6 @@ paths:
         schema:
           type: integer
           format: int64
-      # AJOUT MAQUETTE : recherche avec carte (10) – « Frais d’examen inclus »
-      - name: examFeeIncluded
-        in: query
-        required: false
-        x-maquette-added: true
-        schema:
-          type: boolean
       # AJOUT MAQUETTE : recherche avec carte (10) – « Ouvert maintenant »
       - name: openNow
         in: query
@@ -2604,11 +2597,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
   /api/v1/enrollments/{enrollmentId}/refusal:
+    # ÉCART ARBITRÉ : C-28 : un refus après paiement ouvre un remboursement (réponse du 31/12/2026) ; montant et validation : N-09
     post:
+      x-maquette-changed:
+        summary: 'C-28 : un refus après paiement ouvre un remboursement (réponse du 31/12/2026)'
       tags:
       - Inscription
       operationId: refuseEnrollment
-      summary: Refuser une inscription
+      summary: Refuser une inscription ; ouvre un remboursement « REQUESTED » par paiement confirmé
       x-phase: MVP
       x-actors:
       - GERANT
@@ -3111,7 +3107,10 @@ paths:
           $ref: '#/components/responses/E403'
         '404':
           $ref: '#/components/responses/E404'
+    # ÉCART ARBITRÉ : C-28 : une inscription refusée ne se paie plus
     post:
+      x-maquette-changed:
+        responses/409/description: 'C-28 : une inscription refusée ne se paie plus'
       tags:
       - Finance
       operationId: createPayment
@@ -3152,7 +3151,7 @@ paths:
         '404':
           $ref: '#/components/responses/E404'
         '409':
-          description: 'Conflit avec l’état actuel. Codes : `INSTALLMENT_ALREADY_PAID`.'
+          description: 'Conflit avec l’état actuel. Codes : `INSTALLMENT_ALREADY_PAID`, `INVALID_STATUS_TRANSITION`.'
           content:
             application/problem+json:
               schema:
@@ -3323,6 +3322,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReceivablePage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+  # AJOUT MAQUETTE : C-18 : solde par élève (décision 8) ; une ligne par inscription soumise et non refusée
+  /api/v1/sites/{siteId}/balances:
+    x-maquette-added: true
+    get:
+      tags:
+      - Finance
+      operationId: listSiteBalances
+      summary: Suivre le solde de chaque élève
+      x-phase: APRES_MVP
+      x-actors:
+      - GERANT
+      - SUPER_GERANT
+      x-requirements:
+      - GER-007
+      parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: unsettledOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteBalancePage'
         '400':
           $ref: '#/components/responses/E400'
         '401':
@@ -7681,6 +7723,11 @@ components:
           format: int32
       description: Tranche définie dans l’offre.
     PublicOffer:
+      # ÉCART ARBITRÉ : C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)
+      x-maquette-changed:
+        required: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
+        properties/examFeeIncluded: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
+        description: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
       type: object
       required:
       - id
@@ -7690,7 +7737,6 @@ components:
       - licenceCategory
       - trainingPrice
       - examFee
-      - examFeeIncluded
       - totalPrice
       - theoryMinutes
       - practicalMinutes
@@ -7722,8 +7768,6 @@ components:
           $ref: '#/components/schemas/Money'
         examFee:
           $ref: '#/components/schemas/Money'
-        examFeeIncluded:
-          type: boolean
         totalPrice:
           $ref: '#/components/schemas/Money'
         theoryMinutes:
@@ -7777,8 +7821,7 @@ components:
         popular:
           type: boolean
           x-maquette-added: true
-      description: totalPrice est le montant dû à la souscription. Si examFeeIncluded est faux, examFee est un coût
-        à prévoir en plus.
+      description: totalPrice est le montant dû à la souscription = trainingPrice + examFee.
     PublicReview:
       type: object
       required:
@@ -8400,14 +8443,18 @@ components:
       - OTHER
       description: Exemples du CDC ; liste à compléter.
     OfferInput:
+      # ÉCART ARBITRÉ : C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)
+      x-maquette-changed:
+        required: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
+        properties/examFeeIncluded: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
+        properties/totalPrice: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
+        description: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
       type: object
       required:
       - name
       - licenceCategory
       - trainingPrice
       - examFee
-      - examFeeIncluded
-      - totalPrice
       - theoryMinutes
       - practicalMinutes
       - includedServices
@@ -8426,10 +8473,6 @@ components:
         trainingPrice:
           $ref: '#/components/schemas/Money'
         examFee:
-          $ref: '#/components/schemas/Money'
-        examFeeIncluded:
-          type: boolean
-        totalPrice:
           $ref: '#/components/schemas/Money'
         taxAmount:
           allOf:
@@ -8481,8 +8524,13 @@ components:
         capacity:
           type: integer
           format: int32
-      description: La somme des installments doit être égale à totalPrice (RM-GER-001).
+      description: Le serveur calcule totalPrice = trainingPrice + examFee ; il n’accepte pas de total envoyé. La somme
+        des installments doit être égale à ce total (RM-GER-001).
     Offer:
+      # ÉCART ARBITRÉ : C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)
+      x-maquette-changed:
+        required: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
+        properties/examFeeIncluded: 'C-05 : total = formation + frais d’examen, calculé par le serveur (décision 3)'
       type: object
       required:
       - id
@@ -8494,7 +8542,6 @@ components:
       - licenceCategory
       - trainingPrice
       - examFee
-      - examFeeIncluded
       - totalPrice
       - theoryMinutes
       - practicalMinutes
@@ -8530,8 +8577,6 @@ components:
           $ref: '#/components/schemas/Money'
         examFee:
           $ref: '#/components/schemas/Money'
-        examFeeIncluded:
-          type: boolean
         totalPrice:
           $ref: '#/components/schemas/Money'
         taxAmount:
@@ -8925,6 +8970,11 @@ components:
           format: uuid
         totalPrice:
           $ref: '#/components/schemas/Money'
+        # AJOUT MAQUETTE : C-05 : les trois montants sont figés au contrat (décision 3)
+        trainingPrice:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          x-maquette-added: true
         examFee:
           $ref: '#/components/schemas/Money'
         theoryMinutes:
@@ -9362,6 +9412,25 @@ components:
         reconciledAt:
           type: string
           format: date-time
+        # AJOUT MAQUETTE : C-18 : suivi des paiements – élève
+        student:
+          allOf:
+          - $ref: '#/components/schemas/PersonRef'
+          x-maquette-added: true
+        # AJOUT MAQUETTE : C-18 : suivi des paiements – offre souscrite
+        offerName:
+          type: string
+          x-maquette-added: true
+        # AJOUT MAQUETTE : C-18 : suivi des paiements – rang de l’échéance payée
+        installmentRank:
+          type: integer
+          format: int32
+          x-maquette-added: true
+        # AJOUT MAQUETTE : C-28 : remboursement ouvert par le refus de l’inscription ; suite au lot 10 (N-09)
+        refund:
+          allOf:
+          - $ref: '#/components/schemas/Refund'
+          x-maquette-added: true
     PaymentNotification:
       type: object
       required:
@@ -11221,6 +11290,62 @@ components:
           - HIDE
         reason:
           type: string
+    # AJOUT MAQUETTE : C-18 : solde d’une inscription, lisible par le site
+    SiteBalance:
+      x-maquette-added: true
+      type: object
+      required:
+      - enrollmentId
+      - student
+      - licenceCategory
+      - netDue
+      - paid
+      - balance
+      - overdueAmount
+      properties:
+        enrollmentId:
+          type: string
+          format: uuid
+        student:
+          $ref: '#/components/schemas/PersonRef'
+        offerName:
+          type: string
+        licenceCategory:
+          $ref: '#/components/schemas/LicenceCode'
+        netDue:
+          $ref: '#/components/schemas/Money'
+        paid:
+          $ref: '#/components/schemas/Money'
+        balance:
+          $ref: '#/components/schemas/Money'
+        overdueAmount:
+          $ref: '#/components/schemas/Money'
+        nextDueDate:
+          type: string
+          format: date
+    # AJOUT MAQUETTE : C-18 : page de soldes
+    SiteBalancePage:
+      x-maquette-added: true
+      type: object
+      required:
+      - items
+      - page
+      - size
+      - totalItems
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SiteBalance'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int64
     SiteDashboard:
       type: object
       required:
@@ -11262,6 +11387,16 @@ components:
           $ref: '#/components/schemas/Money'
         overdueAmount:
           $ref: '#/components/schemas/Money'
+        # AJOUT MAQUETTE : C-18 : « Élèves non soldés » (décision 8) – élèves distincts dont le solde n’est pas nul
+        unsettledStudents:
+          type: integer
+          format: int32
+          x-maquette-added: true
+        # AJOUT MAQUETTE : C-18 : total restant à payer par les élèves du site
+        outstandingAmount:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          x-maquette-added: true
     OrganizationDashboard:
       type: object
       required:

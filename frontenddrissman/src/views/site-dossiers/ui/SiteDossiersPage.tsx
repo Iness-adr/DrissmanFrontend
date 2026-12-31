@@ -15,7 +15,7 @@ export async function SiteDossiersPage({ filters, page }: { filters: DossierFilt
   const { active } = await getActiveSite(await getSessionContext(), "SECRETAIRE");
   if (!active) return <EmptyState title="Aucun site" description="Aucun site n’est rattaché à votre compte." />;
   // Les compteurs des onglets suivent la recherche et l'état d'inscription choisis.
-  const base = { ...(filters.q ? { q: filters.q } : {}), ...(filters.status ? { status: filters.status } : {}) };
+  const base = { ...(filters.q ? { q: filters.q } : {}), ...(filters.status ? { status: filters.status } : {}), ...(filters.oldestFirst ? { oldestFirst: filters.oldestFirst } : {}) };
   const [result, total, counts] = await Promise.all([
     getSiteEnrollments(active.id, filters, page, PAGE_SIZE),
     countSiteEnrollments(active.id, base),
@@ -35,6 +35,7 @@ export async function SiteDossiersPage({ filters, page }: { filters: DossierFilt
         </label>
         <Select label="État du dossier" name="fileStatus" defaultValue={filters.fileStatus ?? ""} options={options(FILE_STATUSES)} />
         <Select label="État de l’inscription" name="status" defaultValue={filters.status ?? ""} options={options(ENROLLMENT_STATUSES)} />
+        <Select label="Ancienneté" name="tri" defaultValue={filters.oldestFirst ? "anciens" : ""} options={[{ value: "", label: "Plus récents d’abord" }, { value: "anciens", label: "Plus anciens d’abord" }]} />
         <Button type="submit" variant="secondary">
           Filtrer
         </Button>
@@ -51,6 +52,8 @@ export async function SiteDossiersPage({ filters, page }: { filters: DossierFilt
           ))}
         </ul>
       </nav>
+
+      <p>« En attente » : dossier soumis, aucune pièce examinée. « En cours d’examen » : au moins une pièce a été validée ou rejetée.</p>
 
       {result.items.length === 0 ? (
         <EmptyState title="Aucun dossier" description="Aucun dossier ne correspond à ces filtres." action={<Link href="/secretaire/dossiers">Voir tous les dossiers</Link>} />

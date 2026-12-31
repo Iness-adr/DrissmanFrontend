@@ -2,13 +2,29 @@
 // Un seul jeu de données relie les espaces : organisation → site → offre → inscription → pièces, paiements, séances.
 // Les dates sont relatives au jour de démarrage, pour qu'il y ait toujours des séances aujourd'hui.
 
-import { applyPayment, iso, money, openAccount } from "./fake-finance.mjs";
+import { applyPayment, iso, money, openAccount, openRefund } from "./fake-finance.mjs";
 import { notify, tell } from "./fake-notifications.mjs";
 import { creditQuotas, debitLesson } from "./fake-planning.mjs";
 
 /** Identifiant fixe : le même d'un démarrage à l'autre. */
 export const uuid = (group, n) => `00000000-0000-4000-${group}-${String(n).padStart(12, "0")}`;
-export const REQUIRED_DOCUMENTS = ["IDENTITY_DOCUMENT", "MEDICAL_CERTIFICATE", "PHOTO"];
+export const DOCUMENT_TYPES = ["IDENTITY_DOCUMENT", "MEDICAL_CERTIFICATE", "PHOTO", "OTHER"];
+/** Liste de base au départ, la même pour chaque permis. L'administration en publie de nouvelles versions. */
+const REQUIRED_DOCUMENTS = DOCUMENT_TYPES.slice(0, 3);
+/** Frais d'examen par permis (fictifs) : ils diffèrent, pour qu'un montant écrit en dur se voie. */
+const EXAM_FEE = { A: 20000, B: 25000, C: 50000 };
+/** Prix d'une offre : le total est toujours la somme des deux montants (décision 3). */
+export const pricing = (trainingPrice, examFee) => ({ trainingPrice: money(trainingPrice), examFee: money(examFee), totalPrice: money(trainingPrice + examFee) });
+/** Prix et échéancier d'un total affiché : 100 000 à la soumission, le reste à 30 jours. */
+const priced = (total, category) => ({ ...pricing(total - EXAM_FEE[category], EXAM_FEE[category]), installments: inTwo(total) });
+const inTwo = total => [{ rank: 1, amount: money(100000), dueDaysAfterSubmission: 0 }, { rank: 2, amount: money(total - 100000), dueDaysAfterSubmission: 30 }];
+
+/** Liste de base en vigueur pour un permis, puis pièces ajoutées par l'offre. */
+export function requiredFor(world, { licenceCategory, additionalDocuments = [] }) {
+  const current = world.documentRequirements.filter(item => item.licenceCategory === licenceCategory && Date.parse(item.effectiveFrom) <= Date.now()).sort((a, b) => b.versionNumber - a.versionNumber)[0];
+  const wanted = new Set([...(current?.documents ?? []), ...additionalDocuments]);
+  return DOCUMENT_TYPES.filter(type => wanted.has(type));
+}
 const DAY = 86_400_000;
 const daysAgo = days => iso(Date.now() - days * DAY);
 
@@ -90,21 +106,13 @@ function buildCatalogue() {
         name: `Permis B – ${kind} (site ${String(index + 1).padStart(2, "0")})`,
         licenceCategory: "B",
         minimumAge: 18,
-        trainingPrice: money(price),
-        examFee: money(25000),
-        examFeeIncluded: rank === 1,
-        totalPrice: money(rank === 1 ? price + 25000 : price),
+        ...priced(price + EXAM_FEE.B, "B"),
         theoryMinutes: 1800,
         practicalMinutes: 1200 + rank * 300,
         includedServices: ["Cours de code", "Leçons de conduite"],
-        excludedServices: rank === 0 ? ["Frais d’examen"] : [],
+        excludedServices: [],
         cancellationPolicy: "Annulation possible jusqu’à 24 h avant la séance.",
         refundPolicy: "Selon les séances déjà effectuées.",
-        requiredDocuments: ["IDENTITY_DOCUMENT", "MEDICAL_CERTIFICATE", "PHOTO"],
-        installments: [
-          { rank: 1, amount: money(100000), dueDaysAfterSubmission: 0 },
-          { rank: 2, amount: money(price - 100000 + (rank === 1 ? 25000 : 0)), dueDaysAfterSubmission: 30 }
-        ],
         validUntil: "2028-12-31T22:00:00Z"
       };
     })
@@ -133,15 +141,14 @@ function buildCatalogue() {
   MARKET.forEach(([name, , , , price], index) => {
     for (let rank = 0; rank < (index === 0 ? 6 : 5); rank++) {
       const total = price + rank * 15000;
+      const moto = index === 0 && rank === 5;
       OFFERS.push({
         ...OFFERS[0], id: uuid("b100", index * 10 + rank + 1), siteId: uuid("9100", index + 1), offerVersionId: uuid("c100", index * 10 + rank + 1),
         // La première auto-école propose aussi la moto.
-        ...(index === 0 && rank === 5 ? { licenceCategory: "A", minimumAge: 16, practicalMinutes: 900 } : {}),
-        name: index === 0 && rank === 5 ? `Permis A – Moto (${name})` : `Permis B – ${KINDS[rank]} (${name})`, practicalMinutes: 1200 + rank * 180, trainingPrice: money(total - 25000), examFeeIncluded: true, totalPrice: money(total), excludedServices: [],
+        ...(moto ? { licenceCategory: "A", minimumAge: 16, practicalMinutes: 900 } : {}),
+        name: moto ? `Permis A – Moto (${name})` : `Permis B – ${KINDS[rank]} (${name})`, ...(moto ? {} : { practicalMinutes: 1200 + rank * 180 }), ...priced(total, moto ? "A" : "B"),
         // La dernière auto-école se paie en une fois, pour que le filtre « Paiement échelonné » ait un effet.
-        installments: index === MARKET.length - 1
-          ? [{ rank: 1, amount: money(total), dueDaysAfterSubmission: 0 }]
-          : [{ rank: 1, amount: money(100000), dueDaysAfterSubmission: 0 }, { rank: 2, amount: money(total - 100000), dueDaysAfterSubmission: 30 }]
+        ...(index === MARKET.length - 1 ? { installments: [{ rank: 1, amount: money(total), dueDaysAfterSubmission: 0 }] } : {})
       });
     }
   });
@@ -156,8 +163,7 @@ function buildCatalogue() {
     const place = site.name.replace("Auto-école Démo – ", "").replace("Auto-École ", "").replace("Auto-école fictive ", "site ");
     OFFERS.push({
       ...OFFERS[0], id: uuid("b200", n), siteId: site.id, offerVersionId: uuid("c200", n), licenceCategory, minimumAge: licenceCategory === "C" ? 21 : 16,
-      name: `Permis ${licenceCategory} – ${title} (${place})`, practicalMinutes: minutes, trainingPrice: money(total - 25000), examFeeIncluded: true, totalPrice: money(total), excludedServices: [],
-      installments: [{ rank: 1, amount: money(100000), dueDaysAfterSubmission: 0 }, { rank: 2, amount: money(total - 100000), dueDaysAfterSubmission: 30 }]
+      name: `Permis ${licenceCategory} – ${title} (${place})`, practicalMinutes: minutes, ...priced(total, licenceCategory)
     });
   };
   [3, 6, 9, 12].forEach((index, n) => extra(n + 1, PUBLIC_SITES[index], "A", "Moto", 175000, 900));
@@ -196,6 +202,7 @@ const STAFF = [
 /**
  * Dossiers de départ. `days` : ancienneté de la soumission ; `paid` : rangs des échéances payées.
  * `taughtBy` : moniteur des séances de départ. Il n'est jamais renvoyé avec le dossier : un élève n'a pas de moniteur permanent.
+ * `seen` : pièces déjà validées ; `expired` : pièce dont la date de validité est passée ; `refund` : motif d'un refus par le gérant.
  * Le n° 13 a soumis son dossier il y a 42 jours : sa deuxième échéance a 12 jours de retard.
  */
 const DOSSIERS = [
@@ -206,13 +213,13 @@ const DOSSIERS = [
   { n: 13, who: ["Boris", "Tagne"], site: AKWA, status: "ACTIVE", fileStatus: "COMPLETE", days: 42, paid: [1], taughtBy: PEOPLE.instructor },
   { n: 5, who: ["Chantal", "Mbarga"], site: AKWA, status: "SUBMITTED", fileStatus: "COMPLETE", days: 4, paid: [1] },
   { n: 6, who: ["Didier", "Fokou"], site: AKWA, status: "SUBMITTED", fileStatus: "COMPLETE", days: 3, paid: [] },
-  { n: 7, who: ["Fabrice", "Nlend"], site: AKWA, status: "SUBMITTED", fileStatus: "UNDER_REVIEW", days: 1, paid: [1] },
-  { n: 8, who: ["Grâce", "Abena"], site: AKWA, status: "SUBMITTED", fileStatus: "UNDER_REVIEW", days: 2, paid: [] },
-  { n: 9, who: ["Hervé", "Simo"], site: AKWA, status: "SUBMITTED", fileStatus: "INCOMPLETE", days: 5, paid: [], refused: "Photo floue.", reason: "Merci d’envoyer une nouvelle photo d’identité." },
+  { n: 7, who: ["Fabrice", "Nlend"], site: AKWA, status: "SUBMITTED", fileStatus: "UNDER_REVIEW", days: 1, paid: [1], seen: ["MEDICAL_CERTIFICATE"] },
+  { n: 8, who: ["Grâce", "Abena"], site: AKWA, status: "SUBMITTED", fileStatus: "PENDING", days: 2, paid: [] },
+  { n: 9, who: ["Hervé", "Simo"], site: AKWA, status: "SUBMITTED", fileStatus: "INCOMPLETE", days: 5, paid: [], refused: "Photo floue.", expired: "MEDICAL_CERTIFICATE", reason: "Merci d’envoyer une nouvelle photo et un certificat médical en cours de validité." },
   { n: 10, who: ["Joël", "Ateba"], site: AKWA, status: "DRAFT", fileStatus: "PENDING", days: 0, paid: [], only: ["IDENTITY_DOCUMENT"] },
-  { n: 11, who: ["Inès", "Kouam"], site: AKWA, status: "REFUSED", fileStatus: "REFUSED", days: 12, paid: [], refused: "Certificat médical expiré.", refusedType: "MEDICAL_CERTIFICATE", reason: "Dossier refusé après deux relances sans réponse." },
+  { n: 11, who: ["Inès", "Kouam"], site: AKWA, status: "REFUSED", fileStatus: "REFUSED", days: 12, paid: [1], refused: "Certificat médical illisible.", refusedType: "MEDICAL_CERTIFICATE", reason: "Dossier refusé après deux relances sans réponse." },
   { n: 21, who: ["Nadège", "Tchoua"], site: BONAMOUSSADI, status: "ACTIVE", fileStatus: "COMPLETE", days: 22, paid: [1], taughtBy: PEOPLE.instructorB },
-  { n: 22, who: ["Olivier", "Kana"], site: BONAMOUSSADI, status: "SUBMITTED", fileStatus: "UNDER_REVIEW", days: 1, paid: [1] },
+  { n: 22, who: ["Olivier", "Kana"], site: BONAMOUSSADI, status: "SUBMITTED", fileStatus: "PENDING", days: 1, paid: [1] },
   { n: 31, who: ["Pauline", "Essomba"], site: BASTOS, status: "ACTIVE", fileStatus: "COMPLETE", days: 28, paid: [1, 2], taughtBy: PEOPLE.instructorBastos }
 ];
 
@@ -226,11 +233,17 @@ const LESSONS = [
   [31, 31, -5, 16, 18, 5, "Carrefour Bastos", "COMPLETED"], [32, 31, 1, 16, 18, 5, "Carrefour Bastos", "PLANNED"]
 ];
 
+/** Contrat figé à la soumission : une modification de l'offre ne le touche plus (décision 3, RM-004). */
+export function freezeContract(enrollment, quote, offer, id) {
+  const [training, exam] = quote.lines;
+  return { id, enrollmentId: enrollment.id, offerVersionId: quote.offerVersionId, trainingPrice: training.amount, examFee: exam.amount, totalPrice: quote.total, theoryMinutes: quote.theoryMinutes, practicalMinutes: quote.practicalMinutes, cancellationPolicy: offer.cancellationPolicy, acceptedAt: enrollment.submittedAt, amendments: [] };
+}
+
 /** Devis calculé depuis une offre. */
 export function quoteFrom(offer, id, createdAt = Date.now()) {
   return {
     id, offerId: offer.id, offerVersionId: offer.offerVersionId,
-    lines: [{ label: "Formation", amount: offer.trainingPrice }, ...(offer.examFeeIncluded ? [{ label: "Frais d’examen", amount: offer.examFee }] : [])],
+    lines: [{ label: "Formation", amount: offer.trainingPrice }, { label: "Frais d’examen", amount: offer.examFee }],
     total: offer.totalPrice, theoryMinutes: offer.theoryMinutes, practicalMinutes: offer.practicalMinutes,
     installments: offer.installments, createdAt: iso(createdAt), validUntil: iso(createdAt + 3_600_000)
   };
@@ -240,8 +253,9 @@ export function quoteFrom(offer, id, createdAt = Date.now()) {
 export function seedWorld() {
   const { sites, offers } = buildCatalogue();
   const world = {
-    sites, offers, users: new Map(Object.values(PEOPLE).map(({ id, displayName }) => [id, displayName])),
+    sites, offers, offerHistory: [], users: new Map(Object.values(PEOPLE).map(({ id, displayName }) => [id, displayName])),
     organizations: [], organizationDocuments: new Map(), roles: [], assignments: [], vehicles: [], availability: new Map(), unavailabilities: new Map(),
+    documentRequirements: ["A", "B", "C", "D"].map(licenceCategory => ({ licenceCategory, documents: REQUIRED_DOCUMENTS, versionNumber: 1, effectiveFrom: daysAgo(365) })),
     quotes: new Map(), enrollments: new Map(), movements: [], lessons: [], evaluations: [], absences: new Map(),
     reviews: [], schedules: [], commissions: [], accounts: new Map(), notifications: new Map(), replay: new Map(), requests: []
   };
@@ -262,7 +276,7 @@ export function seedWorld() {
   world.availability.set(PEOPLE.instructorC.id, [{ siteId: AKWA, slots: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"].map(day => ({ day, startsAt: "08:00", endsAt: "17:00" })) }]);
 
   // Brouillon d'offre du gérant.
-  world.offers.push({ ...offers[0], id: uuid("b300", 1), offerVersionId: uuid("c300", 1), status: "DRAFT", publishedAt: undefined, name: "Permis B brouillon", trainingPrice: money(100000), examFeeIncluded: true, totalPrice: money(125000), theoryMinutes: 1200, practicalMinutes: 1200, excludedServices: [], installments: [{ rank: 1, amount: money(125000), dueDaysAfterSubmission: 0 }], validFrom: iso(Date.now()), popular: false });
+  world.offers.push({ ...offers[0], id: uuid("b300", 1), offerVersionId: uuid("c300", 1), status: "DRAFT", publishedAt: undefined, name: "Permis B brouillon", ...pricing(100000, 25000), theoryMinutes: 1200, practicalMinutes: 1200, installments: [{ rank: 1, amount: money(125000), dueDaysAfterSubmission: 0 }], validFrom: iso(Date.now()), popular: false });
 
   // --- Dossiers, pièces et paiements. Le barème existe avant les paiements : il sert à calculer les commissions.
   world.schedules.push({ id: uuid("8d00", 1), versionNumber: 1, ratePercent: 5, effectiveFrom: daysAgo(100), createdAt: daysAgo(100) });
@@ -274,20 +288,24 @@ export function seedWorld() {
     const start = Date.now() - item.days * DAY - item.n * 60_000;
     const quote = quoteFrom(offer, uuid("8500", item.n), start);
     world.quotes.set(quote.id, quote);
-    const types = item.only ?? REQUIRED_DOCUMENTS;
+    const requiredDocuments = requiredFor(world, offer);
+    const types = item.only ?? requiredDocuments;
     const refusedType = item.refused ? (item.refusedType ?? "PHOTO") : null;
     const enrollment = {
       id: uuid("8200", item.n), student, organizationId: ORGANIZATION, siteId: item.site, offerName: offer.name, offerVersionId: offer.offerVersionId, quoteId: quote.id, licenceCategory,
       status: item.status, fileStatus: item.fileStatus, createdAt: iso(start), ...(item.reason ? { fileDecisionReason: item.reason } : {}),
+      requiredDocuments,
       documents: types.map(type => ({
-        id: uuid("8600", item.n * 10 + REQUIRED_DOCUMENTS.indexOf(type)), documentType: type, versionNumber: 1, fileName: `${type.toLowerCase()}.pdf`, uploadedAt: iso(start),
-        ...(type === refusedType ? { status: "REFUSED", rejectionReason: item.refused } : { status: ["UNDER_REVIEW", "PENDING"].includes(item.fileStatus) ? "PENDING" : "VALID" })
+        id: uuid("8600", item.n * 10 + DOCUMENT_TYPES.indexOf(type)), documentType: type, versionNumber: 1, fileName: `${type.toLowerCase()}.pdf`, uploadedAt: iso(start),
+        ...(type === refusedType ? { status: "REFUSED", rejectionReason: item.refused } : { status: ["UNDER_REVIEW", "PENDING"].includes(item.fileStatus) && !item.seen?.includes(type) ? "PENDING" : "VALID" }),
+        ...(type === item.expired ? { expiresAt: daysAgo(3).slice(0, 10) } : {})
       })),
       payments: [], account: null
     };
     world.enrollments.set(enrollment.id, enrollment);
     if (item.status === "DRAFT") continue;
     enrollment.submittedAt = iso(start);
+    enrollment.contract = freezeContract(enrollment, quote, offer, uuid("8950", item.n));
     enrollment.account = openAccount(enrollment, quote, rank => uuid("8700", item.n * 10 + rank));
     if (item.status === "ACTIVE") {
       enrollment.activatedAt = iso(start + DAY);
@@ -297,7 +315,7 @@ export function seedWorld() {
       const installment = enrollment.account.installments.find(entry => entry.rank === rank);
       const when = start + (rank - 1) * 10 * DAY + 3_600_000;
       const id = uuid("8800", item.n * 10 + rank);
-      const payment = { id, enrollmentId: enrollment.id, installmentId: installment.id, amount: installment.amount, method: ["ORANGE_MONEY", "MTN_MOBILE_MONEY", "CARD"][(item.n + rank) % 3], status: "SUCCEEDED", providerReference: `FAKE-${String(item.n * 10 + rank).padStart(6, "0")}`, createdAt: iso(when), reconciledAt: iso(when + 60_000) };
+      const payment = { id, enrollmentId: enrollment.id, installmentId: installment.id, installmentRank: rank, student, offerName: offer.name, amount: installment.amount, method: ["ORANGE_MONEY", "MTN_MOBILE_MONEY", "CARD"][(item.n + rank) % 3], status: "SUCCEEDED", providerReference: `FAKE-${String(item.n * 10 + rank).padStart(6, "0")}`, createdAt: iso(when), reconciledAt: iso(when + 60_000) };
       enrollment.payments.push({ payment, enrollment, polls: 2, plan: "SUCCEEDED" });
       applyPayment(world, enrollment, payment, when);
       tell.paymentSettled(world, enrollment, payment, when);
@@ -306,6 +324,10 @@ export function seedWorld() {
     for (const document of enrollment.documents.filter(entry => entry.status === "REFUSED")) tell.documentRejected(world, enrollment, document, start + DAY / 2);
     if (item.fileStatus === "INCOMPLETE") tell.fileIncomplete(world, enrollment, start + DAY / 2);
     if (item.fileStatus === "COMPLETE") tell.fileComplete(world, enrollment, start + DAY / 2);
+    if (item.status === "REFUSED") {
+      for (const [index, { payment }] of enrollment.payments.entries()) openRefund(payment, item.reason, () => uuid("8e00", item.n * 10 + index + 1), start + 2 * DAY);
+      tell.enrollmentRefused(world, enrollment, item.reason, start + 2 * DAY);
+    }
     if (item.status === "ACTIVE") tell.enrollmentActivated(world, enrollment, start + DAY);
   }
 
@@ -354,9 +376,9 @@ export function seedWorld() {
 
 // --- Vues : ce que chaque lecteur reçoit d'un même enregistrement
 const pick = (item, keys) => Object.fromEntries(keys.filter(key => item[key] !== undefined).map(key => [key, item[key]]));
-const SHARED_OFFER = ["id", "siteId", "name", "licenceCategory", "trainingPrice", "examFee", "examFeeIncluded", "totalPrice", "theoryMinutes", "practicalMinutes", "includedServices", "excludedServices", "cancellationPolicy", "refundPolicy", "installments", "validUntil"];
-/** Offre vue par la vitrine. */
-export const publicOffer = offer => pick(offer, [...SHARED_OFFER, "offerVersionId", "minimumAge", "requiredDocuments", "photoUrl", "description", "validityMonths", "popular"]);
+const SHARED_OFFER = ["id", "siteId", "name", "licenceCategory", "trainingPrice", "examFee", "totalPrice", "theoryMinutes", "practicalMinutes", "includedServices", "excludedServices", "cancellationPolicy", "refundPolicy", "installments", "validUntil"];
+/** Offre vue par la vitrine, avec les pièces exigées aujourd'hui. */
+export const publicOffer = world => offer => ({ ...pick(offer, [...SHARED_OFFER, "offerVersionId", "minimumAge", "photoUrl", "description", "validityMonths", "popular"]), requiredDocuments: requiredFor(world, offer) });
 /** Offre vue par le gérant. */
 export const managedOffer = offer => ({ ...pick(offer, [...SHARED_OFFER, "versionNumber", "status", "taxAmount", "lateCancellationDeductionPercent", "additionalDocuments", "validFrom", "capacity", "publishedAt", "version"]), versionId: offer.offerVersionId });
 /** Site vu par les espaces connectés. */

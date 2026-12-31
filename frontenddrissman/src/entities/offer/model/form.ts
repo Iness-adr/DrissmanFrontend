@@ -1,4 +1,4 @@
-import type { Offer, OfferInput } from "@/shared/api";
+import type { DocumentType, Offer, OfferInput } from "@/shared/api";
 import { doualaToIso, isoToDouala } from "@/shared/lib";
 
 export type InstallmentValues = { amount: string; days: string };
@@ -8,8 +8,6 @@ export type OfferFormValues = {
   licenceCategory: OfferInput["licenceCategory"];
   trainingPrice: string;
   examFee: string;
-  examFeeIncluded: boolean;
-  totalPrice: string;
   theoryHours: string;
   practicalHours: string;
   includedServices: string;
@@ -21,6 +19,8 @@ export type OfferFormValues = {
   validUntil: string;
   capacity: string;
   installments: InstallmentValues[];
+  /** Pièces demandées en plus de la liste de base du permis. */
+  additionalDocuments: DocumentType[];
 };
 
 export type OfferFormErrors = Partial<Record<keyof OfferFormValues, string>>;
@@ -30,7 +30,7 @@ const integer = (value: string) => (/^\d+$/.test(value.trim()) ? Number(value.tr
 const money = (amount: number) => ({ amount, currency: "XAF" as const });
 
 export function emptyOfferValues(): OfferFormValues {
-  return { name: "", licenceCategory: "B", trainingPrice: "", examFee: "0", examFeeIncluded: false, totalPrice: "", theoryHours: "20", practicalHours: "20", includedServices: "", excludedServices: "", cancellationPolicy: "", lateDeduction: "0", refundPolicy: "", validFrom: "", validUntil: "", capacity: "", installments: [{ amount: "", days: "0" }] };
+  return { name: "", licenceCategory: "B", trainingPrice: "", examFee: "0", theoryHours: "20", practicalHours: "20", includedServices: "", excludedServices: "", cancellationPolicy: "", lateDeduction: "0", refundPolicy: "", validFrom: "", validUntil: "", capacity: "", installments: [{ amount: "", days: "0" }], additionalDocuments: [] };
 }
 
 export function offerToValues(offer: Offer): OfferFormValues {
@@ -39,8 +39,6 @@ export function offerToValues(offer: Offer): OfferFormValues {
     licenceCategory: offer.licenceCategory,
     trainingPrice: String(offer.trainingPrice.amount),
     examFee: String(offer.examFee.amount),
-    examFeeIncluded: offer.examFeeIncluded,
-    totalPrice: String(offer.totalPrice.amount),
     theoryHours: String(offer.theoryMinutes / 60),
     practicalHours: String(offer.practicalMinutes / 60),
     includedServices: offer.includedServices.join("\n"),
@@ -51,8 +49,14 @@ export function offerToValues(offer: Offer): OfferFormValues {
     validFrom: isoToDouala(offer.validFrom).date,
     validUntil: isoToDouala(offer.validUntil).date,
     capacity: offer.capacity === undefined ? "" : String(offer.capacity),
-    installments: offer.installments.map(item => ({ amount: String(item.amount.amount), days: String(item.dueDaysAfterSubmission) }))
+    installments: offer.installments.map(item => ({ amount: String(item.amount.amount), days: String(item.dueDaysAfterSubmission) })),
+    additionalDocuments: offer.additionalDocuments ?? []
   };
+}
+
+/** Total affiché pendant la saisie : formation + frais d'examen. Le serveur fait le calcul qui compte. */
+export function offerTotal({ trainingPrice, examFee }: Pick<OfferFormValues, "trainingPrice" | "examFee">): number {
+  return (integer(trainingPrice) ?? 0) + (integer(examFee) ?? 0);
 }
 
 /** Somme des échéances saisies ; les champs vides ou invalides comptent pour 0. */
@@ -61,12 +65,12 @@ export function installmentsTotal(installments: InstallmentValues[]): number {
 }
 
 /**
- * Contrôles de saisie avant envoi ; le serveur reste juge. `previous` conserve les champs du contrat que
- * le formulaire ne montre pas (taxe, pièces complémentaires).
+ * Contrôles de saisie avant envoi ; le serveur reste juge. `previous` conserve le champ du contrat que
+ * le formulaire ne montre pas (taxe).
  */
 export function parseOffer(values: OfferFormValues, previous?: Offer): { input: OfferInput; errors: null } | { input: null; errors: OfferFormErrors } {
   const errors: OfferFormErrors = {};
-  const number = (key: "trainingPrice" | "examFee" | "totalPrice" | "lateDeduction") => {
+  const number = (key: "trainingPrice" | "examFee" | "lateDeduction") => {
     const parsed = integer(values[key]);
     if (parsed === null) errors[key] = "Saisissez un nombre entier.";
     return parsed ?? 0;
@@ -78,7 +82,6 @@ export function parseOffer(values: OfferFormValues, previous?: Offer): { input: 
   };
   const trainingPrice = number("trainingPrice");
   const examFee = number("examFee");
-  const totalPrice = number("totalPrice");
   const lateDeduction = number("lateDeduction");
   const theoryMinutes = hours("theoryHours");
   const practicalMinutes = hours("practicalHours");
@@ -88,7 +91,7 @@ export function parseOffer(values: OfferFormValues, previous?: Offer): { input: 
   if (!values.validUntil) errors.validUntil = "Indiquez la date de fin.";
   else if (values.validFrom && values.validUntil < values.validFrom) errors.validUntil = "La fin doit suivre le début.";
   if (values.installments.some(item => integer(item.amount) === null || integer(item.days) === null)) errors.installments = "Chaque échéance demande un montant et un délai en jours.";
-  else if (installmentsTotal(values.installments) !== totalPrice) errors.installments = "La somme des échéances doit être égale au prix total.";
+  else if (!errors.trainingPrice && !errors.examFee && installmentsTotal(values.installments) !== offerTotal(values)) errors.installments = "La somme des échéances doit être égale au prix total.";
   const capacity = values.capacity.trim() ? integer(values.capacity) : undefined;
   if (capacity === null) errors.capacity = "Saisissez un nombre entier.";
 
@@ -100,8 +103,6 @@ export function parseOffer(values: OfferFormValues, previous?: Offer): { input: 
       licenceCategory: values.licenceCategory,
       trainingPrice: money(trainingPrice),
       examFee: money(examFee),
-      examFeeIncluded: values.examFeeIncluded,
-      totalPrice: money(totalPrice),
       theoryMinutes,
       practicalMinutes,
       includedServices: lines(values.includedServices),
@@ -114,7 +115,7 @@ export function parseOffer(values: OfferFormValues, previous?: Offer): { input: 
       validUntil: doualaToIso(values.validUntil, "23:59"),
       ...(capacity === undefined || capacity === null ? {} : { capacity }),
       ...(previous?.taxAmount ? { taxAmount: previous.taxAmount } : {}),
-      ...(previous?.additionalDocuments ? { additionalDocuments: previous.additionalDocuments } : {})
+      additionalDocuments: values.additionalDocuments
     }
   };
 }

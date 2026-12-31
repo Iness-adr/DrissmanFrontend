@@ -1,8 +1,15 @@
 import Link from "next/link";
 import type { Enrollment } from "@/shared/api";
-import { formatDate } from "@/shared/lib";
+import { formatDate, formatRelative } from "@/shared/lib";
 import { StatusBadge, pageStyles } from "@/shared/ui";
 import styles from "./DossierTable.module.css";
+
+/** « 28/12/2026 (il y a 3 j) » ; au-delà d'une semaine, la date suffit. */
+function submitted(value: string): string {
+  const date = formatDate(value);
+  const age = formatRelative(value);
+  return age === date ? date : `${date} (${age.toLowerCase()})`;
+}
 
 /** Dossiers d'un site (maquettes 02 et 03). La décision se prend dans la fiche, jamais depuis la liste. */
 export function DossierTable({ items, label, caption }: { items: Enrollment[]; label: string; caption: string }) {
@@ -29,12 +36,13 @@ export function DossierTable({ items, label, caption }: { items: Enrollment[]; l
               <tr key={enrollment.id}>
                 <th scope="row">{name}</th>
                 <td>{enrollment.offerName ?? `Permis ${enrollment.licenceCategory}`}</td>
-                <td>{enrollment.submittedAt ? formatDate(enrollment.submittedAt) : "—"}</td>
+                <td>{enrollment.submittedAt ? submitted(enrollment.submittedAt) : "—"}</td>
                 <td>
                   <StatusBadge status={enrollment.status} />
                 </td>
                 <td>
-                  <StatusBadge status={enrollment.fileStatus} />
+                  {/* Un brouillon n'est pas « en attente » du secrétariat : l'élève ne l'a pas encore soumis. */}
+                  {enrollment.status === "DRAFT" ? "Pas encore soumis" : <StatusBadge status={enrollment.fileStatus} />}
                 </td>
                 <td>
                   <div className={styles.actions}>

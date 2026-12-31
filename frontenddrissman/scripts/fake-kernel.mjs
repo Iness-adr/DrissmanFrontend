@@ -59,7 +59,6 @@ function publicApi(world, url, send, response) {
     (query.get("verified") !== "true" || site.verified) &&
     (!query.get("minRating") || (site.averageRating ?? 0) >= Number(query.get("minRating"))) &&
     (!query.get("maxPrice") || siteOffers(site).some(offer => offer.totalPrice.amount <= Number(query.get("maxPrice")))) &&
-    (query.get("examFeeIncluded") !== "true" || siteOffers(site).some(offer => offer.examFeeIncluded)) &&
     (query.get("openNow") !== "true" || openNow(site)) &&
     (query.getAll("licenceCategories").length === 0 || query.getAll("licenceCategories").some(code => site.licenceCategories.includes(code))) &&
     (query.get("installments") !== "true" || OFFERS.some(offer => offer.siteId === site.id && offer.installments.length > 1));
@@ -121,7 +120,7 @@ function publicApi(world, url, send, response) {
     const ids = new Set(PUBLIC_SITES.filter(matches(query)).map(site => site.id));
     // Les auto-écoles les plus commentées d'abord, comme pour les sites.
     const reviews = offer => PUBLIC_SITES.find(site => site.id === offer.siteId)?.reviewCount ?? 0;
-    return send(response, 200, paginate(OFFERS.filter(offer => ids.has(offer.siteId)).sort((a, b) => reviews(b) - reviews(a)).map(publicOffer), query));
+    return send(response, 200, paginate(OFFERS.filter(offer => ids.has(offer.siteId)).sort((a, b) => reviews(b) - reviews(a)).map(publicOffer(world)), query));
   }
   if (path === "/locations") {
     const cities = [...new Set(PUBLIC_SITES.map(site => site.address.city))].sort();
@@ -129,17 +128,17 @@ function publicApi(world, url, send, response) {
   }
   if (path === "/offer-comparisons") {
     const offers = query.getAll("offerIds").map(id => OFFERS.find(offer => offer.id === id));
-    return offers.every(Boolean) ? send(response, 200, offers.map(publicOffer)) : missing(400);
+    return offers.every(Boolean) ? send(response, 200, offers.map(publicOffer(world))) : missing(400);
   }
   const [, kind, id, sub] = path.split("/");
   if (kind === "organizations" && sub === "sites") return send(response, 200, paginate(PUBLIC_SITES.filter(site => site.organizationId === id).map(summary(query)), query));
   if (kind === "offers") {
     const offer = OFFERS.find(item => item.id === id);
-    return offer ? send(response, 200, publicOffer(offer)) : missing();
+    return offer ? send(response, 200, publicOffer(world)(offer)) : missing();
   }
   const site = kind === "sites" && PUBLIC_SITES.find(item => item.id === id);
   if (!site) return missing();
-  if (sub === "offers") return send(response, 200, paginate(siteOffers(site).map(publicOffer), query));
+  if (sub === "offers") return send(response, 200, paginate(siteOffers(site).map(publicOffer(world)), query));
   if (sub === "reviews") {
     const comments = ["Moniteurs patients et ponctuels.", "Bon suivi, dossier traité rapidement.", "Les horaires du samedi seraient un plus."];
     return send(response, 200, paginate(site.reviewCount ? comments.map((comment, index) => ({ id: uuid("d100", index + 1), rating: 5 - (index % 3), comment, moderated: true, publishedAt: `2026-11-0${index + 1}T10:00:00Z` })) : [], query));

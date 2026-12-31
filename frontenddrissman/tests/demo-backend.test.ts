@@ -23,6 +23,8 @@ type Json = {
   conflicts: Json[]; alternatives: Json[]; impactedLessons: Json[]; movements: Json[];
   title: string; label: string; paymentId: string; readAt?: string; daysLate: number; installment: Json; amount: number; activeEnrollments: number; activeStudents: number; pendingFiles: number;
   grossCollected: Json; netCollected: Json; overdueAmount: Json; grossAmount: Json; netOfTaxAmount: Json; commission: Json; organizationNet: Json; transactionCount: number; transactionVolume: Json; commissions: Json;
+  totalPrice: Json; trainingPrice: Json; examFee: Json; balance: Json; netDue: Json; paid: Json; refund?: Json; reason: string; versionNumber: number; fileStatus: string; fileDecisionReason: string; licenceCategory: string; submittedAt?: string;
+  unsettledStudents: number; outstandingAmount: Json; requiredDocuments: string[]; missing: string[]; expired: string[]; lines: Json[]; examFeeIncluded?: boolean;
   sites: Json[]; items: Json[]; documents: Json[]; installments: Json[]; assignments: Json[];
 };
 type Reply = { status: number; body: Json; etag: string };
@@ -627,6 +629,225 @@ describe("finances", () => {
     const after = (await read(admin, "/admin/commissions?size=100")).items;
     expect(after.filter(item => item.paymentId !== paymentId)).toEqual(before);
     expect(after.find(item => item.paymentId === paymentId)!.commission.amount).toBe(4193);
+  });
+});
+
+describe("lot 4 : offres et prix", () => {
+  const xaf = (amount: number) => ({ amount, currency: "XAF" });
+  const offerInput = (training: number, exam: number, installments = [training + exam]) => ({
+    name: "Essai", licenceCategory: "B", trainingPrice: xaf(training), examFee: xaf(exam), theoryMinutes: 600, practicalMinutes: 600, includedServices: [], excludedServices: [], cancellationPolicy: "48 h", lateCancellationDeductionPercent: 10,
+    refundPolicy: "Aucun", additionalDocuments: ["OTHER"], installments: installments.map((amount, index) => ({ rank: index + 1, amount: xaf(amount), dueDaysAfterSubmission: index * 30 })), validFrom: at(0, "00:00"), validUntil: at(300, "00:00")
+  });
+
+  it("le total est calculé par le serveur : un total envoyé est ignoré, l'échéancier est contrôlé", async () => {
+    await start();
+    const manager = await signIn("gerant");
+    const create = (body: object) => manager(`/sites/${AKWA}/offers`, { method: "POST", body });
+    const { body: offer } = await create({ ...offerInput(250_000, 50_000, [100_000, 200_000]), totalPrice: xaf(1), examFeeIncluded: false });
+    expect(offer.totalPrice.amount).toBe(300_000);
+    expect(offer).not.toHaveProperty("examFeeIncluded");
+    expect((await create({ ...offerInput(250_000, 50_000, [100_000, 150_000]), totalPrice: xaf(250_000) })).body.code).toBe("INSTALLMENTS_TOTAL_MISMATCH");
+    // La modification suit la même règle que la création.
+    const { etag } = await manager(`/offers/${offer.id}`);
+    expect((await manager(`/offers/${offer.id}`, { method: "PUT", etag, body: { ...offerInput(260_000, 50_000, [300_000]), totalPrice: xaf(300_000) } })).body.code).toBe("INSTALLMENTS_TOTAL_MISMATCH");
+    expect((await manager(`/offers/${offer.id}`, { method: "PUT", etag, body: offerInput(260_000, 50_000) })).body.totalPrice.amount).toBe(310_000);
+  });
+
+  it("chaque offre de démonstration vaut formation + examen, et son échéancier aussi", async () => {
+    await start();
+    const { items } = await publicRead("/offers?size=100");
+    expect(items.length).toBeGreaterThan(50);
+    for (const offer of items) {
+      expect(offer.totalPrice.amount).toBe(offer.trainingPrice.amount + offer.examFee.amount);
+      expect((offer.installments as unknown as { amount: Json }[]).reduce((sum, item) => sum + item.amount.amount, 0)).toBe(offer.totalPrice.amount);
+    }
+    expect(new Set(items.map(offer => offer.examFee.amount)).size).toBeGreaterThan(1);
+  });
+
+  it("le même total partout, et un nouveau tarif ne touche pas un contrat signé", async () => {
+    await start();
+    const [student, manager] = [await signIn("nouvel-eleve"), await signIn("gerant")];
+    const offer = (await publicRead(`/sites/${AKWA}/offers`)).items[0]!;
+    const id = await submitDossier(student);
+    const quote = (await student("/quotes", { method: "POST", body: { offerId: offer.id } })).body;
+    expect((quote.lines as unknown as { amount: Json }[]).map(line => line.amount.amount)).toEqual([offer.trainingPrice.amount, offer.examFee.amount]);
+    const contract = await read(student, `/enrollments/${id}/contract`);
+    const account = await read(student, `/enrollments/${id}/account`);
+    expect([quote.total, contract.totalPrice, account.netDue]).toEqual([offer.totalPrice, offer.totalPrice, offer.totalPrice]);
+    expect([contract.trainingPrice, contract.examFee]).toEqual([offer.trainingPrice, offer.examFee]);
+
+    // Une offre publiée ne se modifie pas : il faut la retirer, puis créer une version.
+    const version = () => manager(`/offers/${offer.id}/versions`, { method: "POST", body: offerInput(400_000, 60_000) });
+    expect((await version()).body.code).toBe("OFFER_STILL_PUBLISHED");
+    await manager(`/offers/${offer.id}/withdrawal`, { method: "POST" });
+    expect((await version()).body).toEqual(expect.objectContaining({ versionNumber: 2, status: "DRAFT", totalPrice: xaf(460_000) }));
+    expect((await read(manager, `/offers/${offer.id}/versions`)).items.map(item => item.versionNumber)).toEqual([2, 1]);
+    expect(await read(student, `/enrollments/${id}/contract`)).toEqual(contract);
+    expect(await read(student, `/enrollments/${id}/account`)).toEqual(account);
+  });
+
+  it("les pièces de base viennent de l'administration, l'offre en ajoute, un dossier ouvert garde sa liste", async () => {
+    await start();
+    const [student, admin, manager] = [await signIn("nouvel-eleve"), await signIn("admin"), await signIn("gerant")];
+    const { body: draft } = await manager(`/sites/${AKWA}/offers`, { method: "POST", body: offerInput(100_000, 0) });
+    await manager(`/offers/${draft.id}/publication`, { method: "POST" });
+    const open = async () => {
+      const quote = (await student("/quotes", { method: "POST", body: { offerId: draft.id } })).body;
+      return (await student("/enrollments", { method: "POST", body: { quoteId: quote.id } })).body.id;
+    };
+    const missing = async (id: string) => (await read(student, `/enrollments/${id}/documents`)).missing;
+    const before = await open();
+    expect(await missing(before)).toEqual(["IDENTITY_DOCUMENT", "MEDICAL_CERTIFICATE", "PHOTO", "OTHER"]);
+
+    const publish = (documents: string[], effectiveFrom: string) => admin("/admin/licence-categories/B/document-requirements", { method: "POST", body: { documents, effectiveFrom } });
+    expect((await publish(["PHOTO"], at(-1, "00:00"))).status).toBe(400);
+    expect((await publish([], at(0, "00:00"))).status).toBe(400);
+    expect((await publish(["IDENTITY_DOCUMENT"], at(5, "00:00"))).status).toBe(201);
+    // Une liste future ne s'applique pas encore.
+    expect((await publicRead(`/offers/${draft.id}`)).requiredDocuments).toHaveLength(4);
+    expect((await publish(["PHOTO"], at(0, "00:00"))).status).toBe(201);
+    expect((await publicRead(`/offers/${draft.id}`)).requiredDocuments).toEqual(["PHOTO", "OTHER"]);
+    expect(await missing(await open())).toEqual(["PHOTO", "OTHER"]);
+    expect(await missing(before)).toHaveLength(4);
+    expect((await manager("/admin/licence-categories/B/document-requirements", { method: "POST", body: {} })).status).toBe(403);
+  });
+});
+
+describe("lot 4 : dossiers", () => {
+  it("« En attente » jusqu'à la première décision sur une pièce, puis « En cours d'examen »", async () => {
+    await start();
+    const [student, secretary] = [await signIn("nouvel-eleve"), await signIn("secretaire")];
+    const id = await submitDossier(student);
+    const status = async () => (await read(secretary, `/enrollments/${id}`)).fileStatus;
+    expect(await status()).toBe("PENDING");
+    const [first] = (await read(secretary, `/enrollments/${id}/documents`)).documents;
+    expect(await status()).toBe("PENDING");
+    await secretary(`/enrollment-documents/${first!.id}/decisions`, { method: "POST", body: { decision: "VALIDATE" } });
+    expect(await status()).toBe("UNDER_REVIEW");
+  });
+
+  it("les dossiers se trient par date de soumission, les brouillons en dernier", async () => {
+    await start();
+    const secretary = await signIn("secretaire");
+    const { items } = await read(secretary, `/sites/${AKWA}/enrollments?size=50&sort=submittedAt`);
+    const dates = items.map(item => item.submittedAt);
+    expect(dates.at(-1)).toBeUndefined();
+    expect(dates.slice(0, -1)).toEqual([...dates.slice(0, -1)].sort());
+    expect((await secretary(`/sites/${AKWA}/enrollments?sort=student`)).status).toBe(400);
+  });
+
+  it("une pièce expirée est signalée et bloque le dossier complet, jusqu'à son remplacement", async () => {
+    await start();
+    const [student, secretary] = [await signIn("nouvel-eleve"), await signIn("secretaire")];
+    const id = await submitDossier(student);
+    const documents = (await read(secretary, `/enrollments/${id}/documents`)).documents;
+    const validate = (documentId: string, expiresAt?: string) => secretary(`/enrollment-documents/${documentId}/decisions`, { method: "POST", body: { decision: "VALIDATE", ...(expiresAt ? { expiresAt } : {}) } });
+    await validate(documents[0]!.id, at(1, "12:00").slice(0, 10));
+    expect((await validate(documents[1]!.id, at(-2, "12:00").slice(0, 10))).body.status).toBe("EXPIRED");
+    await validate(documents[2]!.id);
+    expect((await read(secretary, `/enrollments/${id}/documents`)).expired).toEqual(["MEDICAL_CERTIFICATE"]);
+    const complete = () => secretary(`/enrollments/${id}/file-decisions`, { method: "POST", body: { decision: "COMPLETE" } });
+    expect((await complete()).body.code).toBe("DOCUMENTS_NOT_ALL_VALID");
+    const form = new FormData();
+    form.append("documentType", "MEDICAL_CERTIFICATE");
+    form.append("file", new Blob(["%PDF-1.1"]), "recent.pdf");
+    const { body: replaced } = await student(`/enrollments/${id}/documents`, { method: "POST", body: form });
+    await validate(replaced.id);
+    expect((await complete()).status).toBe(200);
+  });
+});
+
+describe("lot 4 : refus et remboursement", () => {
+  const refuse = (manager: Client, id: string, reason = "Capacité atteinte") => manager(`/enrollments/${id}/refusal`, { method: "POST", body: { reason } });
+  const payments = async (client: Client, id: string) => (await read(client, `/enrollments/${id}/payments`)).items;
+
+  it("après un paiement, un seul remboursement est demandé, lisible par l'élève et par le gérant", async () => {
+    await start();
+    const [student, manager] = [await signIn("nouvel-eleve"), await signIn("gerant")];
+    const id = await submitDossier(student);
+    const paymentId = await payFirst(student, id);
+    expect((await refuse(manager, id, " a ")).status).toBe(400);
+    expect((await refuse(manager, id)).body).toEqual(expect.objectContaining({ status: "REFUSED", fileStatus: "REFUSED", fileDecisionReason: "Capacité atteinte" }));
+    const [payment] = await payments(student, id);
+    expect(payment!.refund).toEqual(expect.objectContaining({ paymentId, status: "REQUESTED", amount: { amount: 100_000, currency: "XAF" }, reason: "Capacité atteinte" }));
+    // Un second refus est impossible et n'ouvre rien d'autre.
+    expect((await refuse(manager, id)).body.code).toBe("INVALID_STATUS_TRANSITION");
+    expect((await payments(student, id))[0]!.refund!.id).toBe(payment!.refund!.id);
+    expect((await read(manager, `/sites/${AKWA}/payments?size=50`)).items.find(item => item.id === paymentId)!.refund!.id).toBe(payment!.refund!.id);
+    expect((await read(student, "/me/notifications?size=1")).items[0]!.title).toBe("Inscription refusée");
+  });
+
+  it("sans paiement, un refus n'ouvre aucun remboursement et plus rien ne se paie", async () => {
+    await start();
+    const [student, manager] = [await signIn("nouvel-eleve"), await signIn("gerant")];
+    const id = await submitDossier(student);
+    const { installments } = await read(student, `/enrollments/${id}/account`);
+    await refuse(manager, id);
+    expect(await payments(student, id)).toEqual([]);
+    const pay = await student(`/enrollments/${id}/payments`, { method: "POST", body: { installmentId: installments[0]!.id, method: "ORANGE_MONEY", phone: "237 612345678" } });
+    expect([pay.status, pay.body.code]).toEqual([409, "INVALID_STATUS_TRANSITION"]);
+    expect((await read(manager, `/sites/${AKWA}/balances?size=50`)).items.map(item => item.enrollmentId)).not.toContain(id);
+  });
+
+  it("un paiement confirmé après le refus est lui aussi remboursé", async () => {
+    await start();
+    const [student, manager] = [await signIn("nouvel-eleve"), await signIn("gerant")];
+    const id = await submitDossier(student);
+    const { installments } = await read(student, `/enrollments/${id}/account`);
+    const { body: payment } = await student(`/enrollments/${id}/payments`, { method: "POST", body: { installmentId: installments[0]!.id, method: "ORANGE_MONEY", phone: "237 612345678" } });
+    await refuse(manager, id);
+    await student(`/payments/${payment.id}`);
+    expect(await read(student, `/payments/${payment.id}`)).toEqual(expect.objectContaining({ status: "SUCCEEDED", refund: expect.objectContaining({ status: "REQUESTED" }) }));
+  });
+
+  it("seul le gérant du site refuse, et seulement une inscription soumise", async () => {
+    await start("isolated");
+    const [manager, other, secretary, owner] = [await signIn("gerant", "m"), await signIn("autre-gerant", "m"), await signIn("secretaire", "m"), await signIn("super-gerant", "m")];
+    expect((await refuse(secretary, CHANTAL)).status).toBe(403);
+    expect((await refuse(owner, CHANTAL)).status).toBe(403);
+    expect((await refuse(other, CHANTAL)).status).toBe(404);
+    expect((await refuse(manager, AWA)).status).toBe(409);
+    expect((await refuse(manager, CHANTAL)).status).toBe(200);
+  });
+});
+
+describe("lot 4 : suivi des paiements", () => {
+  it("le solde est exact après chaque paiement, jusqu'à zéro", async () => {
+    await start();
+    const [student, manager] = [await signIn("nouvel-eleve"), await signIn("gerant")];
+    const id = await submitDossier(student);
+    const line = async (query = "") => (await read(manager, `/sites/${AKWA}/balances?size=50${query}`)).items.find(item => item.enrollmentId === id);
+    const dashboard = () => read(manager, `/sites/${AKWA}/dashboard?${PERIOD}`);
+    const before = await dashboard();
+    const account = await read(student, `/enrollments/${id}/account`);
+    let left = account.netDue.amount;
+    expect((await line())!.balance.amount).toBe(left);
+    for (const installment of account.installments as unknown as { id: string; amount: Json }[]) {
+      const { body: payment } = await student(`/enrollments/${id}/payments`, { method: "POST", body: { installmentId: installment.id, method: "ORANGE_MONEY", phone: "237 612345678" } });
+      await student(`/payments/${payment.id}`);
+      await student(`/payments/${payment.id}`);
+      left -= installment.amount.amount;
+      const row = (await line())!;
+      expect([row.balance.amount, row.paid.amount]).toEqual([left, account.netDue.amount - left]);
+      expect((await read(student, `/enrollments/${id}/account`)).balance.amount).toBe(left);
+    }
+    expect(left).toBe(0);
+    expect(await line("&unsettledOnly=true")).toBeUndefined();
+    const after = await dashboard();
+    expect(before.unsettledStudents - after.unsettledStudents).toBe(1);
+    expect(before.outstandingAmount.amount - after.outstandingAmount.amount).toBe(account.netDue.amount);
+  });
+
+  it("chaque paiement nomme l'élève, l'offre, l'échéance et la référence ; les totaux sont la somme des lignes", async () => {
+    await start("isolated");
+    const [manager, other] = [await signIn("gerant", "m"), await signIn("autre-gerant", "m")];
+    const rows = (await read(manager, `/sites/${AKWA}/payments?size=50`)).items;
+    for (const row of rows) expect(row).toEqual(expect.objectContaining({ student: expect.objectContaining({ displayName: expect.any(String) }), offerName: expect.stringContaining("Akwa"), installmentRank: expect.any(Number), providerReference: expect.any(String), reconciledAt: expect.any(String) }));
+    const balances = (await read(manager, `/sites/${AKWA}/balances?size=50&unsettledOnly=true`)).items;
+    const site = await read(manager, `/sites/${AKWA}/dashboard?${PERIOD}`);
+    expect(site.unsettledStudents).toBe(new Set(balances.map(item => item.student.id)).size);
+    expect(site.outstandingAmount.amount).toBe(balances.reduce((sum, item) => sum + item.balance.amount, 0));
+    expect((await other(`/sites/${AKWA}/balances`)).status).toBe(404);
   });
 });
 

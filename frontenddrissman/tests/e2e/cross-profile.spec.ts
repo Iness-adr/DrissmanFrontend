@@ -61,6 +61,50 @@ test("élève et secrétaire : le motif du rejet arrive chez l'élève, la nouve
   await expect(photo.getByRole("button", { name: "Valider la pièce : Photo d’identité" })).toBeVisible();
 });
 
+test("élève et gérant : un refus motivé après paiement ouvre un remboursement que l'élève voit", async ({ browser }) => {
+  test.slow();
+  const [student, manager] = (await openProfiles(browser, "Nouvel élève", "Gérant")) as [Page, Page];
+  await student.goto("/offres/00000000-0000-4000-b000-000000000001");
+  await student.getByRole("link", { name: "Souscrire cette offre" }).click();
+  await student.getByRole("button", { name: "Obtenir mon devis" }).click();
+  await student.getByRole("button", { name: "Créer mon dossier" }).click();
+  await student.getByRole("link", { name: "Continuer" }).click();
+  for (const label of ["Pièce d’identité", "Certificat médical", "Photo d’identité"]) {
+    await student.getByLabel(`Déposer : ${label}`).setInputFiles({ name: "piece.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.1 test") });
+    await expect(student.getByText(`Remplacer : ${label}`)).toBeVisible();
+  }
+  await student.getByRole("link", { name: "Continuer" }).click();
+  await student.getByRole("checkbox", { name: /j’accepte les conditions/i }).check();
+  await student.getByRole("button", { name: "Soumettre mon dossier" }).click();
+  await student.getByLabel("Numéro Mobile Money").fill("677 12 34 56");
+  await student.getByRole("button", { name: /^Payer/ }).click();
+  await expect(student.getByText(/Payé le/)).toBeVisible({ timeout: 20_000 });
+  // Le contrat reprend les trois montants de l'offre.
+  await expect(student.getByText(/Prix total : 175\s000\sFCFA • Formation : 150\s000\sFCFA • Frais d’examen : 25\s000\sFCFA/)).toBeVisible();
+
+  await manager.goto("/gerant/inscriptions?vue=toutes");
+  await manager.getByRole("link", { name: "Junior Mballa" }).click();
+  await manager.getByRole("button", { name: "Refuser l’inscription : Junior Mballa" }).click();
+  const dialog = manager.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Confirmer" }).click();
+  await expect(dialog.getByText("Indiquez le motif.")).toBeVisible();
+  await dialog.getByLabel("Motif").fill("Plus de place ce trimestre");
+  await dialog.getByRole("button", { name: "Confirmer" }).click();
+  await expect(manager.getByRole("button", { name: /^Refuser l’inscription/ })).toHaveCount(0);
+  await expect(manager.getByText(/Remboursement de 100\s000\sFCFA/)).toHaveCount(1);
+
+  await student.reload();
+  await expect(student.getByText("Votre inscription est refusée")).toBeVisible();
+  await expect(student.getByText("Plus de place ce trimestre")).toBeVisible();
+  await expect(student.getByText(/Remboursement de 100\s000\sFCFA/)).toContainText("Demandé");
+  await expect(student.getByRole("button", { name: /^Payer/ })).toHaveCount(0);
+  await student.goto("/eleve");
+  await expect(student.getByRole("link", { name: "Payer maintenant" })).toHaveCount(0);
+  await student.goto("/eleve/paiements");
+  await expect(student.getByText(/vous n’avez plus rien à payer/)).toBeVisible();
+  await expect(student.getByRole("cell", { name: /^FAKE-/ })).toBeVisible();
+});
+
 test("gérant, moniteur et élève : la séance planifiée est la même chez les trois", async ({ browser }) => {
   test.slow();
   const [manager, instructor, student, other] = (await openProfiles(browser, "Gérant", "Moniteur", "Élève", "Autre moniteur")) as [Page, Page, Page, Page];

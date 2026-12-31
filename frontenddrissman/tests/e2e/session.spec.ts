@@ -50,7 +50,7 @@ test("le gérant arrive sur son menu, change de site puis se déconnecte", async
 for (const [persona, label, entries] of [
   ["Élève", "Élève", ["Tableau de bord", "Mes inscriptions", "Mon planning", "Paiements"]],
   ["Moniteur", "Moniteur", ["Tableau de bord", "Mon planning", "Mes élèves"]],
-  ["Super-administrateur", "Administration", ["Tableau de bord", "Auto-écoles", "Utilisateurs", "Modération", "Commissions"]]
+  ["Super-administrateur", "Administration", ["Tableau de bord", "Auto-écoles", "Utilisateurs", "Pièces exigées", "Modération", "Commissions"]]
 ] as const) {
   test(`menu adapté au rôle : ${persona}`, async ({ page }) => {
     await signIn(page, persona);

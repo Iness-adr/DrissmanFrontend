@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | 1.1, 31 décembre 2026. Intègre vos quatre réponses du 31 décembre (§ 2) |
-| **Statut** | Lots 2 et 3 autorisés et réalisés le 31 décembre 2026, sauf le transfert et la désactivation d'un véhicule (P-15). Les autres lots attendent votre validation |
+| **Statut** | Lots 2, 3 et 4 autorisés et réalisés le 31 décembre 2026, sauf le transfert et la désactivation d'un véhicule (P-15) et ce qui dépend de P-10. Les autres lots attendent votre validation |
 | **Référence fonctionnelle** | `docs/ARBITRAGES-FONCTIONNELS.pdf`, version 1.1. L'ancien fichier Markdown du même nom a été supprimé |
 | **Autres sources** | Cahier des charges (CDC), Besoins fonctionnels, revue du frontend, contrat d'API 1.0.0-rc.1, code au commit `86525ed` |
 
@@ -333,6 +333,8 @@ Un test existant n'est modifié que si la règle a changé, et le bilan le signa
 - **Livrables** : responsabilités conformes aux décisions, liste des permissions testées.
 
 #### Lot 4. Offres, dossiers et suivi des paiements
+
+**Réalisé le 31 décembre 2026**, sauf les montants bruts et nets et la courbe des encaissements (P-10). L'annexe décrit l'état d'avant le lot ; l'état actuel est dans `docs/ETAT-DES-FONCTIONS.md`.
 
 *Dépend de : lot 2. Attend une réponse pour une partie : P-10. Décisions 3, 8.*
 

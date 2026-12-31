@@ -7,7 +7,6 @@ export type SiteSearch = {
   categories: ("A" | "B" | "C" | "D")[];
   maxPrice?: number;
   minRating?: number;
-  examFeeIncluded: boolean;
   installments: boolean;
   openNow: boolean;
   verified: boolean;
@@ -58,7 +57,6 @@ export function parseSearch(raw: RawParams): SiteSearch {
     categories: [...new Set(categories)].sort(),
     maxPrice: price !== undefined && price < MAX_PRICE ? price : undefined,
     minRating: rating,
-    examFeeIncluded: raw.examen === "1",
     installments: raw.echelonne === "1",
     openNow: raw.ouvert === "1",
     verified: raw.verifie === "1",
@@ -76,7 +74,6 @@ export function searchHref(search: SiteSearch): string {
   for (const code of categories) params.append("permis", code);
   if (maxPrice !== undefined) params.set("prix", String(maxPrice));
   if (minRating !== undefined) params.set("note", String(minRating));
-  if (search.examFeeIncluded) params.set("examen", "1");
   if (search.installments) params.set("echelonne", "1");
   if (search.openNow) params.set("ouvert", "1");
   if (search.verified) params.set("verifie", "1");
@@ -101,7 +98,6 @@ export function toSiteQuery(search: SiteSearch) {
     ...(categories.length > 0 ? { licenceCategories: categories } : {}),
     ...(maxPrice !== undefined ? { maxPrice } : {}),
     ...(minRating !== undefined ? { minRating } : {}),
-    ...(search.examFeeIncluded ? { examFeeIncluded: true } : {}),
     ...(search.installments ? { installments: true } : {}),
     ...(search.openNow ? { openNow: true } : {}),
     ...(search.verified ? { verified: true } : {}),

@@ -168,7 +168,7 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     test.slow();
     await page.setViewportSize(size);
     await signInAsManager(page);
-    for (const path of ["/gerant", "/gerant/finances", "/gerant/offres", "/gerant/offres/nouvelle", "/gerant/planning", "/gerant/planning/nouvelle", "/gerant/flotte", "/gerant/flotte/00000000-0000-4000-8400-000000000001", "/gerant/personnel", "/gerant/site", "/gerant/inscriptions"]) {
+    for (const path of ["/gerant", "/gerant/finances", "/gerant/offres", "/gerant/offres/nouvelle", "/gerant/planning", "/gerant/planning/nouvelle", "/gerant/flotte", "/gerant/flotte/00000000-0000-4000-8400-000000000001", "/gerant/personnel", "/gerant/site", "/gerant/inscriptions", "/gerant/inscriptions/00000000-0000-4000-8200-000000000005"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoViolations(page);
@@ -184,9 +184,46 @@ test("tableau de bord et suivi des paiements : courbe, paiements et retards", as
   await expect(page.getByRole("img", { name: /Encaissements nets des six derniers mois/ })).toBeVisible();
   await page.getByRole("link", { name: "Voir le suivi des paiements" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /Suivi des paiements/ })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Liste des paiements" }).getByRole("rowheader")).toHaveCount(8);
+  await expect(page.getByRole("region", { name: "Liste des paiements" }).getByRole("rowheader")).toHaveCount(9);
+  // Chaque paiement nomme l'élève et sa référence ; le solde se lit par élève.
+  await expect(page.getByRole("row", { name: /Inès Kouam.*FAKE-000111.*Remboursement de 100\s000\sFCFA/ })).toBeVisible();
+  const balances = page.getByRole("region", { name: "Liste des soldes" });
+  await expect(balances.getByRole("row", { name: /Boris Tagne.*175\s000\sFCFA.*100\s000\sFCFA.*75\s000\sFCFA.*En retard/ })).toBeVisible();
+  await expect(balances.getByText("Luc Owona")).toHaveCount(0);
+  await page.getByRole("link", { name: "Afficher aussi les élèves soldés" }).click();
+  await expect(balances.getByRole("row", { name: /Luc Owona.*Soldé/ })).toBeVisible();
+  await expect(page.getByText("Impayés")).toHaveCount(0);
+  const schedule = page.getByRole("region", { name: "Situation des échéances" });
+  await expect(schedule.getByText(/Chantal Mbarga/)).toBeVisible();
   await expect(page.getByRole("cell", { name: "MTN Mobile Money" }).first()).toBeVisible();
   await expect(page.getByText(/12 jours de retard/)).toBeVisible();
   await page.getByRole("link", { name: "Seulement les retards" }).click();
-  await expect(page.getByText("Chantal Mbarga")).toHaveCount(0);
+  await expect(schedule.getByText(/Chantal Mbarga/)).toHaveCount(0);
+});
+
+test("offre : le total se calcule, l'échéancier le suit, une pièce s'ajoute à la liste de base", async ({ page }) => {
+  test.slow();
+  await signInAsManager(page);
+  await page.goto("/gerant/offres/nouvelle");
+  const save = page.getByRole("button", { name: "Enregistrer le brouillon" });
+  await expect(save).toBeEnabled();
+  await expect(page.getByRole("textbox", { name: /Prix total/ })).toHaveCount(0);
+  await expect(page.getByLabel(/Frais d’examen inclus/)).toHaveCount(0);
+  await page.getByLabel("Nom de l’offre").fill("Permis B essai");
+  await page.getByLabel("Prix de la formation (XAF)").fill("250000");
+  await page.getByLabel("Frais d’examen (XAF)").fill("50000");
+  await expect(page.getByRole("status", { name: "Prix total" })).toHaveText(/300\s000\sFCFA/);
+  await page.getByLabel("Conditions d’annulation").fill("48 h");
+  await page.getByLabel("Conditions de remboursement").fill("Selon les séances");
+  await page.getByLabel("Valable à partir du").fill("2027-01-01");
+  await page.getByLabel("Valable jusqu’au").fill("2028-12-31");
+  await page.getByRole("checkbox", { name: /^Autre pièce/ }).check();
+  await page.getByLabel("Montant de l’échéance 1 (XAF)").fill("250000");
+  await save.click();
+  await expect(alert(page)).toContainText("égale au prix total");
+  await page.getByLabel("Montant de l’échéance 1 (XAF)").fill("300000");
+  await save.click();
+  await expect(page).toHaveURL(/\/gerant\/offres\/[0-9a-f-]{36}$/);
+  await expect(page.getByText(/Formation : 250\s000\sFCFA • Frais d’examen : 50\s000\sFCFA • Prix total : 300\s000\sFCFA/)).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /^Autre pièce/ })).toBeChecked();
 });

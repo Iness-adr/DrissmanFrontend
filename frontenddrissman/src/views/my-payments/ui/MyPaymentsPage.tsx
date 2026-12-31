@@ -27,6 +27,7 @@ export async function MyPaymentsPage({ enrollmentId, page }: { enrollmentId?: st
   }
 
   const [account, history] = await Promise.all([getAccount(selected.id), getPaymentHistory(selected.id, page, HISTORY_SIZE)]);
+  const refused = selected.status === "REFUSED";
   const base = `/eleve/paiements?inscription=${selected.id}`;
 
   return (
@@ -48,12 +49,18 @@ export async function MyPaymentsPage({ enrollmentId, page }: { enrollmentId?: st
 
       <section className={styles.panel} aria-labelledby="solde">
         <h2 id="solde">Solde • Permis {selected.licenceCategory}</h2>
+        {refused ? (
+          <p>Cette inscription est refusée : vous n’avez plus rien à payer. Un remboursement demandé apparaît dans l’historique.</p>
+        ) : (
+          <>
+            <p>
+              {SETTLEMENT_LABELS[settlementState(account.installments)]} • Reste à payer : {formatMoney(account.balance.amount)} sur {formatMoney(account.netDue.amount)}
+            </p>
+            <PaymentSchedule enrollmentId={selected.id} account={account} payments={history.items} payable={false} />
+          </>
+        )}
         <p>
-          {SETTLEMENT_LABELS[settlementState(account.installments)]} • Reste à payer : {formatMoney(account.balance.amount)} sur {formatMoney(account.netDue.amount)}
-        </p>
-        <PaymentSchedule enrollmentId={selected.id} account={account} payments={history.items} payable={false} />
-        <p>
-          <Link href={`/eleve/inscriptions/${selected.id}`}>Payer ou suivre mon dossier</Link>
+          <Link href={`/eleve/inscriptions/${selected.id}`}>{refused ? "Voir le motif du refus" : "Payer ou suivre mon dossier"}</Link>
         </p>
       </section>
 

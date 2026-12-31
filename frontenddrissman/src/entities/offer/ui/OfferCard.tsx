@@ -31,7 +31,7 @@ export function OfferCard({ offer, action }: { offer: PublicOffer; action?: Reac
           </li>
           <li>
             <CircleDollarSign size={16} aria-hidden="true" focusable="false" />
-            {offer.examFeeIncluded ? "Frais d’examen inclus" : `Frais d’examen en plus : ${formatMoney(offer.examFee.amount)}`}
+            Formation {formatMoney(offer.trainingPrice.amount)} + examen {formatMoney(offer.examFee.amount)}
           </li>
         </ul>
         <p className={styles.price}>{formatMoney(offer.totalPrice.amount)}</p>

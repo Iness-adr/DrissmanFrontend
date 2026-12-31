@@ -192,7 +192,7 @@ export type Installment = {
 };
 
 /**
- * totalPrice est le montant dû à la souscription. Si examFeeIncluded est faux, examFee est un coût à prévoir en plus.
+ * totalPrice est le montant dû à la souscription = trainingPrice + examFee.
  */
 export type PublicOffer = {
     id: string;
@@ -203,7 +203,6 @@ export type PublicOffer = {
     minimumAge?: number;
     trainingPrice: Money;
     examFee: Money;
-    examFeeIncluded: boolean;
     totalPrice: Money;
     /**
      * Durée en minutes.
@@ -445,15 +444,13 @@ export type OfferStatus = 'DRAFT' | 'PUBLISHED' | 'EXPIRED' | 'WITHDRAWN';
 export type DocumentType = 'IDENTITY_DOCUMENT' | 'MEDICAL_CERTIFICATE' | 'PHOTO' | 'OTHER';
 
 /**
- * La somme des installments doit être égale à totalPrice (RM-GER-001).
+ * Le serveur calcule totalPrice = trainingPrice + examFee ; il n’accepte pas de total envoyé. La somme des installments doit être égale à ce total (RM-GER-001).
  */
 export type OfferInput = {
     name: string;
     licenceCategory: LicenceCode;
     trainingPrice: Money;
     examFee: Money;
-    examFeeIncluded: boolean;
-    totalPrice: Money;
     /**
      * Règle de taxe non définie par le CDC.
      */
@@ -491,7 +488,6 @@ export type Offer = {
     licenceCategory: LicenceCode;
     trainingPrice: Money;
     examFee: Money;
-    examFeeIncluded: boolean;
     totalPrice: Money;
     /**
      * Règle de taxe non définie par le CDC.
@@ -655,6 +651,7 @@ export type Contract = {
     enrollmentId: string;
     offerVersionId: string;
     totalPrice: Money;
+    trainingPrice?: Money;
     examFee: Money;
     /**
      * Durée en minutes.
@@ -834,6 +831,10 @@ export type Payment = {
     failureReason?: string;
     createdAt: string;
     reconciledAt?: string;
+    student?: PersonRef;
+    offerName?: string;
+    installmentRank?: number;
+    refund?: Refund;
 };
 
 export type Receivable = {
@@ -1486,6 +1487,25 @@ export type ModerationDecision = {
     reason: string;
 };
 
+export type SiteBalance = {
+    enrollmentId: string;
+    student: PersonRef;
+    offerName?: string;
+    licenceCategory: LicenceCode;
+    netDue: Money;
+    paid: Money;
+    balance: Money;
+    overdueAmount: Money;
+    nextDueDate?: string;
+};
+
+export type SiteBalancePage = {
+    items: Array<SiteBalance>;
+    page: number;
+    size: number;
+    totalItems: number;
+};
+
 export type SiteDashboard = {
     siteId: string;
     from: string;
@@ -1497,6 +1517,8 @@ export type SiteDashboard = {
     grossCollected: Money;
     netCollected: Money;
     overdueAmount: Money;
+    unsettledStudents?: number;
+    outstandingAmount?: Money;
 };
 
 export type OrganizationDashboard = {
@@ -2117,7 +2139,6 @@ export type SearchSitesData = {
         installments?: boolean;
         licenceCategories?: Array<LicenceCode>;
         maxPrice?: number;
-        examFeeIncluded?: boolean;
         openNow?: boolean;
         /**
          * Numéro de page, à partir de 0.
@@ -4921,7 +4942,7 @@ export type CreatePaymentErrors = {
      */
     404: Problem;
     /**
-     * Conflit avec l’état actuel. Codes : `INSTALLMENT_ALREADY_PAID`.
+     * Conflit avec l’état actuel. Codes : `INSTALLMENT_ALREADY_PAID`, `INVALID_STATUS_TRANSITION`.
      */
     409: Problem;
     /**
@@ -5130,6 +5151,55 @@ export type ListSiteReceivablesResponses = {
 };
 
 export type ListSiteReceivablesResponse = ListSiteReceivablesResponses[keyof ListSiteReceivablesResponses];
+
+export type ListSiteBalancesData = {
+    body?: never;
+    path: {
+        siteId: string;
+    };
+    query?: {
+        unsettledOnly?: boolean;
+        /**
+         * Numéro de page, à partir de 0.
+         */
+        page?: number;
+        /**
+         * Taille de page.
+         */
+        size?: number;
+    };
+    url: '/api/v1/sites/{siteId}/balances';
+};
+
+export type ListSiteBalancesErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+    /**
+     * Ressource absente ou hors du périmètre de l’utilisateur.
+     */
+    404: Problem;
+};
+
+export type ListSiteBalancesError = ListSiteBalancesErrors[keyof ListSiteBalancesErrors];
+
+export type ListSiteBalancesResponses = {
+    /**
+     * Succès.
+     */
+    200: SiteBalancePage;
+};
+
+export type ListSiteBalancesResponse = ListSiteBalancesResponses[keyof ListSiteBalancesResponses];
 
 export type ListInvoicesData = {
     body?: never;

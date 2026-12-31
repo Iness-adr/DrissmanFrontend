@@ -11,6 +11,13 @@ describe("PaymentHistory", () => {
     expect(screen.getAllByRole("button", { name: "Télécharger le reçu" })).toHaveLength(1);
     expect(screen.getAllByText("Orange Money")).toHaveLength(3);
   });
+  it("montre la référence, la date de rapprochement et le remboursement demandé", () => {
+    const refund = { id: "r", paymentId: "p1", amount: { amount: 100000, currency: "XAF" as const }, reason: "Refus", status: "REQUESTED" as const, createdAt: "2026-12-22T10:00:00Z" };
+    render(<PaymentHistory payments={[{ ...payment("p1", "SUCCEEDED"), providerReference: "FAKE-000011", reconciledAt: "2026-12-20T10:05:00Z", refund }]} />);
+    expect(screen.getByRole("cell", { name: "FAKE-000011" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "20/12/2026 11:05" })).toBeInTheDocument();
+    expect(screen.getByText(/Remboursement de/)).toHaveTextContent("Demandé");
+  });
   it("affiche l'état vide", () => {
     render(<PaymentHistory payments={[]} />);
     expect(screen.getByText("Aucun paiement pour le moment")).toBeInTheDocument();

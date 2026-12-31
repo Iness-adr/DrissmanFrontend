@@ -1,8 +1,8 @@
-// getEnrollment – ELV-003 ; listMyEnrollments – ELV-004 ; listEnrollmentDocuments – ELV-005 ; listDocumentRequirements – ELV-005
+// getEnrollment – ELV-003 ; listMyEnrollments – ELV-004 ; listEnrollmentDocuments – ELV-005
 // Lectures faites par le serveur avec le jeton du cookie. Les écritures passent par le relais côté navigateur.
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { ApiError, getEnrollment, listDocumentRequirements, listEnrollmentDocuments, listMyEnrollments, type LicenceCode } from "@/shared/api";
+import { ApiError, getEnrollment, listEnrollmentDocuments, listMyEnrollments } from "@/shared/api";
 import { getAuthHeaders } from "@/shared/auth";
 
 export async function getMyEnrollments(page: number) {
@@ -21,9 +21,4 @@ export async function getEnrollmentOr404(enrollmentId: string) {
 
 export async function getEnrollmentDocuments(enrollmentId: string) {
   return (await listEnrollmentDocuments({ path: { enrollmentId }, headers: await getAuthHeaders() })).data;
-}
-
-export async function getRequiredDocuments(licenceCategory: LicenceCode) {
-  const requirements = (await listDocumentRequirements({ query: { licenceCategory }, headers: await getAuthHeaders() })).data;
-  return requirements.find(requirement => requirement.licenceCategory === licenceCategory)?.documents ?? [];
 }

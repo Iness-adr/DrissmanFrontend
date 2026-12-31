@@ -1,10 +1,20 @@
 // Faux backend du gérant et du super-gérant (développement et tests seulement) : site, offres, planning, flotte, personnel, activation.
 // Qui peut appeler chaque opération est décidé avant, d'après le contrat (fake-access.mjs).
 import { randomUUID } from "node:crypto";
-import { firstInstallmentPaid, iso, receivablesOf, siteFigures } from "./fake-finance.mjs";
+import { balancesOf, doualaDay, firstInstallmentPaid, iso, openRefund, receivablesOf, siteFigures } from "./fake-finance.mjs";
 import { tell } from "./fake-notifications.mjs";
 import { checkLesson, creditQuotas, declareUnavailability, searchSlots, unavailabilitiesOf } from "./fake-planning.mjs";
-import { managedOffer, managedSite, REQUIRED_DOCUMENTS } from "./fake-seed.mjs";
+import { managedOffer, managedSite, pricing } from "./fake-seed.mjs";
+
+const OFFER_FIELDS = ["name", "licenceCategory", "taxAmount", "theoryMinutes", "practicalMinutes", "includedServices", "excludedServices", "cancellationPolicy", "lateCancellationDeductionPercent", "refundPolicy", "additionalDocuments", "installments", "validFrom", "validUntil", "capacity"];
+const isAmount = money => Number.isInteger(money?.amount) && money.amount >= 0;
+/** Contenu d'une offre reçue. Le total se calcule ici : un total envoyé par le navigateur est ignoré (décision 3). */
+function readOffer(input) {
+  if (!isAmount(input.trainingPrice) || !isAmount(input.examFee) || !input.installments?.length || !input.installments.every(item => isAmount(item.amount))) return { status: 400, code: "VALIDATION_FAILED" };
+  const prices = pricing(input.trainingPrice.amount, input.examFee.amount);
+  if (input.installments.reduce((total, item) => total + item.amount.amount, 0) !== prices.totalPrice.amount) return { status: 422, code: "INSTALLMENTS_TOTAL_MISMATCH" };
+  return { content: { ...Object.fromEntries(OFFER_FIELDS.map(key => [key, input[key]])), ...prices } };
+}
 
 export function createManagerBackend(enrollmentBackend) {
   function makeLesson(enrollment, instructor, vehicle, start, end, meetingPoint) {
@@ -54,19 +64,24 @@ export function createManagerBackend(enrollmentBackend) {
     if (root === "sites" && sub === "payments") {
       const { status, from, to } = Object.fromEntries(url.searchParams);
       const found = [...state.enrollments.values()].filter(item => item.siteId === id).flatMap(item => item.payments.map(entry => entry.payment));
-      return page(found.filter(item => (!status || item.status === status) && (!from || item.createdAt.slice(0, 10) >= from.slice(0, 10)) && (!to || item.createdAt.slice(0, 10) <= to.slice(0, 10))).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+      return page(found.filter(item => (!status || item.status === status) && (!from || doualaDay(item.createdAt) >= from) && (!to || doualaDay(item.createdAt) <= to)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     }
     if (root === "sites" && sub === "receivables") {
       const rows = receivablesOf(state, id);
       return page(url.searchParams.get("overdueOnly") === "true" ? rows.filter(row => row.daysLate > 0) : rows);
     }
 
+    if (root === "sites" && sub === "balances") {
+      const rows = balancesOf(state, id);
+      return page(url.searchParams.get("unsettledOnly") === "true" ? rows.filter(row => row.balance.amount > 0) : rows);
+    }
+
     // --- Offres
     if (root === "sites" && sub === "offers") {
       if (method === "GET") return page(state.offers.filter(item => item.siteId === id && (!url.searchParams.get("status") || item.status === url.searchParams.get("status"))).map(managedOffer));
-      const input = await body();
-      if (input.installments.reduce((total, item) => total + item.amount.amount, 0) !== input.totalPrice.amount) return fail(422, "INSTALLMENTS_TOTAL_MISMATCH");
-      const offer = { ...input, id: randomUUID(), siteId: id, offerVersionId: randomUUID(), versionNumber: 1, status: "DRAFT", version: 1, requiredDocuments: [...new Set([...REQUIRED_DOCUMENTS, ...(input.additionalDocuments ?? [])])] };
+      const { status, code, content } = readOffer(await body());
+      if (code) return fail(status, code);
+      const offer = { ...content, id: randomUUID(), siteId: id, offerVersionId: randomUUID(), versionNumber: 1, status: "DRAFT", version: 1 };
       state.offers.push(offer);
       return reply(201, managedOffer(offer));
     }
@@ -75,10 +90,11 @@ export function createManagerBackend(enrollmentBackend) {
       if (!offer) return false;
       if (!sub && method === "GET") return tagged(managedOffer(offer));
       if (!sub && method === "PUT") {
-        const input = await body();
+        const { status, code, content } = readOffer(await body());
         if (offer.status !== "DRAFT") return fail(409, "OFFER_NOT_EDITABLE");
         if (stale(offer)) return fail(412, "VERSION_CONFLICT");
-        Object.assign(offer, input, { version: offer.version + 1 });
+        if (code) return fail(status, code);
+        Object.assign(offer, content, { version: offer.version + 1 });
         return tagged(managedOffer(offer));
       }
       if (sub === "publication") {
@@ -93,7 +109,16 @@ export function createManagerBackend(enrollmentBackend) {
         Object.assign(offer, { status: "WITHDRAWN", version: offer.version + 1 });
         return reply(200, managedOffer(offer));
       }
-      if (sub === "versions" && method === "GET") return page([managedOffer(offer)]);
+      if (sub === "versions" && method === "GET") return page([offer, ...state.offerHistory.filter(item => item.id === id)].map(managedOffer));
+      if (sub === "versions") {
+        const { status, code, content } = readOffer(await body());
+        if (!["WITHDRAWN", "EXPIRED"].includes(offer.status)) return fail(409, "OFFER_STILL_PUBLISHED");
+        if (code) return fail(status, code);
+        // L'ancienne version est conservée : les contrats signés continuent de s'y rapporter.
+        state.offerHistory.unshift({ ...offer });
+        Object.assign(offer, content, { offerVersionId: randomUUID(), versionNumber: offer.versionNumber + 1, status: "DRAFT", publishedAt: undefined, version: offer.version + 1 });
+        return reply(201, managedOffer(offer));
+      }
     }
 
     // --- Planning
@@ -207,6 +232,16 @@ export function createManagerBackend(enrollmentBackend) {
     }
 
     // --- Inscriptions
+    if (root === "enrollments" && sub === "refusal") {
+      const enrollment = state.enrollments.get(id);
+      const reason = (await body()).reason?.trim() ?? "";
+      if (reason.length < 3 || reason.length > 1000) return fail(400, "VALIDATION_FAILED");
+      if (enrollment.status !== "SUBMITTED") return fail(409, "INVALID_STATUS_TRANSITION");
+      Object.assign(enrollment, { status: "REFUSED", fileStatus: "REFUSED", fileDecisionReason: reason });
+      for (const { payment } of enrollment.payments) openRefund(payment, reason, randomUUID);
+      tell.enrollmentRefused(state, enrollment, reason);
+      return reply(200, enrollmentBackend.publicEnrollment(enrollment));
+    }
     if (root === "enrollments" && sub === "activation") {
       const enrollment = state.enrollments.get(id);
       if (!enrollment) return false;

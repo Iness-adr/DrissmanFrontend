@@ -7,7 +7,9 @@ export function ContractSummary({ contract }: { contract: Contract }) {
   return (
     <div>
       <p>
-        Prix total : {formatMoney(contract.totalPrice.amount)} • Frais d’examen : {formatMoney(contract.examFee.amount)}
+        Prix total : {formatMoney(contract.totalPrice.amount)}
+        {/* maquette-only : absent du contrat officiel (trainingPrice) */}
+        {contract.trainingPrice ? ` • Formation : ${formatMoney(contract.trainingPrice.amount)}` : ""} • Frais d’examen : {formatMoney(contract.examFee.amount)}
       </p>
       <p>
         Code : {formatDuration(contract.theoryMinutes)} • Conduite : {formatDuration(contract.practicalMinutes)}

@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { OfferForm } from "@/entities/offer";
+import { OfferForm, type OfferFormProps } from "@/entities/offer";
 import { ApiError, createOfferVersion, ifMatchHeaders, toApiError, updateDraftOffer, type Offer, type OfferInput } from "@/shared/api";
 
 /**
  * Brouillon : `updateDraftOffer` avec `If-Match` (GER-002) ; offre retirée ou expirée : `createOfferVersion`.
  * Sur 412, « Réessayer » recharge la page : la vue réaffiche alors le formulaire avec la version actuelle.
  */
-export function EditOffer({ offer, etag }: { offer: Offer; etag: string | null }) {
+export function EditOffer({ offer, etag, baseDocuments }: { offer: Offer; etag: string | null } & Pick<OfferFormProps, "baseDocuments">) {
   const router = useRouter();
   const isDraft = offer.status === "DRAFT";
   const [pending, setPending] = useState(false);
@@ -35,7 +35,7 @@ export function EditOffer({ offer, etag }: { offer: Offer; etag: string | null }
   return (
     <>
       {saved ? <p role="status">Modifications enregistrées.</p> : null}
-      <OfferForm offer={offer} submitLabel={isDraft ? "Enregistrer les modifications" : "Créer une nouvelle version"} pending={pending} error={error} onSubmit={input => void save(input)} onRetry={() => router.refresh()} />
+      <OfferForm baseDocuments={baseDocuments} offer={offer} submitLabel={isDraft ? "Enregistrer les modifications" : "Créer une nouvelle version"} pending={pending} error={error} onSubmit={input => void save(input)} onRetry={() => router.refresh()} />
     </>
   );
 }

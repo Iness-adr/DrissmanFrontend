@@ -8,6 +8,8 @@ export const DOCUMENT_LABELS: Record<DocumentType, string> = {
   OTHER: "Autre pièce"
 };
 
+export const DOCUMENT_TYPES = Object.keys(DOCUMENT_LABELS) as DocumentType[];
+
 export function installmentLabel({ rank, amount, dueDaysAfterSubmission }: Installment): string {
   const due = dueDaysAfterSubmission === 0 ? "à la soumission du dossier" : `${dueDaysAfterSubmission} jours après la soumission`;
   return `Tranche ${rank} : ${formatMoney(amount.amount)}, ${due}`;

@@ -7,6 +7,7 @@ const PAGE_SIZE = 20;
 const VIEWS = [
   { key: "a-valider", label: "À valider", filters: { status: "SUBMITTED", fileStatus: "COMPLETE" } },
   { key: "actives", label: "Actives", filters: { status: "ACTIVE" } },
+  { key: "refusees", label: "Refusées", filters: { status: "REFUSED" } },
   { key: "toutes", label: "Toutes", filters: {} }
 ] as const;
 
@@ -40,7 +41,7 @@ export async function ManagerEnrollmentsPage({ view, page }: { view: string | un
                   <h2>
                     <Link href={`/gerant/inscriptions/${enrollment.id}`}>{enrollment.student.displayName}</Link>
                   </h2>
-                  <p>Permis {enrollment.licenceCategory}</p>
+                  <p>{enrollment.offerName ?? `Permis ${enrollment.licenceCategory}`}</p>
                 </div>
                 <StatusBadge status={enrollment.status} />
                 <StatusBadge status={enrollment.fileStatus} />

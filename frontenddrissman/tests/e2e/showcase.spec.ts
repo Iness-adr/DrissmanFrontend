@@ -54,7 +54,7 @@ test("recherche → fiche → offre → comparaison", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/comparateur\?offre=.+&offre=.+/);
   // Seuls les critères qui changent portent le repère.
-  await expect(page.getByRole("rowheader", { name: /^Prix à la souscription/ })).toContainText("Différent");
+  await expect(page.getByRole("rowheader", { name: /^Prix total/ })).toContainText("Différent");
   await expect(page.getByRole("rowheader", { name: /^Permis/ })).not.toContainText("Différent");
   await expect(page.getByRole("table").getByRole("columnheader")).toHaveCount(3);
   await page.getByRole("link", { name: "Retirer Permis B – Accélérée (Akwa)" }).click();

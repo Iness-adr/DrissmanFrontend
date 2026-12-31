@@ -179,7 +179,6 @@ export function SearchForm({ search, categories, locations }: SearchFormProps) {
         </span>
         <Select label="Note minimale" name="note" defaultValue={search.minRating ? String(search.minRating) : ""} options={RATINGS} />
       </div>
-      <Checkbox label="Frais d’examen inclus" name="examen" value="1" defaultChecked={search.examFeeIncluded} />
       <Checkbox label="Paiement échelonné" name="echelonne" value="1" defaultChecked={search.installments} />
       <Checkbox label="Ouvert maintenant" name="ouvert" value="1" defaultChecked={search.openNow} />
       <Checkbox label="Établissement vérifié" name="verifie" value="1" defaultChecked={search.verified} />

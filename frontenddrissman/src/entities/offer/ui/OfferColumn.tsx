@@ -8,7 +8,8 @@ import styles from "./OfferColumn.module.css";
 export function OfferColumn({ offer, children }: { offer: PublicOffer; children: ReactNode }) {
   const points = [
     `${formatDuration(offer.practicalMinutes)} de conduite`,
-    `Examen : ${formatMoney(offer.examFee.amount)}${offer.examFeeIncluded ? " inclus" : " en plus"}`,
+    `Formation : ${formatMoney(offer.trainingPrice.amount)}`,
+    `Frais d’examen : ${formatMoney(offer.examFee.amount)}`,
     ...(offer.validityMonths ? [`Validité : ${offer.validityMonths} mois`] : [])
   ];
   return (

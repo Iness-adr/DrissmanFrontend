@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { EnrollmentBadges } from "@/entities/enrollment";
-import { getEnrollmentDocuments, getEnrollmentOr404, getRequiredDocuments } from "@/entities/enrollment/server";
+import { EnrollmentBadges, requiredDocuments } from "@/entities/enrollment";
+import { getEnrollmentDocuments, getEnrollmentOr404 } from "@/entities/enrollment/server";
 import { DOCUMENT_LABELS } from "@/entities/offer";
 import { DecideDocument } from "@/features/decide-document";
 import { DecideFile } from "@/features/decide-file";
 import { DocumentViewer } from "@/features/view-document";
-import { cx, formatDate } from "@/shared/lib";
+import { cx, formatCalendarDate, formatDate } from "@/shared/lib";
 import { Alert, StatusBadge, pageStyles as styles } from "@/shared/ui";
 import { latestByType } from "@/widgets/document-checklist";
 import local from "./DossierReviewPage.module.css";
@@ -13,11 +13,11 @@ import local from "./DossierReviewPage.module.css";
 /** Fiche dossier : décision par pièce, puis décision sur le dossier. Aucun « Valider » unique. */
 export async function DossierReviewPage({ enrollmentId }: { enrollmentId: string }) {
   const enrollment = await getEnrollmentOr404(enrollmentId);
-  const [required, documents] = await Promise.all([getRequiredDocuments(enrollment.licenceCategory), getEnrollmentDocuments(enrollment.id)]);
+  const documents = await getEnrollmentDocuments(enrollment.id);
   const latest = latestByType(documents.documents);
-  const types = [...new Set([...required, ...latest.keys()])];
+  const types = requiredDocuments(documents);
   const open = enrollment.status === "SUBMITTED" && enrollment.fileStatus !== "COMPLETE" && enrollment.fileStatus !== "REFUSED";
-  const allValid = required.every(type => latest.get(type)?.status === "VALID");
+  const allValid = types.every(type => latest.get(type)?.status === "VALID");
 
   return (
     <div className={cx(styles.page, local.review)}>
@@ -28,8 +28,13 @@ export async function DossierReviewPage({ enrollmentId }: { enrollmentId: string
       <p>{enrollment.offerName ?? `Permis ${enrollment.licenceCategory}`}</p>
       <EnrollmentBadges enrollment={enrollment} />
       {enrollment.fileDecisionReason ? (
-        <Alert variant="warning" title="Dernière décision">
+        <Alert variant="warning" title={enrollment.status === "REFUSED" ? "Motif du refus" : "Dernière décision"}>
           {enrollment.fileDecisionReason}
+        </Alert>
+      ) : null}
+      {documents.expired.length > 0 ? (
+        <Alert variant="warning" title="Pièce expirée">
+          {documents.expired.map(type => DOCUMENT_LABELS[type]).join(", ")} : le dossier ne peut pas être déclaré complet. Déclarez-le incomplet pour que l’élève dépose une pièce en cours de validité.
         </Alert>
       ) : null}
 
@@ -49,6 +54,7 @@ export async function DossierReviewPage({ enrollmentId }: { enrollmentId: string
                     <p>
                       {document.fileName} • version {document.versionNumber} • déposée le {formatDate(document.uploadedAt)}
                     </p>
+                    {document.expiresAt ? <p>{document.status === "EXPIRED" ? `Expirée depuis le ${formatCalendarDate(document.expiresAt)}` : `Valable jusqu’au ${formatCalendarDate(document.expiresAt)}`}</p> : null}
                     {document.rejectionReason ? <p>Motif du rejet : {document.rejectionReason}</p> : null}
                     <DocumentViewer source={{ kind: "enrollment-document", id: document.id }} title={label} />
                     {open && document.status === "PENDING" ? <DecideDocument documentId={document.id} label={label} /> : null}
