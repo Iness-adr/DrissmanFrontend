@@ -1,6 +1,6 @@
 # État des fonctions
 
-Mis à jour à la fin de chaque lot. Dernière mise à jour : lot 2, 31 décembre 2026.
+Mis à jour à la fin de chaque lot. Dernière mise à jour : lot 3, 31 décembre 2026.
 
 - **Préparée** : l'écran existe, sans parcours complet.
 - **Simulée** : le parcours fonctionne avec le faux backend.
@@ -24,15 +24,20 @@ Mis à jour à la fin de chaque lot. Dernière mise à jour : lot 2, 31 décembr
 | Compétences pratiques | Élève | Simulée | Détail par séance | 9 |
 | Étape « Prêt pour l'examen » | Élève | Préparée | Conditions détaillées | 11 |
 | Planning, déroulement d'une séance, notes | Moniteur | Simulée | Rectification d'une note | 9 |
-| Quotas des élèves | Moniteur | Simulée | Liste fondée sur toutes ses séances | 3 |
+| Mes élèves (de toutes ses séances), affectation et permis enseignés | Moniteur | Simulée | | |
 | Dossiers et pièces | Secrétaire | Simulée | Ancienneté, pièces expirées | 4 |
 | Justificatifs d'absence | Secrétaire | Simulée | À retirer (arbitrage 5) | 5 |
 | Offres | Gérant | Simulée | Prix calculé | 4 |
 | Validation d'une inscription | Gérant | Simulée | Refus motivé et remboursement | 4 |
 | Planification et replanification | Gérant | Simulée | Avertissements, décisions d'absence | 5 |
 | Suivi des paiements | Gérant | Simulée | Élèves non soldés | 4 |
-| Véhicules et personnel | Gérant | Simulée | Ajout et affectation à retirer | 3 |
-| Tableau de bord, sites, personnel par site | Super-gérant | Simulée | Personnel et flotte du réseau | 3 |
+| Véhicules : occupation, indisponibilités déclarées, listées et annulées | Gérant | Simulée | | |
+| Personnel du site, en consultation | Gérant | Simulée | Disponibilités saisies par le moniteur | 5 |
+| Fiche du site : adresse, contacts, horaires | Gérant | Simulée | | |
+| Tableau de bord, sites, fiche détaillée d'un site | Super-gérant | Simulée | | |
+| Personnel de tout le réseau, affectation et révocation | Super-gérant | Simulée | Choix d'un compte sans saisir son identifiant | 6 |
+| Flotte du réseau, ajout et modification d'un véhicule | Super-gérant | Simulée | | |
+| Transfert et désactivation d'un véhicule | Super-gérant | Absente | Réponse à P-15 | 3 |
 | Demandes d'auto-école | Administrateur | Simulée | Historique, motif facultatif | 6 |
 | Commissions | Administrateur | Simulée, **ancienne règle** | Nouvelle règle | 7 |
 | Modération des avis, rôles de plateforme | Administrateur | Simulée | | 14 |

@@ -32,6 +32,18 @@ test("démarrer une séance, la noter pendant son déroulement, puis la terminer
   await expect(page.getByText("Total : 15,5 / 20")).toBeVisible();
 });
 
+test("son site, ses permis et tous ses élèves", async ({ page }) => {
+  await signInAsInstructor(page);
+  const post = page.getByRole("region", { name: "Mon affectation" });
+  await expect(post).toContainText("Auto-école Démo – Akwa");
+  await expect(post).toContainText("Permis enseignés : B");
+  await page.getByRole("link", { name: "Mes élèves" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Mes élèves" })).toBeVisible();
+  for (const name of ["Awa Ndongo", "Boris Tagne", "Luc Owona", "Mireille Djomo"]) await expect(page.getByRole("region", { name })).toBeVisible();
+  // Élève d'un autre moniteur du même site.
+  await expect(page.getByText("Carine Moukoko")).toHaveCount(0);
+});
+
 for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", { width: 1280, height: 900 }]] as const) {
   test(`accessibilité et largeur de l'espace moniteur (${name})`, async ({ page }) => {
     test.slow();

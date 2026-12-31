@@ -598,7 +598,6 @@ export type Enrollment = {
     status: EnrollmentStatus;
     fileStatus: FileStatus;
     fileDecisionReason?: string;
-    instructor?: PersonRef;
     createdAt: string;
     submittedAt?: string;
     activatedAt?: string;
@@ -649,10 +648,6 @@ export type DocumentDecision = {
 export type FileDecision = {
     decision: 'COMPLETE' | 'INCOMPLETE';
     reason?: string;
-};
-
-export type InstructorAssignment = {
-    instructorId: string;
 };
 
 export type Contract = {
@@ -1126,6 +1121,31 @@ export type LessonPage = {
 
 export type AbsenceReportPage = {
     items: Array<AbsenceReport>;
+    page: number;
+    size: number;
+    totalItems: number;
+};
+
+export type UnavailabilityPage = {
+    items: Array<Unavailability>;
+    page: number;
+    size: number;
+    totalItems: number;
+};
+
+/**
+ * lastLessonAt et nextLessonAt ne comptent que les séances du moniteur connecté ; elles sont absentes s’il n’y en a pas.
+ */
+export type InstructorStudent = {
+    enrollmentId: string;
+    student: PersonRef;
+    licenceCategory: LicenceCode;
+    lastLessonAt?: string;
+    nextLessonAt?: string;
+};
+
+export type InstructorStudentPage = {
+    items: Array<InstructorStudent>;
     page: number;
     size: number;
     totalItems: number;
@@ -1972,6 +1992,52 @@ export type ListMyOrganizationsResponses = {
 
 export type ListMyOrganizationsResponse = ListMyOrganizationsResponses[keyof ListMyOrganizationsResponses];
 
+export type ListMyStudentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Numéro de page, à partir de 0.
+         */
+        page?: number;
+        /**
+         * Taille de page.
+         */
+        size?: number;
+        /**
+         * Champ de tri ; préfixe « - » pour l’ordre décroissant. Exemple : -createdAt. Un champ non autorisé donne 400.
+         */
+        sort?: string;
+    };
+    url: '/api/v1/me/students';
+};
+
+export type ListMyStudentsErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+};
+
+export type ListMyStudentsError = ListMyStudentsErrors[keyof ListMyStudentsErrors];
+
+export type ListMyStudentsResponses = {
+    /**
+     * Succès.
+     */
+    200: InstructorStudentPage;
+};
+
+export type ListMyStudentsResponse = ListMyStudentsResponses[keyof ListMyStudentsResponses];
+
 export type CreateContactMessageData = {
     body: ContactMessageInput;
     path?: never;
@@ -2793,7 +2859,7 @@ export type CreateAssignmentErrors = {
      */
     404: Problem;
     /**
-     * Conflit avec l’état actuel. Codes : `ASSIGNMENT_ALREADY_EXISTS`.
+     * Conflit avec l’état actuel. Codes : `ASSIGNMENT_ALREADY_EXISTS`, `INSTRUCTOR_ALREADY_ASSIGNED`.
      */
     409: Problem;
     /**
@@ -4341,49 +4407,6 @@ export type RefuseEnrollmentResponses = {
 };
 
 export type RefuseEnrollmentResponse = RefuseEnrollmentResponses[keyof RefuseEnrollmentResponses];
-
-export type AssignInstructorData = {
-    body: InstructorAssignment;
-    path: {
-        enrollmentId: string;
-    };
-    query?: never;
-    url: '/api/v1/enrollments/{enrollmentId}/instructor';
-};
-
-export type AssignInstructorErrors = {
-    /**
-     * Requête invalide.
-     */
-    400: Problem;
-    /**
-     * Jeton absent, expiré ou invalide.
-     */
-    401: Problem;
-    /**
-     * Action interdite pour ce rôle ou ce périmètre.
-     */
-    403: Problem;
-    /**
-     * Ressource absente ou hors du périmètre de l’utilisateur.
-     */
-    404: Problem;
-    /**
-     * Règle métier non respectée. Codes : `INSTRUCTOR_NOT_QUALIFIED`.
-     */
-    422: Problem;
-};
-
-export type AssignInstructorError = AssignInstructorErrors[keyof AssignInstructorErrors];
-
-export type AssignInstructorResponses = {
-    /**
-     * Succès.
-     */
-    200: Enrollment;
-};
-
-export type AssignInstructorResponse = AssignInstructorResponses[keyof AssignInstructorResponses];
 
 export type GetContractData = {
     body?: never;
@@ -6290,6 +6313,58 @@ export type CreateInstructorUnavailabilityResponses = {
 
 export type CreateInstructorUnavailabilityResponse = CreateInstructorUnavailabilityResponses[keyof CreateInstructorUnavailabilityResponses];
 
+export type ListOrganizationVehiclesData = {
+    body?: never;
+    path: {
+        organizationId: string;
+    };
+    query?: {
+        /**
+         * Numéro de page, à partir de 0.
+         */
+        page?: number;
+        /**
+         * Taille de page.
+         */
+        size?: number;
+        /**
+         * Champ de tri ; préfixe « - » pour l’ordre décroissant. Exemple : -createdAt. Un champ non autorisé donne 400.
+         */
+        sort?: string;
+    };
+    url: '/api/v1/organizations/{organizationId}/vehicles';
+};
+
+export type ListOrganizationVehiclesErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+    /**
+     * Ressource absente ou hors du périmètre de l’utilisateur.
+     */
+    404: Problem;
+};
+
+export type ListOrganizationVehiclesError = ListOrganizationVehiclesErrors[keyof ListOrganizationVehiclesErrors];
+
+export type ListOrganizationVehiclesResponses = {
+    /**
+     * Succès.
+     */
+    200: VehiclePage;
+};
+
+export type ListOrganizationVehiclesResponse = ListOrganizationVehiclesResponses[keyof ListOrganizationVehiclesResponses];
+
 export type ListVehiclesData = {
     body?: never;
     path: {
@@ -6472,6 +6547,59 @@ export type UpdateVehicleResponses = {
 };
 
 export type UpdateVehicleResponse = UpdateVehicleResponses[keyof UpdateVehicleResponses];
+
+export type ListVehicleUnavailabilitiesData = {
+    body?: never;
+    path: {
+        vehicleId: string;
+    };
+    query?: {
+        from?: string;
+        /**
+         * Numéro de page, à partir de 0.
+         */
+        page?: number;
+        /**
+         * Taille de page.
+         */
+        size?: number;
+        /**
+         * Champ de tri ; préfixe « - » pour l’ordre décroissant. Exemple : -createdAt. Un champ non autorisé donne 400.
+         */
+        sort?: string;
+    };
+    url: '/api/v1/vehicles/{vehicleId}/unavailabilities';
+};
+
+export type ListVehicleUnavailabilitiesErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+    /**
+     * Ressource absente ou hors du périmètre de l’utilisateur.
+     */
+    404: Problem;
+};
+
+export type ListVehicleUnavailabilitiesError = ListVehicleUnavailabilitiesErrors[keyof ListVehicleUnavailabilitiesErrors];
+
+export type ListVehicleUnavailabilitiesResponses = {
+    /**
+     * Succès.
+     */
+    200: UnavailabilityPage;
+};
+
+export type ListVehicleUnavailabilitiesResponse = ListVehicleUnavailabilitiesResponses[keyof ListVehicleUnavailabilitiesResponses];
 
 export type CreateVehicleUnavailabilityData = {
     body: UnavailabilityCreate;

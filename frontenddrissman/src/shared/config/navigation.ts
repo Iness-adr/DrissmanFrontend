@@ -27,7 +27,7 @@ export const SPACES: Readonly<Record<Role, Space>> = {
     label: "Moniteur",
     items: [
       { slug: "planning", label: "Mon planning", phase: "MVP", enabled: true },
-      { slug: "quotas", label: "Quotas des élèves", phase: "MVP", enabled: true },
+      { slug: "quotas", label: "Mes élèves", phase: "MVP", enabled: true },
       { slug: "avis", label: "Avis d’aptitude", phase: "APRES_MVP", enabled: false }
     ]
   },
@@ -50,6 +50,7 @@ export const SPACES: Readonly<Record<Role, Space>> = {
       { slug: "offres", label: "Offres", phase: "MVP", enabled: true },
       { slug: "inscriptions", label: "Inscriptions", phase: "MVP", enabled: true },
       { slug: "personnel", label: "Personnel", phase: "MVP", enabled: true },
+      { slug: "site", label: "Fiche du site", phase: "MVP", enabled: true },
       { slug: "examens", label: "Sessions d’examen", phase: "SEMESTRE_2", enabled: false }
     ]
   },
@@ -59,6 +60,7 @@ export const SPACES: Readonly<Record<Role, Space>> = {
     items: [
       { slug: "sites", label: "Sites", phase: "MVP", enabled: true },
       { slug: "personnel", label: "Personnel", phase: "MVP", enabled: true },
+      { slug: "flotte", label: "Flotte de véhicules", phase: "MVP", enabled: true },
       { slug: "resultats", label: "Import des résultats", phase: "SEMESTRE_2", enabled: false }
     ]
   },

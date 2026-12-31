@@ -136,7 +136,8 @@ describe("données communes à tous les profils", () => {
     const known = new Set(enrollments.map(enrollment => enrollment.id));
     for (const enrollment of enrollments) {
       expect(offers).toContain(enrollment.offerVersionId);
-      if (enrollment.instructor) expect(staff).toContain(enrollment.instructor.id);
+      // Aucun moniteur permanent (décision 4).
+      expect(enrollment).not.toHaveProperty("instructor");
     }
     const [from, to] = [-30, 30].map(days => new Date(Date.now() + days * 86_400_000).toISOString());
     const lessons = (await read(manager, `/sites/${AKWA}/lessons?from=${from}&to=${to}&size=100`)).items;
@@ -248,6 +249,114 @@ describe("permissions", () => {
     expect((await owner(`/assignments/${assignment.id}/revocation`, { method: "POST" })).status).toBe(204);
     expect((await read(instructor, "/me/context")).assignments).toEqual([]);
     expect((await instructor("/me/lessons")).status).toBe(403);
+  });
+});
+
+describe("responsabilités du lot 3", () => {
+  const vehicle = { registration: "LT-900-ZZ", brand: "Toyota", model: "Yaris", licenceCategories: ["B"] };
+  const BONAMOUSSADI = "00000000-0000-4000-9000-000000000002";
+
+  it("le gérant n'affecte plus le personnel et n'ajoute ni ne modifie un véhicule ; le super-gérant, si", async () => {
+    await start();
+    const [manager, owner] = [await signIn("gerant"), await signIn("super-gerant")];
+    const etag = (await manager(`/vehicles/${CAR}`)).etag;
+    const newcomer = { userId: crypto.randomUUID(), role: "SECRETAIRE" };
+    const attempts = (client: Client) => [
+      client(`/sites/${AKWA}/assignments`, { method: "POST", body: newcomer }),
+      client(`/sites/${AKWA}/vehicles`, { method: "POST", body: vehicle }),
+      client(`/vehicles/${CAR}`, { method: "PUT", etag, body: { ...vehicle, registration: "LT-001-AB" } })
+    ];
+    expect((await Promise.all(attempts(manager))).map(reply => reply.status)).toEqual([403, 403, 403]);
+    expect((await Promise.all(attempts(owner))).map(reply => reply.status)).toEqual([201, 201, 200]);
+    // La disponibilité reste au gérant, et à lui seul (P-15 sans réponse).
+    const off = { method: "POST", body: { startsAt: at(6, "08:00"), endsAt: at(6, "18:00"), reason: "Vidange" } };
+    expect((await owner(`/vehicles/${CAR}/unavailabilities`, off)).status).toBe(403);
+    expect((await manager(`/vehicles/${CAR}/unavailabilities`, off)).status).toBe(201);
+  });
+
+  it("affecter un moniteur permanent n'existe plus", async () => {
+    await start();
+    expect((await (await signIn("gerant"))(`/enrollments/${AWA}/instructor`, { method: "PUT", body: { instructorId: PEOPLE.paul } })).status).toBe(404);
+  });
+
+  it("un moniteur n'a qu'un site : il faut le révoquer avant de l'affecter ailleurs", async () => {
+    await start();
+    const [owner, instructor] = [await signIn("super-gerant"), await signIn("moniteur")];
+    const move = () => owner(`/sites/${BONAMOUSSADI}/assignments`, { method: "POST", body: { userId: PEOPLE.paul, role: "MONITEUR", licenceCategories: ["B"] } });
+    expect(await move()).toEqual(expect.objectContaining({ status: 409, body: expect.objectContaining({ code: "INSTRUCTOR_ALREADY_ASSIGNED" }) }));
+    const current = (await read(owner, `/sites/${AKWA}/assignments?role=MONITEUR`)).items.find(item => item.user.id === PEOPLE.paul)!;
+    await owner(`/assignments/${current.id}/revocation`, { method: "POST" });
+    expect((await move()).status).toBe(201);
+    expect((await read(instructor, "/me/context")).assignments).toEqual([expect.objectContaining({ role: "MONITEUR", siteId: BONAMOUSSADI })]);
+  });
+
+  it("les élèves d'un moniteur viennent de toutes ses séances, et d'elles seules", async () => {
+    await start("isolated");
+    const [manager, paul, estelle] = [await signIn("gerant", "m"), await signIn("moniteur", "m"), await signIn("autre-moniteur", "m")];
+    expect(names(await read(paul, "/me/students"))).toEqual(["Awa Ndongo", "Boris Tagne", "Luc Owona", "Mireille Djomo"]);
+    expect(names(await read(estelle, "/me/students"))).toEqual(["Carine Moukoko"]);
+    expect((await estelle(`/enrollments/${LUC}/quotas`)).status).toBe(404);
+    // Au-delà des 31 jours de l'ancienne liste.
+    expect((await plan(manager, { enrollmentId: LUC, instructorId: PEOPLE.estelle, vehicleId: OTHER_CAR, day: 45, from: "09:00", to: "10:00" })).status).toBe(201);
+    expect((await read(estelle, "/me/students")).items).toContainEqual(expect.objectContaining({ enrollmentId: LUC, nextLessonAt: at(45, "09:00") }));
+    expect((await estelle(`/enrollments/${LUC}/quotas`)).status).toBe(200);
+  });
+
+  it("la flotte du réseau réunit tous les sites ; un gérant n'y a pas accès", async () => {
+    await start();
+    const [manager, owner] = [await signIn("gerant"), await signIn("super-gerant")];
+    const fleet = async () => (await read(owner, `/organizations/${DEMO_ORGANIZATION}/vehicles?size=50`)) as unknown as { items: { registration: string; siteId: string }[] };
+    expect(new Set((await fleet()).items.map(item => item.siteId)).size).toBe(3);
+    await owner(`/sites/${BONAMOUSSADI}/vehicles`, { method: "POST", body: vehicle });
+    expect((await fleet()).items).toContainEqual(expect.objectContaining({ registration: "LT-900-ZZ", siteId: BONAMOUSSADI }));
+    expect((await owner(`/sites/${AKWA}/vehicles`, { method: "POST", body: vehicle })).body.code).toBe("REGISTRATION_ALREADY_EXISTS");
+    expect((await manager(`/organizations/${DEMO_ORGANIZATION}/vehicles`)).status).toBe(403);
+  });
+
+  it("les indisponibilités d'un véhicule sont listées avec les séances touchées, puis annulables", async () => {
+    await start("isolated");
+    const [manager, other, owner] = [await signIn("gerant", "m"), await signIn("autre-gerant", "m"), await signIn("super-gerant", "m")];
+    const { body: lesson } = await plan(manager, { from: "09:00", to: "10:00" });
+    const declare = (day: number) => manager(`/vehicles/${CAR}/unavailabilities`, { method: "POST", body: { startsAt: at(day, "08:00"), endsAt: at(day, "18:00"), reason: `Jour ${day}` } });
+    const { body: late } = await declare(8);
+    await declare(6);
+    await declare(-3);
+    const list = async (client: Client, query = "") => (await read(client, `/vehicles/${CAR}/unavailabilities${query}`)).items;
+    const upcoming = await list(manager, `?from=${new Date().toISOString()}`);
+    expect(upcoming.map(item => (item as unknown as { reason: string }).reason)).toEqual(["Jour 6", "Jour 8"]);
+    expect(upcoming[0]!.impactedLessons.map(item => item.id)).toEqual([lesson.id]);
+    expect(await list(owner)).toHaveLength(3);
+    expect((await other(`/vehicles/${CAR}/unavailabilities`)).status).toBe(404);
+    expect((await other(`/unavailabilities/${late.id}`, { method: "DELETE" })).status).toBe(404);
+    expect((await manager(`/unavailabilities/${late.id}`, { method: "DELETE" })).status).toBe(204);
+    expect(await list(manager)).toHaveLength(2);
+  });
+
+  it("modifier un véhicule ne change pas son historique", async () => {
+    await start();
+    const [manager, owner] = [await signIn("gerant"), await signIn("super-gerant")];
+    const history = async () => (await read(manager, `/sites/${AKWA}/lessons?from=${at(-30, "00:00")}&to=${at(0, "00:00")}&vehicleId=${CAR}&size=100`)).items;
+    const before = await history();
+    expect(before.length).toBeGreaterThan(0);
+    const { etag } = await owner(`/vehicles/${CAR}`);
+    expect((await owner(`/vehicles/${CAR}`, { method: "PUT", etag, body: vehicle })).status).toBe(200);
+    expect(await history()).toEqual(before);
+    // Une version dépassée est refusée.
+    expect((await owner(`/vehicles/${CAR}`, { method: "PUT", etag, body: vehicle })).status).toBe(412);
+  });
+
+  it("la fiche du site modifiée par le gérant est celle de la vitrine, et un autre gérant ne la touche pas", async () => {
+    await start();
+    const [manager, secretary] = [await signIn("gerant"), await signIn("secretaire")];
+    const { etag } = await manager(`/sites/${AKWA}`);
+    const change = { phone: "+237611111111", openingHours: [{ day: "SATURDAY", opensAt: "09:00", closesAt: "13:00" }] };
+    const patch = (client: Client, path: string, body: unknown, tag = etag) => client(path, { method: "PATCH", etag: tag, body });
+    expect((await patch(secretary, `/sites/${AKWA}`, change)).status).toBe(403);
+    expect((await patch(manager, `/sites/${BONAMOUSSADI}`, change)).status).toBe(404);
+    expect((await patch(manager, `/sites/${AKWA}`, { openingHours: [{ day: "MONDAY", opensAt: "18:00", closesAt: "08:00" }] })).status).toBe(400);
+    expect((await patch(manager, `/sites/${AKWA}`, change)).status).toBe(200);
+    expect((await patch(manager, `/sites/${AKWA}`, change)).status).toBe(412);
+    expect(await publicRead(`/sites/${AKWA}`)).toEqual(expect.objectContaining(change));
   });
 });
 
@@ -568,10 +677,10 @@ describe("notifications", () => {
     expect(await unread(manager)).toEqual(["Inscription à valider"]);
     await clear(student);
     await payFirst(student, id);
-    await manager(`/enrollments/${id}/instructor`, { method: "PUT", body: { instructorId: PEOPLE.paul } });
     await activate(manager, id);
     expect(await unread(student)).toEqual(["Inscription active", "Paiement confirmé"]);
-    expect(await unread(instructor)).toEqual(["Nouvel élève"]);
+    // L'activation ne désigne aucun moniteur : le premier lien naît avec une séance.
+    expect(await unread(instructor)).toEqual([]);
     expect(await unread(other)).toEqual([]);
   });
 

@@ -138,10 +138,19 @@ export function checkLesson(world, siteId, input, lesson) {
   return { status: 409, code: "SCHEDULE_CONFLICT", conflicts, alternatives: same.length > 0 ? same : freeSlots(world, search) };
 }
 
+/** Une indisponibilité avec les séances planifiées qu'elle touche, recalculées à chaque lecture. */
+function withImpact(world, { id, resourceId, startsAt, endsAt, reason }) {
+  const impactedLessons = world.lessons.filter(lesson => lesson.status === "PLANNED" && [lesson.instructor.id, lesson.vehicle.id].includes(resourceId) && overlaps(lesson, { startsAt, endsAt }));
+  return { id, startsAt, endsAt, reason, impactedLessons };
+}
+
+/** Indisponibilités d'un véhicule, de la plus proche à la plus lointaine ; `from` écarte celles qui sont terminées. */
+export const unavailabilitiesOf = (world, resourceId, from) =>
+  [...world.unavailabilities.values()].filter(item => item.resourceId === resourceId && (!from || Date.parse(item.endsAt) > Date.parse(from))).sort((a, b) => a.startsAt.localeCompare(b.startsAt)).map(item => withImpact(world, item));
+
 /** Enregistre une indisponibilité et signale les séances planifiées touchées (EF-GER-002, EF-GER-012). */
 export function declareUnavailability(world, resourceId, siteIds, { startsAt, endsAt, reason }) {
   const item = { id: randomUUID(), resourceId, siteIds, startsAt: iso(startsAt), endsAt: iso(endsAt), reason };
   world.unavailabilities.set(item.id, item);
-  const impactedLessons = world.lessons.filter(lesson => lesson.status === "PLANNED" && [lesson.instructor.id, lesson.vehicle.id].includes(resourceId) && overlaps(lesson, item));
-  return { id: item.id, startsAt: item.startsAt, endsAt: item.endsAt, reason, impactedLessons };
+  return withImpact(world, item);
 }

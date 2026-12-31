@@ -1,4 +1,4 @@
-// Faux backend du moniteur (développement et tests seulement) : déroulement des séances et notes.
+// Faux backend du moniteur (développement et tests seulement) : ses élèves, déroulement des séances et notes.
 import { randomUUID } from "node:crypto";
 import { iso } from "./fake-finance.mjs";
 import { tell } from "./fake-notifications.mjs";
@@ -12,6 +12,23 @@ export function createInstructorBackend() {
     const [root, id, sub] = parts;
     const list = state.evaluations;
     const problem = (status, code) => send(response, status, { title: code, status, code }, "application/problem+json");
+
+    // Ses élèves : ceux de toutes ses séances, passées et à venir (décision 4).
+    if (root === "me" && id === "students") {
+      const me = session.persona.user.id;
+      const students = [...state.enrollments.values()]
+        .map(enrollment => ({ enrollment, lessons: state.lessons.filter(item => item.enrollmentId === enrollment.id && item.instructor.id === me) }))
+        .filter(({ lessons }) => lessons.length > 0)
+        .map(({ enrollment, lessons }) => {
+          const done = lessons.filter(item => item.status === "COMPLETED").map(item => item.startsAt).sort();
+          const next = lessons.filter(item => item.status === "PLANNED" && Date.parse(item.endsAt) > Date.now()).map(item => item.startsAt).sort();
+          return { enrollmentId: enrollment.id, student: enrollment.student, licenceCategory: enrollment.licenceCategory, ...(done.length ? { lastLessonAt: done.at(-1) } : {}), ...(next.length ? { nextLessonAt: next[0] } : {}) };
+        })
+        .sort((a, b) => a.student.displayName.localeCompare(b.student.displayName, "fr"));
+      const size = Number(url.searchParams.get("size") ?? 20);
+      const number = Number(url.searchParams.get("page") ?? 0);
+      return send(response, 200, { items: students.slice(number * size, (number + 1) * size), page: number, size, totalItems: students.length }), true;
+    }
 
     if (root !== "lessons" || !sub || request.method !== "POST" || !["start", "completion", "no-show", "evaluation"].includes(sub)) return false;
     const lesson = state.lessons.find(item => item.id === id);

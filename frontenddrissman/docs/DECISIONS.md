@@ -362,3 +362,15 @@ Référence fonctionnelle : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1), qui prévaut s
 - **Compte « Gérant et moniteur »** supprimé. Le frontend sait toujours afficher plusieurs espaces, car le contrat permet plusieurs rôles.
 - **Administrateur** : « Inscriptions actives » est retiré et « Volume encaissé » devient « Paiements des élèves ce mois » (revue du frontend, 9.1).
 - **Filtres** : un choix fait pendant un chargement n'est plus perdu, sur la liste comme sur la carte.
+
+## Sites, personnel, véhicules et moniteurs (lot 3, 31/12/2026, demande explicite)
+Applique les décisions 1, 4 et 9 de `ARBITRAGES-FONCTIONNELS.pdf` (v1.1).
+- **Personnel** : seul le super-gérant affecte et révoque. Un moniteur n'a qu'une affectation active ; le changer de site demande une révocation puis une affectation. Les séances déjà planifiées avec l'ancien site **ne sont pas modifiées** : aucune règle ne dit quoi en faire.
+- **Moniteur permanent** : supprimé (contrat, écran, droits, notification « Nouvel élève »). Un moniteur lit le dossier et les heures d'un élève parce qu'il a une séance avec lui.
+- **« Mes élèves »** remplace « Quotas des élèves » (même adresse, `/moniteur/quotas`). Toutes les séances comptent, **y compris annulées**, comme pour les droits d'accès.
+- **Véhicules** : le super-gérant ajoute et modifie ; le gérant déclare et annule les indisponibilités. Le super-gérant les consulte sans les déclarer. Transfert et désactivation : **non faits, P-15 sans réponse**.
+- **État d'un véhicule** : déduit de ses indisponibilités, car le contrat n'a pas de champ d'état.
+- **Fiche du site** : le gérant modifie adresse, contacts et horaires (GER-001) ; le nom, seulement le super-gérant (SG-002). C'est l'écran qui fait cette différence : le contrat ouvre `updateSite` aux deux rôles sans distinguer les champs. **Question au backend.** Le repère de la carte ne suit pas l'adresse. Un e-mail enregistré ne peut pas être effacé (contrat).
+- **Fiche détaillée d'un site** : les disponibilités des moniteurs n'y sont pas (`getInstructorAvailability` n'est pas ouvert au super-gérant), ni le nombre d'élèves par offre (aucune donnée au contrat).
+- **Un gérant, un seul site** (CDC 3.2.5) : non imposé, car absent des décisions validées. À confirmer.
+- **Contrôle du contrat** : une marque `x-maquette-changed` peut viser un seul champ d'un schéma (`properties/instructor`), pour ne pas masquer d'autres écarts.

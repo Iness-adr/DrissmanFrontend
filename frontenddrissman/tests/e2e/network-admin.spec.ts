@@ -45,6 +45,70 @@ test("le super-gérant voit son réseau, ajoute un site et affecte un gérant", 
   await expect(page.getByText("Nouveau membre", { exact: true })).toBeVisible();
 });
 
+test("le super-gérant change un moniteur de site : révocation d'abord, puis affectation", async ({ page }) => {
+  test.slow();
+  await signInAs(page, "Super-gérant", /\/super-gerant/);
+  await page.goto("/super-gerant/personnel");
+  // Tout le réseau par défaut : une personne de chaque site.
+  for (const name of ["Paul Kamga", "Marc Ewane", "Diane Atangana"]) await expect(page.getByText(name, { exact: true })).toBeVisible();
+  const staff = page.getByRole("form", { name: "Affecter une personne" });
+  await expect(staff.getByRole("button", { name: "Affecter" })).toBeEnabled();
+  const assign = async () => {
+    await staff.getByLabel("Site", { exact: true }).selectOption({ label: "Auto-école Démo – Bonamoussadi" });
+    await staff.getByLabel("Rôle").selectOption({ label: "Moniteur" });
+    await staff.getByLabel("B", { exact: true }).check();
+    await staff.getByRole("button", { name: "Affecter" }).click();
+  };
+  await staff.getByLabel("Identifiant du compte").fill("00000000-0000-4000-8100-000000000007");
+  await assign();
+  await expect(staff.getByRole("alert")).toContainText("déjà affecté à un site");
+
+  await page.getByRole("button", { name: "Révoquer : Paul Kamga" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Motif de la révocation").fill("Changement de site");
+  await dialog.getByRole("button", { name: "Confirmer la révocation" }).click();
+  await expect(page.getByRole("button", { name: "Révoquer : Paul Kamga" })).toHaveCount(0);
+  await staff.getByLabel("Personne", { exact: true }).selectOption({ label: "Paul Kamga" });
+  await assign();
+  await expect(page.getByRole("listitem").filter({ hasText: "Paul Kamga" })).toContainText("Bonamoussadi");
+});
+
+test("le super-gérant administre la flotte et la fiche d'un site", async ({ page }) => {
+  test.slow();
+  await signInAs(page, "Super-gérant", /\/super-gerant/);
+  await page.getByRole("link", { name: "Flotte de véhicules" }).click();
+  for (const registration of ["LT-001-AA", "LT-118-DA", "CE-412-FB"]) await expect(page.getByRole("link", { name: registration })).toBeVisible();
+  const add = page.getByRole("form", { name: "Ajouter un véhicule" });
+  const save = add.getByRole("button", { name: "Ajouter le véhicule" });
+  await expect(save).toBeEnabled();
+  await add.getByLabel("Site d’affectation").selectOption({ label: "Auto-école Démo – Bastos" });
+  await add.getByLabel("Immatriculation").fill("LT-001-AA");
+  await add.getByLabel("B", { exact: true }).check();
+  await save.click();
+  await expect(add.getByRole("alert")).toContainText("immatriculation est déjà enregistrée");
+  await add.getByLabel("Immatriculation").fill("CE-900-ZZ");
+  await save.click();
+  await expect(page.getByRole("listitem", { name: "CE-900-ZZ" })).toContainText("Bastos");
+
+  await page.getByRole("link", { name: "CE-900-ZZ" }).click();
+  const sheet = page.getByRole("form", { name: "Modifier le véhicule" });
+  await expect(sheet.getByRole("button", { name: "Enregistrer le véhicule" })).toBeEnabled();
+  await sheet.getByLabel("Marque").fill("Suzuki");
+  await sheet.getByRole("button", { name: "Enregistrer le véhicule" }).click();
+  await expect(sheet.getByRole("status")).toContainText("Véhicule enregistré");
+  // La disponibilité reste au gérant.
+  await expect(page.getByRole("button", { name: "Déclarer l’indisponibilité" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Auto-école Démo – Bastos" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Auto-école Démo – Bastos" })).toBeVisible();
+  for (const text of ["Diane Atangana", "CE-900-ZZ"]) await expect(page.getByText(text)).toBeVisible();
+  const site = page.getByRole("form", { name: "Modifier la fiche du site" });
+  await expect(site.getByRole("button", { name: "Enregistrer la fiche" })).toBeEnabled();
+  await site.getByLabel("Nom du site").fill("Auto-école Démo – Bastos centre");
+  await site.getByRole("button", { name: "Enregistrer la fiche" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Auto-école Démo – Bastos centre" })).toBeVisible();
+});
+
 test("le super-administrateur instruit une demande, modère et fixe un barème", async ({ page }) => {
   test.slow();
   await signInAs(page, "Super-administrateur", /\/admin/);
@@ -73,7 +137,7 @@ test("le super-administrateur instruit une demande, modère et fixe un barème",
 });
 
 const SPACES = [
-  ["super-gerant", "Super-gérant", /\/super-gerant/, ["/super-gerant", "/super-gerant/sites", "/super-gerant/personnel"]],
+  ["super-gerant", "Super-gérant", /\/super-gerant/, ["/super-gerant", "/super-gerant/sites", "/super-gerant/sites/00000000-0000-4000-9000-000000000001", "/super-gerant/personnel", "/super-gerant/flotte", "/super-gerant/flotte/00000000-0000-4000-8400-000000000001"]],
   ["admin", "Super-administrateur", /\/admin/, ["/admin", "/admin/auto-ecoles", "/admin/roles", "/admin/moderation", "/admin/commissions"]]
 ] as const;
 

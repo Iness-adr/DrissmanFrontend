@@ -1,14 +1,13 @@
 import Link from "next/link";
+import { ROLE_LABELS } from "@/entities/staff";
 import { getAssignments } from "@/entities/staff/server";
-import { AddAssignment } from "@/features/manage-staff";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
 import { formatDate } from "@/shared/lib";
 import { EmptyState, Pagination, dashboardStyles as styles } from "@/shared/ui";
 
 const PAGE_SIZE = 20;
-const ROLE_LABELS: Record<string, string> = { GERANT: "Gérant", MONITEUR: "Moniteur", SECRETAIRE: "Secrétaire" };
 
-/** Le contrat réserve la révocation au super-gérant (revokeAssignment) : le gérant consulte et affecte. */
+/** Le gérant consulte l'équipe de son site ; le super-gérant affecte et révoque (décision 1). */
 export async function StaffPage({ page }: { page: number }) {
   const { active } = await getActiveSite(await getSessionContext(), "GERANT");
   if (!active) return <EmptyState title="Aucun site" description="Aucun site n’est rattaché à votre compte." />;
@@ -16,8 +15,7 @@ export async function StaffPage({ page }: { page: number }) {
   return (
     <div className={styles.page}>
       <h1>Personnel • {active.label}</h1>
-      <div className={styles.two}>
-        <div className={styles.stack}>
+      <p>Les affectations sont décidées par le super-gérant.</p>
       {result.items.length === 0 ? (
         <EmptyState title="Aucune affectation" description="Personne n’est encore affecté à ce site." />
       ) : (
@@ -28,10 +26,10 @@ export async function StaffPage({ page }: { page: number }) {
                 <div className={styles.main}>
                   <h2>{assignment.user.displayName}</h2>
                   <p>
-                  {ROLE_LABELS[assignment.role] ?? assignment.role}
-                  {assignment.licenceCategories?.length ? ` • permis ${assignment.licenceCategories.join(", ")}` : ""} • depuis le {formatDate(assignment.startedAt)}
-                  {assignment.revokedAt ? ` • révoqué le ${formatDate(assignment.revokedAt)}` : ""}
-                </p>
+                    {ROLE_LABELS[assignment.role] ?? assignment.role}
+                    {assignment.licenceCategories?.length ? ` • permis ${assignment.licenceCategories.join(", ")}` : ""} • depuis le {formatDate(assignment.startedAt)}
+                    {assignment.revokedAt ? ` • révoqué le ${formatDate(assignment.revokedAt)}` : ""}
+                  </p>
                 </div>
                 {assignment.role === "MONITEUR" && !assignment.revokedAt ? (
                   <Link href={`/gerant/moniteurs/${assignment.user.id}`} aria-label={`Disponibilités de ${assignment.user.displayName}`}>
@@ -44,12 +42,6 @@ export async function StaffPage({ page }: { page: number }) {
           <Pagination page={page} size={PAGE_SIZE} totalItems={result.totalItems} hrefFor={target => `/gerant/personnel?page=${target}`} />
         </>
       )}
-        </div>
-      <section className={styles.panel} aria-labelledby="affecter">
-        <h2 id="affecter">Affecter une personne</h2>
-        <AddAssignment siteId={active.id} />
-      </section>
-      </div>
     </div>
   );
 }

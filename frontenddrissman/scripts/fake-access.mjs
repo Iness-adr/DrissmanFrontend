@@ -20,7 +20,7 @@ const OWN_APPLICATION = ["getOrganization", "uploadOrganizationDocument", "listO
 function resourceOf(world, path) {
   const [root, id] = path.replace(/^\/api\/v1\//, "").split("/");
   const enrollments = [...world.enrollments.values()];
-  const ofEnrollment = item => item && { siteIds: [item.siteId], studentId: item.student.id, instructorIds: [item.instructor?.id, ...world.lessons.filter(lesson => lesson.enrollmentId === item.id).map(lesson => lesson.instructor.id)] };
+  const ofEnrollment = item => item && { siteIds: [item.siteId], studentId: item.student.id, instructorIds: world.lessons.filter(lesson => lesson.enrollmentId === item.id).map(lesson => lesson.instructor.id), viaLessons: true };
   const ofLesson = item => item && { siteIds: [item.siteId], studentId: item.student.id, instructorIds: [item.instructor.id] };
   const ofSite = item => item && { siteIds: [item.siteId] };
   if (!id) return {};
@@ -58,14 +58,15 @@ export function refusal({ world, persona, assignments }, method, path) {
   if (grants.length === 0) return 403;
   if (!resource) return 404;
   if (Object.keys(resource).length === 0) return null;
-  const { siteIds = [], organizationId, studentId, instructorIds = [] } = resource;
+  const { siteIds = [], organizationId, studentId, instructorIds = [], viaLessons = false } = resource;
   const organizations = [organizationId, ...siteIds.map(id => world.sites.find(site => site.id === id)?.organizationId)];
   const covered = grant => {
     switch (grant.role) {
       case "SUPER_ADMIN": return true;
       case "SUPER_GERANT": return organizations.includes(grant.organizationId);
       case "ELEVE": return studentId === me;
-      case "MONITEUR": return instructorIds.includes(me) || (instructorIds.length === 0 && siteIds.includes(grant.siteId));
+      // Un dossier s'ouvre au moniteur par ses séances seulement : sans séance, aucun moniteur ne le lit (décision 4).
+      case "MONITEUR": return instructorIds.includes(me) || (!viaLessons && instructorIds.length === 0 && siteIds.includes(grant.siteId));
       default: return siteIds.includes(grant.siteId);
     }
   };

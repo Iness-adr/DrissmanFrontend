@@ -57,7 +57,7 @@ export async function NetworkHomePage() {
               .slice(0, 3)
               .map(row => (
                 <li key={row.siteId}>
-                  <span>{row.site?.name ?? "Site"}</span>
+                  <Link href={`/super-gerant/sites/${row.siteId}`}>{row.site?.name ?? "Site"}</Link>
                   <strong>{row.activeEnrollments.toLocaleString("fr-FR")} élèves</strong>
                 </li>
               ))}

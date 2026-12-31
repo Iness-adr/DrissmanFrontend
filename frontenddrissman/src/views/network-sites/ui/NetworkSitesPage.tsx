@@ -1,10 +1,10 @@
-import { getNetworkSites } from "@/entities/organization/server";
+import Link from "next/link";
+import { getMyOrganizationId, getNetworkSites } from "@/entities/organization/server";
 import { CreateSite } from "@/features/create-site";
-import { getSessionContext } from "@/shared/auth";
 import { dashboardStyles as styles, EmptyState, StatusBadge } from "@/shared/ui";
 
 export async function NetworkSitesPage() {
-  const organizationId = (await getSessionContext()).assignments.find(item => item.role === "SUPER_GERANT")?.organizationId;
+  const organizationId = await getMyOrganizationId();
   if (!organizationId) return <EmptyState title="Aucune auto-école" description="Aucune auto-école n’est rattachée à votre compte." />;
   const sites = await getNetworkSites(organizationId);
 
@@ -19,7 +19,9 @@ export async function NetworkSitesPage() {
             {sites.map(site => (
               <li key={site.id}>
                 <span>
-                  <strong>{site.name}</strong>
+                  <strong>
+                    <Link href={`/super-gerant/sites/${site.id}`}>{site.name}</Link>
+                  </strong>
                   <br />
                   {site.address.city} • {site.phone} • Permis {site.licenceCategories.join(", ")}
                 </span>

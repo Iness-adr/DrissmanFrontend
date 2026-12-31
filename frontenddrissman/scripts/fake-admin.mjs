@@ -45,6 +45,11 @@ export function createAdminBackend() {
       return reply(200, organizationFigures(state, a, period));
     }
 
+    if (root === "organizations" && b === "vehicles") {
+      const siteIds = state.sites.filter(site => site.organizationId === a).map(site => site.id);
+      return page(state.vehicles.filter(item => siteIds.includes(item.siteId)));
+    }
+
     const everyOrganization = state.organizations.map(item => ({ ...item, owner: undefined }));
     if (root === "organizations" && a && !b) {
       const found = everyOrganization.find(item => item.id === a);

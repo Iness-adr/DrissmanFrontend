@@ -8,16 +8,16 @@ Origine : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) pour C-01 à C-26, réponses du 3
 
 | Réf. | Opération ou schéma | Pourquoi il ne convient plus | Évolution demandée | Lot | Contrat de travail |
 |---|---|---|---|---|---|
-| C-01 | `createAssignment` | Ouvert au gérant | Réserver au super-gérant ; une affectation active par moniteur | 3 | À venir |
+| C-01 | `createAssignment` | Ouvert au gérant | Réserver au super-gérant ; une affectation active par moniteur, sinon 409 `INSTRUCTOR_ALREADY_ASSIGNED` | 3 | **Écrit** |
 | C-02 | `setInstructorAvailability` | Réservé au gérant | Écriture par le moniteur pour lui-même | 5 | À venir |
 | C-03 | `LessonCreate.meetingPoint` | Toujours obligatoire | Facultatif | 5 | À venir |
 | C-04 | Aucune opération | Comptes du personnel non prévus | Provisionnement par le super-gérant, à définir avec le Kernel | 6 | À venir |
 | C-05 | `OfferInput.totalPrice`, `examFeeIncluded` | Total fourni par le client | Total calculé par le serveur ; indicateur sans objet | 4 | À venir |
 | C-06 | `ExamEligibility.accountCompliant` | Sens non précisé | Vrai seulement si le solde est nul | 11 | À venir |
-| C-07 | `assignInstructor`, `Enrollment.instructor` | Lien permanent supprimé | Retrait | 3 | À venir |
+| C-07 | `assignInstructor`, `Enrollment.instructor` | Lien permanent supprimé | Retrait, avec le schéma `InstructorAssignment` | 3 | **Écrit** |
 | C-08 | `Lesson`, `LessonCreate` | Type de séance absent | Distinguer séance ordinaire et synthèse | 9 | À venir |
 | C-09 | `Evaluation` | Auteur absent | Ajouter le moniteur | 9 | À venir |
-| C-10 | Aucune opération | Liste des élèves d'un moniteur absente | Lecture fondée sur ses séances | 3 | À venir |
+| C-10 | Aucune opération | Liste des élèves d'un moniteur absente | Lecture fondée sur ses séances : `GET /me/students` (`listMyStudents`) | 3 | **Écrit** |
 | C-11 | `decideAbsence`, états de `AbsenceReport` | Le justificatif n'est plus jugé | Retrait | 5 | À venir |
 | C-12 | `listAbsenceReports`, `downloadJustification` | Ouverts au secrétaire | Retirer le secrétaire | 5 | À venir |
 | C-13 | `reportAbsence` | Pas de décision sur l'absence du moniteur | Demande du moniteur et décision du gérant | 5 | À venir |
@@ -26,9 +26,9 @@ Origine : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) pour C-01 à C-26, réponses du 3
 | C-16 | `Evaluation`, `EvaluationInput`, `EvaluationCorrection` | Barème 5 / 8 / 7, avec un minimum par axe | Barème 6 / 8 / 6 ; `thresholdsMet` : total d'au moins 12/20, sans minimum par axe | 2 | **Écrit** |
 | C-17 | `TheoryProgress` | Examen blanc non visible | Refléter les deux conditions de validation | 8 | À venir |
 | C-18 | `Payment`, `Receivable`, `SiteDashboard` | Ni nom sur le paiement, ni solde par élève | Rendre ces données lisibles pour le site | 4 | À venir |
-| C-19 | `createVehicle`, `updateVehicle` | Réservés au gérant | Réserver au super-gérant | 3 | À venir |
-| C-20 | `Vehicle` | Ni état, ni transfert, ni désactivation | Ajouter ces notions et la flotte de l'organisation | 3 | À venir |
-| C-21 | `createVehicleUnavailability` | Indisponibilités non listables | Ajouter leur lecture | 3 | À venir |
+| C-19 | `createVehicle`, `updateVehicle` | Réservés au gérant | Réserver au super-gérant | 3 | **Écrit** |
+| C-20 | `Vehicle` | Ni état, ni transfert, ni désactivation | Ajouter ces notions et la flotte de l'organisation | 3 | **Écrit en partie** : flotte (`GET /organizations/{organizationId}/vehicles`). État, transfert et désactivation attendent P-15 |
+| C-21 | `createVehicleUnavailability` | Indisponibilités non listables | Ajouter leur lecture : `GET /vehicles/{vehicleId}/unavailabilities` | 3 | **Écrit** |
 | C-22 | `OrganizationDecision.reason` | Toujours obligatoire | Facultatif pour `APPROVE` | 6 | À venir |
 | C-23 | `Organization` | Pas d'historique des décisions | Ajouter sa lecture | 6 | À venir |
 | C-24 | `Commission` | Liée au paiement et au hors taxes | Lier à la souscription ; prix total, taux appliqué | 7 | À venir |
@@ -84,7 +84,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 ```diff
 --- docs/api/drissman-openapi.yaml
 +++ docs/api/drissman-openapi.maquette.yaml
-@@ -262,6 +262,168 @@
+@@ -262,6 +262,197 @@
            $ref: '#/components/responses/E403'
          '502':
            $ref: '#/components/responses/E502'
@@ -211,6 +211,35 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
 +                $ref: '#/components/schemas/OrganizationPage'
 +        '401':
 +          $ref: '#/components/responses/E401'
++  # AJOUT MAQUETTE : C-10 : élèves d’un moniteur, déduits de ses séances (décision 4)
++  /api/v1/me/students:
++    x-maquette-added: true
++    get:
++      tags:
++      - Planning et flotte
++      operationId: listMyStudents
++      summary: Consulter mes élèves
++      description: Une ligne par inscription ayant au moins une séance avec le moniteur connecté, quelle que soit sa date.
++      x-phase: MVP
++      x-actors:
++      - MONITEUR
++      parameters:
++      - $ref: '#/components/parameters/Page'
++      - $ref: '#/components/parameters/Size'
++      - $ref: '#/components/parameters/Sort'
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/InstructorStudentPage'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
 +  # AJOUT MAQUETTE : page Contact (08) – formulaire « Envoyer le message »
 +  /api/v1/public/contact-messages:
 +    x-maquette-added: true
@@ -253,7 +282,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
    /api/v1/public/licence-categories:
      get:
        tags:
-@@ -332,6 +494,59 @@
+@@ -332,6 +523,59 @@
          required: false
          schema:
            $ref: '#/components/schemas/LicenceCode'
@@ -313,7 +342,35 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - $ref: '#/components/parameters/Page'
        - $ref: '#/components/parameters/Size'
        - $ref: '#/components/parameters/Sort'
-@@ -2191,6 +2406,13 @@
+@@ -947,10 +1191,13 @@
+       - Organisation et accès
+       operationId: createAssignment
+       summary: Affecter un membre du personnel
+-      description: Seul le super-gérant peut nommer un GERANT.
++      description: Réservé au super-gérant. Un moniteur n’a qu’une affectation active, sur un seul site.
++      # ÉCART ARBITRÉ : C-01 : affectations réservées au super-gérant (décision 1)
++      x-maquette-changed:
++        description: 'C-01 : un moniteur n’a qu’un site (décision 1)'
++        x-actors: 'C-01 : affectations réservées au super-gérant (décision 1)'
+       x-phase: MVP
+       x-actors:
+-      - GERANT
+       - SUPER_GERANT
+       x-requirements:
+       - SG-003
+@@ -985,7 +1232,10 @@
+         '404':
+           $ref: '#/components/responses/E404'
+         '409':
+-          description: 'Conflit avec l’état actuel. Codes : `ASSIGNMENT_ALREADY_EXISTS`.'
++          description: 'Conflit avec l’état actuel. Codes : `ASSIGNMENT_ALREADY_EXISTS`, `INSTRUCTOR_ALREADY_ASSIGNED`.'
++          # ÉCART ARBITRÉ : C-01 : refus d’une seconde affectation active d’un moniteur (décision 1)
++          x-maquette-changed:
++            description: 'C-01 : refus d’une seconde affectation active d’un moniteur (décision 1)'
+           content:
+             application/problem+json:
+               schema:
+@@ -2191,6 +2441,13 @@
          required: false
          schema:
            $ref: '#/components/schemas/FileStatus'
@@ -327,7 +384,182 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - $ref: '#/components/parameters/Page'
        - $ref: '#/components/parameters/Size'
        - $ref: '#/components/parameters/Sort'
-@@ -5634,7 +5856,10 @@
+@@ -2394,50 +2651,9 @@
+               schema:
+                 $ref: '#/components/schemas/Problem'
+   /api/v1/enrollments/{enrollmentId}/instructor:
+-    put:
+-      tags:
+-      - Inscription
+-      operationId: assignInstructor
+-      summary: Affecter un moniteur à l’élève
+-      x-phase: MVP
+-      x-actors:
+-      - GERANT
+-      x-requirements:
+-      - GER-002
+-      parameters:
+-      - name: enrollmentId
+-        in: path
+-        required: true
+-        schema:
+-          type: string
+-          format: uuid
+-      requestBody:
+-        required: true
+-        content:
+-          application/json:
+-            schema:
+-              $ref: '#/components/schemas/InstructorAssignment'
+-      responses:
+-        '200':
+-          description: Succès.
+-          content:
+-            application/json:
+-              schema:
+-                $ref: '#/components/schemas/Enrollment'
+-        '400':
+-          $ref: '#/components/responses/E400'
+-        '401':
+-          $ref: '#/components/responses/E401'
+-        '403':
+-          $ref: '#/components/responses/E403'
+-        '404':
+-          $ref: '#/components/responses/E404'
+-        '422':
+-          description: 'Règle métier non respectée. Codes : `INSTRUCTOR_NOT_QUALIFIED`.'
+-          content:
+-            application/problem+json:
+-              schema:
+-                $ref: '#/components/schemas/Problem'
++    # ÉCART ARBITRÉ : C-07 : `assignInstructor` retiré, aucun moniteur permanent (décision 4)
++    x-maquette-changed:
++      put: 'C-07 : aucun moniteur permanent (décision 4)'
+   /api/v1/enrollments/{enrollmentId}/contract:
+     get:
+       tags:
+@@ -4265,6 +4481,42 @@
+           $ref: '#/components/responses/E403'
+         '404':
+           $ref: '#/components/responses/E404'
++  # AJOUT MAQUETTE : C-20 : flotte de tous les sites de l’organisation (décision 9) ; état, transfert et désactivation attendent P-15
++  /api/v1/organizations/{organizationId}/vehicles:
++    x-maquette-added: true
++    get:
++      tags:
++      - Planning et flotte
++      operationId: listOrganizationVehicles
++      summary: Lister les véhicules de mon organisation
++      x-phase: MVP
++      x-actors:
++      - SUPER_GERANT
++      parameters:
++      - name: organizationId
++        in: path
++        required: true
++        schema:
++          type: string
++          format: uuid
++      - $ref: '#/components/parameters/Page'
++      - $ref: '#/components/parameters/Size'
++      - $ref: '#/components/parameters/Sort'
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/VehiclePage'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++        '404':
++          $ref: '#/components/responses/E404'
+   /api/v1/sites/{siteId}/vehicles:
+     get:
+       tags:
+@@ -4308,9 +4560,12 @@
+       - Planning et flotte
+       operationId: createVehicle
+       summary: Enregistrer un véhicule
++      # ÉCART ARBITRÉ : C-19 : parc administré par le super-gérant (décision 9)
++      x-maquette-changed:
++        x-actors: 'C-19 : parc administré par le super-gérant (décision 9)'
+       x-phase: MVP
+       x-actors:
+-      - GERANT
++      - SUPER_GERANT
+       x-requirements:
+       - GER-012
+       parameters:
+@@ -4353,9 +4608,12 @@
+       - Planning et flotte
+       operationId: updateVehicle
+       summary: Modifier un véhicule
++      # ÉCART ARBITRÉ : C-19 : parc administré par le super-gérant (décision 9)
++      x-maquette-changed:
++        x-actors: 'C-19 : parc administré par le super-gérant (décision 9)'
+       x-phase: MVP
+       x-actors:
+-      - GERANT
++      - SUPER_GERANT
+       x-requirements:
+       - GER-012
+       parameters:
+@@ -4428,6 +4686,49 @@
+         '404':
+           $ref: '#/components/responses/E404'
+   /api/v1/vehicles/{vehicleId}/unavailabilities:
++    # AJOUT MAQUETTE : C-21 : lire les indisponibilités d’un véhicule (décision 9)
++    get:
++      x-maquette-added: true
++      tags:
++      - Planning et flotte
++      operationId: listVehicleUnavailabilities
++      summary: Lister les indisponibilités d’un véhicule
++      description: De la plus proche à la plus lointaine. `from` écarte celles qui sont terminées à cet instant.
++      x-phase: MVP
++      x-actors:
++      - GERANT
++      - SUPER_GERANT
++      parameters:
++      - name: vehicleId
++        in: path
++        required: true
++        schema:
++          type: string
++          format: uuid
++      - name: from
++        in: query
++        required: false
++        schema:
++          type: string
++          format: date-time
++      - $ref: '#/components/parameters/Page'
++      - $ref: '#/components/parameters/Size'
++      - $ref: '#/components/parameters/Sort'
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/UnavailabilityPage'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++        '404':
++          $ref: '#/components/responses/E404'
+     post:
+       tags:
+       - Planning et flotte
+@@ -5634,7 +5935,10 @@
        tags:
        - Formation pratique
        operationId: createEvaluation
@@ -339,7 +571,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        x-phase: APRES_MVP
        x-actors:
        - MONITEUR
-@@ -5670,7 +5895,10 @@
+@@ -5670,7 +5974,10 @@
          '404':
            $ref: '#/components/responses/E404'
          '409':
@@ -351,7 +583,17 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
            content:
              application/problem+json:
                schema:
-@@ -7203,6 +7431,33 @@
+@@ -6771,6 +7078,9 @@
+         '400':
+           $ref: '#/components/responses/E400'
+ components:
++  # ÉCART ARBITRÉ : C-07 : schéma de l’opération retirée `assignInstructor` (décision 4)
++  x-maquette-changed:
++    schemas/InstructorAssignment: 'C-07 : opération retirée (décision 4)'
+   securitySchemes:
+     kernelJwt:
+       type: http
+@@ -7203,6 +7513,33 @@
          reviewCount:
            type: integer
            format: int32
@@ -385,7 +627,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      PublicSite:
        type: object
        required:
-@@ -7248,6 +7503,85 @@
+@@ -7248,6 +7585,85 @@
          reviewCount:
            type: integer
            format: int32
@@ -471,7 +713,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Installment:
        type: object
        required:
-@@ -7343,6 +7677,24 @@
+@@ -7343,6 +7759,24 @@
          validUntil:
            type: string
            format: date-time
@@ -496,7 +738,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        description: totalPrice est le montant dû à la souscription. Si examFeeIncluded est faux, examFee est un coût
          à prévoir en plus.
      PublicReview:
-@@ -7461,6 +7813,53 @@
+@@ -7461,6 +7895,53 @@
          email:
            type: string
            format: email
@@ -550,7 +792,17 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Organization:
        type: object
        required:
-@@ -8289,6 +8688,10 @@
+@@ -8259,6 +8740,9 @@
+           type: string
+           format: uuid
+     Enrollment:
++      # ÉCART ARBITRÉ : C-07 : aucun moniteur permanent (décision 4)
++      x-maquette-changed:
++        properties/instructor: 'C-07 : aucun moniteur permanent (décision 4)'
+       type: object
+       required:
+       - id
+@@ -8289,6 +8773,10 @@
          quoteId:
            type: string
            format: uuid
@@ -561,7 +813,107 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          licenceCategory:
            $ref: '#/components/schemas/LicenceCode'
          status:
-@@ -10197,7 +10600,10 @@
+@@ -8297,8 +8785,6 @@
+           $ref: '#/components/schemas/FileStatus'
+         fileDecisionReason:
+           type: string
+-        instructor:
+-          $ref: '#/components/schemas/PersonRef'
+         createdAt:
+           type: string
+           format: date-time
+@@ -8414,14 +8900,6 @@
+         reason:
+           type: string
+       description: reason est obligatoire pour INCOMPLETE.
+-    InstructorAssignment:
+-      type: object
+-      required:
+-      - instructorId
+-      properties:
+-        instructorId:
+-          type: string
+-          format: uuid
+     Contract:
+       type: object
+       required:
+@@ -9700,6 +10178,75 @@
+         totalItems:
+           type: integer
+           format: int64
++    # AJOUT MAQUETTE : C-21 : indisponibilités d’un véhicule
++    UnavailabilityPage:
++      x-maquette-added: true
++      type: object
++      required:
++      - items
++      - page
++      - size
++      - totalItems
++      properties:
++        items:
++          type: array
++          items:
++            $ref: '#/components/schemas/Unavailability'
++        page:
++          type: integer
++          format: int32
++        size:
++          type: integer
++          format: int32
++        totalItems:
++          type: integer
++          format: int64
++    # AJOUT MAQUETTE : C-10 : élève d’un moniteur
++    InstructorStudent:
++      x-maquette-added: true
++      type: object
++      required:
++      - enrollmentId
++      - student
++      - licenceCategory
++      properties:
++        enrollmentId:
++          type: string
++          format: uuid
++        student:
++          $ref: '#/components/schemas/PersonRef'
++        licenceCategory:
++          $ref: '#/components/schemas/LicenceCode'
++        lastLessonAt:
++          type: string
++          format: date-time
++        nextLessonAt:
++          type: string
++          format: date-time
++      description: lastLessonAt et nextLessonAt ne comptent que les séances du moniteur connecté ; elles sont absentes s’il n’y en a pas.
++    # AJOUT MAQUETTE : C-10 : élèves d’un moniteur
++    InstructorStudentPage:
++      x-maquette-added: true
++      type: object
++      required:
++      - items
++      - page
++      - size
++      - totalItems
++      properties:
++        items:
++          type: array
++          items:
++            $ref: '#/components/schemas/InstructorStudent'
++        page:
++          type: integer
++          format: int32
++        size:
++          type: integer
++          format: int32
++        totalItems:
++          type: integer
++          format: int64
+     VehiclePage:
+       type: object
+       required:
+@@ -10197,7 +10744,10 @@
            type: number
            format: double
            minimum: 0
@@ -573,7 +925,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          traffic:
            type: number
            format: double
-@@ -10207,10 +10613,16 @@
+@@ -10207,10 +10757,16 @@
            type: number
            format: double
            minimum: 0
@@ -592,7 +944,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      EvaluationCorrection:
        type: object
        required:
-@@ -10223,7 +10635,10 @@
+@@ -10223,7 +10779,10 @@
            type: number
            format: double
            minimum: 0
@@ -604,7 +956,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          traffic:
            type: number
            format: double
-@@ -10233,7 +10648,10 @@
+@@ -10233,7 +10792,10 @@
            type: number
            format: double
            minimum: 0
@@ -616,7 +968,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          observations:
            type: string
          reason:
-@@ -10264,7 +10682,10 @@
+@@ -10264,7 +10826,10 @@
            type: number
            format: double
            minimum: 0
@@ -628,7 +980,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          traffic:
            type: number
            format: double
-@@ -10274,7 +10695,10 @@
+@@ -10274,7 +10839,10 @@
            type: number
            format: double
            minimum: 0
@@ -640,7 +992,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          total:
            type: number
            format: double
-@@ -10285,7 +10709,10 @@
+@@ -10285,7 +10853,10 @@
          evaluatedAt:
            type: string
            format: date-time

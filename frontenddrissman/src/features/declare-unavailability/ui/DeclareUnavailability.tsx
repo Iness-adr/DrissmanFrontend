@@ -2,15 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ApiError, cancelUnavailability, createInstructorUnavailability, createVehicleUnavailability, toApiError, type Unavailability } from "@/shared/api";
-import { doualaToIso, formatSlot, useHydrated } from "@/shared/lib";
-import { Alert, ApiErrorPanel, Button, Field, pageStyles as styles } from "@/shared/ui";
+import { ApiError, createInstructorUnavailability, createVehicleUnavailability, toApiError, type Unavailability } from "@/shared/api";
+import { doualaToIso, useHydrated } from "@/shared/lib";
+import { ApiErrorPanel, Button, Field, pageStyles as styles } from "@/shared/ui";
+import { UnavailabilityCard } from "./UnavailabilityCard";
 
 type Target = { kind: "instructor" | "vehicle"; id: string };
 
 /**
- * createInstructorUnavailability, createVehicleUnavailability, cancelUnavailability – GER-012.
- * Le contrat n'offre aucune liste : seules les indisponibilités créées ici peuvent être annulées.
+ * createInstructorUnavailability, createVehicleUnavailability – GER-012.
+ * Celles d'un véhicule sont relues par la page. Le contrat ne liste pas celles d'un moniteur : seules
+ * les indisponibilités créées ici peuvent être annulées (lot 5).
  */
 export function DeclareUnavailability({ target }: { target: Target }) {
   const router = useRouter();
@@ -20,13 +22,21 @@ export function DeclareUnavailability({ target }: { target: Target }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [created, setCreated] = useState<Unavailability[]>([]);
+  const [done, setDone] = useState(false);
   const bind = (key: keyof typeof values) => ({ value: values[key], onChange: (event: { target: { value: string } }) => setValues(current => ({ ...current, [key]: event.target.value })) });
 
-  async function attempt(action: () => Promise<void>) {
+  async function send(body: { startsAt: string; endsAt: string; reason: string }) {
     setPending(true);
     setError(null);
+    setDone(false);
     try {
-      await action();
+      if (target.kind === "vehicle") {
+        await createVehicleUnavailability({ path: { vehicleId: target.id }, body });
+      } else {
+        const { data } = await createInstructorUnavailability({ path: { instructorId: target.id }, body });
+        setCreated(current => [...current, data]);
+      }
+      setDone(true);
       router.refresh();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught : toApiError(undefined, 0));
@@ -42,11 +52,7 @@ export function DeclareUnavailability({ target }: { target: Target }) {
     const endsAt = doualaToIso(values.to, values.toTime);
     if (endsAt <= startsAt) return setInvalid("La fin doit suivre le début.");
     setInvalid(null);
-    const body = { startsAt, endsAt, reason: values.reason.trim() };
-    void attempt(async () => {
-      const { data } = target.kind === "vehicle" ? await createVehicleUnavailability({ path: { vehicleId: target.id }, body }) : await createInstructorUnavailability({ path: { instructorId: target.id }, body });
-      setCreated(current => [...current, data]);
-    });
+    void send({ startsAt, endsAt, reason: values.reason.trim() });
   }
 
   return (
@@ -54,6 +60,7 @@ export function DeclareUnavailability({ target }: { target: Target }) {
       <form onSubmit={submit} noValidate aria-label="Déclarer une indisponibilité" className={styles.list}>
         {error ? <ApiErrorPanel error={error} onRetry={() => router.refresh()} /> : null}
         {invalid ? <p role="alert">{invalid}</p> : null}
+        {done ? <p role="status">Indisponibilité enregistrée.</p> : null}
         <div className={styles.row}>
           <Field label="Du" type="date" {...bind("from")} />
           <Field label="Heure de début" type="time" {...bind("fromTime")} />
@@ -66,38 +73,7 @@ export function DeclareUnavailability({ target }: { target: Target }) {
         </Button>
       </form>
       {created.map(item => (
-        <Alert key={item.id} variant={item.impactedLessons.length > 0 ? "warning" : "success"} title="Indisponibilité enregistrée">
-          <p>
-            {formatSlot(item)} • {item.reason}
-          </p>
-          {item.impactedLessons.length > 0 ? (
-            <>
-              <p>Séances touchées, à replanifier :</p>
-              <ul>
-                {item.impactedLessons.map(lesson => (
-                  <li key={lesson.id}>
-                    <a href={`/gerant/planning/${lesson.id}`}>
-                      {lesson.student.displayName}, {formatSlot(lesson)}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p>Aucune séance touchée.</p>
-          )}
-          <Button
-            variant="tertiary"
-            onClick={() =>
-              void attempt(async () => {
-                await cancelUnavailability({ path: { unavailabilityId: item.id } });
-                setCreated(current => current.filter(other => other.id !== item.id));
-              })
-            }
-          >
-            Annuler cette indisponibilité
-          </Button>
-        </Alert>
+        <UnavailabilityCard key={item.id} item={item} manage onCancelled={() => setCreated(current => current.filter(other => other.id !== item.id))} />
       ))}
     </div>
   );

@@ -147,9 +147,9 @@ Les écrans reprennent les maquettes de `docs/maquettes/` (index : `docs/maquett
 |---|---|
 | **Élève** `/eleve` | tableau de bord (heures effectuées, compétences, échéancier), suivi du dossier et des pièces (remplacement d'une pièce refusée), contrat, quotas en minutes, historique des paiements et reçus, planning en lecture, signalement d'absence avec justificatif |
 | **Secrétaire** `/secretaire` | repères, liste des dossiers (recherche, onglets à compteurs), fiche avec décision pièce par pièce, décision sur le dossier, activation de l'inscription |
-| **Gérant** `/gerant` | courbe des paiements sur six mois, impayés, planning, flotte, offres (création, modification, publication), personnel et rôles, affectation des moniteurs, absences, suivi des paiements |
-| **Moniteur** `/moniteur` | accueil, planning à la semaine, séance (démarrer, terminer, absence), notes sur 6, 8 et 6, quotas des élèves, indisponibilités |
-| **Super-gérant** `/super-gerant` | tableau de bord du réseau, sites (ajout), personnel par site |
+| **Gérant** `/gerant` | courbe des paiements sur six mois, impayés, planning, flotte, offres (création, modification, publication), fiche du site (adresse, contacts, horaires), occupation et indisponibilités des véhicules, équipe du site, absences, suivi des paiements |
+| **Moniteur** `/moniteur` | accueil, planning à la semaine, séance (démarrer, terminer, absence), notes sur 6, 8 et 6, ses élèves et leurs heures, son site et ses permis enseignés |
+| **Super-gérant** `/super-gerant` | tableau de bord du réseau, sites (ajout, fiche détaillée), personnel de tout le réseau (affectation, révocation), flotte (ajout, modification) |
 | **Super-administrateur** `/admin` | supervision, demandes d'intégration des auto-écoles (décision motivée), utilisateurs et rôles de plateforme, modération des avis, commissions |
 | **Commun** | profil et photo, notifications (« tout marquer comme lu »), connexion, déconnexion, choix du site actif |
 
@@ -169,17 +169,17 @@ Il y a **deux fichiers**, dans `docs/api/` :
 | Fichier | Rôle |
 |---|---|
 | `drissman-openapi.yaml` | **Contrat officiel** publié par l'équipe backend (version 1.0.0-rc.1, 164 opérations). **Ne jamais le modifier.** |
-| `drissman-openapi.maquette.yaml` | **Contrat de travail** : copie de l'officiel plus **les ajouts nécessaires pour coller aux maquettes** (170 opérations). Le code est généré depuis celui-ci. |
+| `drissman-openapi.maquette.yaml` | **Contrat de travail** : copie de l'officiel, **les ajouts nécessaires** aux maquettes et aux arbitrages, et les écarts arbitrés (172 opérations). Le code est généré depuis celui-ci. |
 | `drissman-endpoints.md` | Résumé lisible des endpoints |
 
 Règles :
-- On **ajoute** seulement : jamais de suppression ni de renommage de ce qui vient de l'officiel (un test, `tests/maquette-contract.test.ts`, le vérifie).
+- Ce qui vient de l'officiel ne change que si un arbitrage validé l'impose : l'écart porte alors `x-maquette-changed` et une référence C-xx décrite dans `docs/API-DEMANDES.md` (un test, `tests/maquette-contract.test.ts`, le vérifie).
 - Chaque ajout porte le commentaire `# AJOUT MAQUETTE : <écran> – <raison>` et la propriété `x-maquette-added: true`.
 - Dans le code, tout appel à une opération ajoutée porte `// maquette-only : absent du contrat officiel`.
 - Le client est généré par `npm run generate:api` dans `src/shared/api/generated` (**ne jamais l'éditer à la main** ; `npm run check:generated` détecte toute dérive).
 - Le mode d'emploi du client est dans `docs/API-USAGE.md`.
 
-### Les six opérations ajoutées au contrat officiel
+### Les neuf opérations ajoutées au contrat officiel
 
 | Opération | Écran | Rôle |
 |---|---|---|
@@ -189,6 +189,11 @@ Règles :
 | `GET /me/organizations` (`listMyOrganizations`) | suivi de demande | le demandeur n'est pas encore super-gérant |
 | `POST /public/contact-messages` (`createContactMessage`) | contact | formulaire public |
 | `POST /me/notifications/read-all` (`markAllNotificationsRead`) | notifications | « tout marquer comme lu » |
+| `GET /me/students` (`listMyStudents`) | élèves du moniteur | liste déduite de ses séances |
+| `GET /organizations/{organizationId}/vehicles` (`listOrganizationVehicles`) | flotte du super-gérant | véhicules de tous les sites |
+| `GET /vehicles/{vehicleId}/unavailabilities` (`listVehicleUnavailabilities`) | page d'un véhicule | indisponibilités, pour les voir et les annuler |
+
+Opération retirée : `PUT /enrollments/{enrollmentId}/instructor` (`assignInstructor`), un élève n'ayant plus de moniteur permanent.
 
 ### Paramètres et champs ajoutés
 Filtres de `GET /public/sites` (`minRating`, `verified`, `installments`, `maxPrice`, `examFeeIncluded`, `openNow`, `licenceCategories`, nouveaux tris) ; champs de `PublicSiteSummary` / `PublicSite` / `PublicOffer` (photos, description, prix de départ, répartition des avis, équipe, véhicules, FAQ…) ; `q` sur `GET /sites/{siteId}/enrollments` ; `Enrollment.offerName` ; `OrganizationCreate.planCode`.
@@ -224,7 +229,7 @@ Fichiers (`scripts/`), tous écrits pour ce projet :
 | `fake-notifications.mjs` | qui est prévenu, et de quoi |
 | `fake-enrollment.mjs` | devis, inscription, pièces, paiement, reçus, quotas, contrat, séances, absences |
 | `fake-account.mjs` | profil, photo, notifications |
-| `fake-manager.mjs` | offres, planning, flotte, personnel, activation |
+| `fake-manager.mjs` | fiche du site, offres, planning, flotte, personnel, activation |
 | `fake-instructor.mjs` | élèves, séances, exécution, notes |
 | `fake-admin.mjs` | réseau du super-gérant et supervision du super-administrateur |
 | `fake-school.mjs` | forfaits et demande d'inscription d'une auto-école |
@@ -235,7 +240,7 @@ Pour suivre un parcours entier, ouvrir deux fenêtres (dont une privée) avec de
 
 1. **Nouvel élève** : choisir une offre de l'« Auto-école Démo – Akwa », déposer les pièces, soumettre, payer le premier versement.
 2. **Secrétaire** : valider les pièces, puis déclarer le dossier complet.
-3. **Gérant** : affecter un moniteur, valider l'inscription, planifier une séance.
+3. **Gérant** : valider l'inscription, planifier une séance en choisissant le moniteur.
 4. **Moniteur** : retrouver la séance ; la démarrer, saisir les notes, puis la terminer.
 5. **Nouvel élève** : retrouver la séance, les heures, les notes et les notifications.
 
@@ -267,7 +272,6 @@ Tout ce qui suit **fonctionne à l'écran mais n'existe pas pour de vrai**. À n
 | **Progression de l'élève** | calculée côté interface (minutes effectuées sur minutes achetées) | à confirmer avec le backend |
 | **Répartition par ville (super-gérant)** | calculée depuis les inscriptions actives des sites | opération dédiée |
 | **Courbe des six mois du gérant** | un appel `getSiteDashboard` par mois | une série mensuelle en un appel |
-| **« Élèves à encadrer » du moniteur** | déduit des séances à venir | liste des élèves d'un moniteur |
 | **Fonds de carte** | OpenStreetMap public (usage léger seulement) | fournisseur de tuiles adapté au trafic |
 
 ---
@@ -284,17 +288,16 @@ Tout ce qui suit **fonctionne à l'écran mais n'existe pas pour de vrai**. À n
 7. **Déploiement** : `.yowyob/project.yaml` indique `pathPrefix: /DrissmanFrontend` mais `next.config.ts` n'a pas de `basePath`. À trancher (redirections et cookies concernés).
 
 ### Équipe backend
-**Fournir l'URL réelle** (`DRISSMAN_API_URL`) et **implémenter les six opérations ajoutées** (voir `docs/API-DEMANDES.md`), puis répondre à ces questions, regroupées par sujet.
+**Fournir l'URL réelle** (`DRISSMAN_API_URL`) et **implémenter les neuf opérations ajoutées** (voir `docs/API-DEMANDES.md`), puis répondre à ces questions, regroupées par sujet.
 
 *Contrat et opérations manquantes*
 - Notifications : une opération pour marquer comme lue (`markAllNotificationsRead`), un lien et une catégorie par notification, un niveau d'importance.
 - Un demandeur d'auto-école doit pouvoir **déposer et relire ses pièces** (`uploadOrganizationDocument`, `listOrganizationDocuments`, `getOrganization` sont réservés au super-gérant, rôle obtenu seulement après approbation). Quelles pièces sont exigées ?
-- Une **liste des élèves d'un moniteur**.
 - Une **série mensuelle** pour le tableau de bord du gérant.
 - Le **nom** de la personne dans `listRoleAssignments` (l'interface affiche aujourd'hui les 8 premiers caractères de l'identifiant).
 - Les **noms des sites** dans `assignments` (aujourd'hui seulement des identifiants ; le moniteur et l'élève voient « Site 1 »).
 - Le nom de l'offre et la date de séance dans les listes du secrétariat ; une recherche par nom de candidat.
-- Retrouver le compte d'une personne à affecter ; lire les indisponibilités existantes.
+- Retrouver le compte d'une personne à affecter ; lire les indisponibilités existantes d'un moniteur.
 - L'état d'un véhicule (actif ou en maintenance).
 - Les valeurs de `permissions` dans `GET /me/context` (le contrat ne les énumère pas : le menu dépend donc du rôle et de la phase seulement).
 
@@ -329,7 +332,7 @@ Tout ce qui suit **fonctionne à l'écran mais n'existe pas pour de vrai**. À n
 
 - **Brancher le vrai backend et le vrai Kernel** dès qu'ils sont disponibles, puis retirer le faux fournisseur et les faux serveurs de la configuration de production.
 - **Fonctionnalités proposées, non construites, accord attendu** (détail dans `docs/DECISIONS.md`) : appel ou WhatsApp depuis la fiche, « Itinéraire », repère mis en évidence au survol, différences surlignées dans le comparateur, bouton « Souscrire » fixé sur mobile, filtres actifs en étiquettes, recherche par nom d'auto-école, favoris.
-- **Phases futures** : les écrans de `SEMESTRE_2` (examens, flotte globale, avis complets) et la messagerie.
+- **Phases futures** : les écrans de `SEMESTRE_2` (examens, avis complets) et la messagerie.
 - **Remplacer les contenus provisoires** : photos, coordonnées, textes fixes, FAQ (voir le tableau « Ce qui est simulé »).
 - **Politique de confidentialité** : le navigateur des visiteurs charge les fonds de carte chez OpenStreetMap, qui reçoit leur adresse IP.
 - **Content Security Policy renforcée** : elle garde `'unsafe-inline'` pour les scripts (voir Sécurité). Un nonce par requête demanderait de faire passer toutes les pages par `proxy.ts`.
@@ -389,7 +392,7 @@ Aucun secret n'est dans le dépôt : seul `.env.example` est suivi.
 
 ## Qualité et vérification automatique
 
-`npm run verify` enchaîne lint, types, dérive du code généré, tests unitaires, build et tests de bout en bout. Dernier résultat complet (21/12/2026) : lint sans erreur (3 avertissements `<img>`), 383 tests unitaires et 99 tests de bout en bout réussis, 1 ignoré.
+`npm run verify` enchaîne lint, types, dérive du code généré, tests unitaires, build et tests de bout en bout. Dernier résultat complet (31/12/2026, lot 3) : lint sans erreur (3 avertissements `<img>`), 448 tests unitaires et 111 tests de bout en bout réussis, 1 ignoré.
 
 La CI GitHub (`.github/workflows/ci.yml`) exécute `npm ci` puis `npm run verify` à chaque envoi sur `main` et à chaque demande de fusion. Le déploiement (`deploy.yml`) ne tourne que sur le dépôt officiel de `yowyob`.
 

@@ -21,6 +21,7 @@ export const ERROR_MESSAGES: Record<BusinessErrorCode, string> = {
   IMPORT_HAS_ANOMALIES: "L’import contient des anomalies à corriger.",
   INSTALLMENTS_TOTAL_MISMATCH: "Le total des échéances ne correspond pas au montant attendu.",
   INSTALLMENT_ALREADY_PAID: "Cette échéance est déjà payée.",
+  INSTRUCTOR_ALREADY_ASSIGNED: "Ce moniteur est déjà affecté à un site. Révoquez cette affectation avant d’en créer une autre.",
   INSTRUCTOR_NOT_QUALIFIED: "Ce moniteur n’est pas qualifié pour cette catégorie de permis.",
   INSUFFICIENT_QUOTA: "Le quota d’heures restant est insuffisant.",
   INVALID_STATUS_TRANSITION: "Cette action n’est plus possible dans l’état actuel. Rechargez la page.",

@@ -101,25 +101,23 @@ test("publication d'une offre, puis activation d'une inscription", async ({ page
 
   await page.goto("/gerant/inscriptions");
   await page.getByRole("link", { name: "Chantal Mbarga" }).click();
-  await page.getByLabel("Moniteur référent").selectOption({ label: "Paul Kamga" });
-  await page.getByRole("button", { name: "Affecter le moniteur" }).click();
-  await expect(page.getByRole("status")).toContainText("Moniteur affecté");
+  // Aucun moniteur permanent sur une inscription (décision 4).
+  await expect(page.getByRole("heading", { name: "Pièces" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Moniteur" })).toHaveCount(0);
   await page.getByRole("button", { name: "Valider l’inscription" }).click();
   await expect(page.getByRole("button", { name: "Valider l’inscription" })).toHaveCount(0);
 });
 
-test("véhicule en double, maintenance et disponibilités", async ({ page }) => {
+test("véhicule : consultation, maintenance listée puis annulée, disponibilités d'un moniteur", async ({ page }) => {
   test.slow();
   await signInAsManager(page);
   await page.goto("/gerant/flotte");
-  const add = page.getByRole("form", { name: "Ajouter un véhicule" });
-  await expect(add.getByRole("button", { name: "Ajouter le véhicule" })).toBeEnabled();
-  await add.getByLabel("Immatriculation").fill("LT-001-AA");
-  await add.getByLabel("B", { exact: true }).check();
-  await add.getByRole("button", { name: "Ajouter le véhicule" }).click();
-  await expect(alert(page)).toContainText("immatriculation est déjà enregistrée");
-
+  await expect(page.getByRole("listitem", { name: "LT-001-AA" })).toContainText("Disponible");
+  // Le parc est administré par le super-gérant (décision 9).
+  await expect(page.getByRole("button", { name: "Ajouter le véhicule" })).toHaveCount(0);
   await page.getByRole("link", { name: "LT-001-AA" }).click();
+  await expect(page.getByRole("heading", { name: "Occupation" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enregistrer le véhicule" })).toHaveCount(0);
   const off = page.getByRole("form", { name: "Déclarer une indisponibilité" });
   await expect(off.getByRole("button")).toBeEnabled();
   await off.getByLabel("Du", { exact: true }).fill(tomorrow());
@@ -127,8 +125,14 @@ test("véhicule en double, maintenance et disponibilités", async ({ page }) => 
   await off.getByLabel("Motif").fill("Vidange");
   await off.getByRole("button", { name: "Déclarer l’indisponibilité" }).click();
   await expect(page.getByText("Séances touchées, à replanifier :")).toBeVisible();
+  // Relue après rechargement, puis annulée.
+  await page.reload();
+  await expect(page.getByText("Indisponible : Vidange")).toBeVisible();
+  await page.getByRole("button", { name: /^Annuler cette indisponibilité : Vidange/ }).click();
+  await expect(page.getByText("Indisponible : Vidange")).toHaveCount(0);
 
   await page.goto("/gerant/personnel");
+  await expect(page.getByRole("button", { name: "Affecter" })).toHaveCount(0);
   await page.getByRole("link", { name: "Disponibilités de Paul Kamga" }).click();
   await expect(page.getByRole("button", { name: "Ajouter une plage" })).toBeEnabled();
   await page.getByRole("button", { name: "Ajouter une plage" }).click();
@@ -136,12 +140,35 @@ test("véhicule en double, maintenance et disponibilités", async ({ page }) => 
   await expect(page.getByRole("status")).toContainText("Disponibilités enregistrées");
 });
 
+test("fiche du site : le gérant change les horaires et le téléphone", async ({ page }) => {
+  await signInAsManager(page);
+  await page.goto("/gerant/site");
+  const form = page.getByRole("form", { name: "Modifier la fiche du site" });
+  const save = form.getByRole("button", { name: "Enregistrer la fiche" });
+  await expect(save).toBeEnabled();
+  await expect(form.getByLabel("Nom du site")).toHaveCount(0);
+  await form.getByLabel("Téléphone").fill("+237611111111");
+  await form.getByLabel("Fin de la plage 1", { exact: true }).fill("07:00");
+  await save.click();
+  await expect(form.getByRole("alert")).toContainText("début antérieur");
+  await form.getByLabel("Fin de la plage 1", { exact: true }).fill("18:30");
+  await save.click();
+  await expect(form.getByRole("status")).toContainText("Fiche enregistrée");
+  // Un second enregistrement part de la nouvelle version.
+  await form.getByLabel("Ville").fill("Douala 2");
+  await save.click();
+  await expect(form.getByRole("status")).toContainText("Fiche enregistrée");
+  await page.reload();
+  await expect(form.getByLabel("Téléphone")).toHaveValue("+237611111111");
+  await expect(form.getByLabel("Fin de la plage 1", { exact: true })).toHaveValue("18:30");
+});
+
 for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", { width: 1280, height: 900 }]] as const) {
   test(`accessibilité de l’espace gérant (${name})`, async ({ page }) => {
     test.slow();
     await page.setViewportSize(size);
     await signInAsManager(page);
-    for (const path of ["/gerant", "/gerant/finances", "/gerant/offres", "/gerant/offres/nouvelle", "/gerant/planning", "/gerant/planning/nouvelle", "/gerant/flotte", "/gerant/personnel", "/gerant/inscriptions"]) {
+    for (const path of ["/gerant", "/gerant/finances", "/gerant/offres", "/gerant/offres/nouvelle", "/gerant/planning", "/gerant/planning/nouvelle", "/gerant/flotte", "/gerant/flotte/00000000-0000-4000-8400-000000000001", "/gerant/personnel", "/gerant/site", "/gerant/inscriptions"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoViolations(page);

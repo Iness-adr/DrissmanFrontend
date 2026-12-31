@@ -60,6 +60,15 @@ describe("findDifferences", () => {
     expect(findDifferences(official, { a: { enum: ["Z"], type: "number", "x-maquette-changed": { type: reason } } })).toEqual(['supprimé : /a/enum/"X"', 'ajout non marqué : /a/enum/"Z"']);
   });
 
+  it("justifie un seul élément d'un objet enfant, et contrôle les autres", () => {
+    const parent = { properties: { x: { type: "string" }, y: { type: "string" } } };
+    const mark = (key: string) => ({ "x-maquette-changed": { [key]: "C-01 : raison" } });
+    expect(findDifferences(parent, { ...mark("properties/x"), properties: { y: { type: "string" } } })).toEqual([]);
+    expect(findDifferences(parent, { ...mark("properties/x"), properties: {} })).toEqual(["supprimé : /properties/y"]);
+    expect(findDifferences(parent, { ...mark("properties/x"), ...parent })).toEqual(["écart déclaré sans effet : /properties/x"]);
+    expect(findDifferences(parent, { ...mark("absent/x"), ...parent })).toEqual(["écart déclaré sans effet : /absent/x"]);
+  });
+
   it("refuse un écart sans référence d'arbitrage ou sans effet", () => {
     expect(findDifferences(official, { a: { enum: ["X"], type: "number", "x-maquette-changed": { type: "parce que" } } })).toEqual(["écart sans justification : /a/type"]);
     expect(findDifferences(official, { a: { enum: ["X"], type: "string", "x-maquette-changed": { type: "C-01 : raison" } } })).toEqual(["écart déclaré sans effet : /a/type"]);

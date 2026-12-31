@@ -3,9 +3,7 @@ import { EnrollmentBadges } from "@/entities/enrollment";
 import { getEnrollmentDocuments, getEnrollmentOr404 } from "@/entities/enrollment/server";
 import { DOCUMENT_LABELS } from "@/entities/offer";
 import { getAccount } from "@/entities/payment/server";
-import { getActiveInstructors } from "@/entities/staff/server";
 import { ActivateEnrollment } from "@/features/activate-enrollment";
-import { AssignInstructor } from "@/features/assign-instructor";
 import { DocumentViewer } from "@/features/view-document";
 import { formatCalendarDate, formatMoney } from "@/shared/lib";
 import { StatusBadge, dashboardStyles as styles } from "@/shared/ui";
@@ -14,7 +12,7 @@ import { latestByType } from "@/widgets/document-checklist";
 export async function ManagerEnrollmentPage({ enrollmentId }: { enrollmentId: string }) {
   const enrollment = await getEnrollmentOr404(enrollmentId);
   const submitted = enrollment.status !== "DRAFT";
-  const [documents, account, instructors] = await Promise.all([getEnrollmentDocuments(enrollment.id), submitted ? getAccount(enrollment.id) : null, getActiveInstructors(enrollment.siteId)]);
+  const [documents, account] = await Promise.all([getEnrollmentDocuments(enrollment.id), submitted ? getAccount(enrollment.id) : null]);
   return (
     <div className={styles.page}>
       <p>
@@ -47,11 +45,6 @@ export async function ManagerEnrollmentPage({ enrollmentId }: { enrollmentId: st
           </ul>
         </section>
       ) : null}
-
-      <section className={styles.panel} aria-labelledby="moniteur">
-        <h2 id="moniteur">Moniteur</h2>
-        <AssignInstructor enrollmentId={enrollment.id} current={enrollment.instructor?.id ?? ""} instructors={instructors.filter(item => item.categories.includes(enrollment.licenceCategory))} />
-      </section>
 
       {enrollment.status === "SUBMITTED" ? (
         <section className={styles.panel} aria-labelledby="validation">

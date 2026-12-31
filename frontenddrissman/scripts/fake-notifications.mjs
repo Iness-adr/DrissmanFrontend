@@ -32,7 +32,6 @@ export const tell = {
   // Paiement et activation
   paymentSettled: (world, { student }, payment, at) => notify(world, [student.id], ...(payment.status === "SUCCEEDED" ? ["Paiement confirmé", `Nous avons reçu ${amount(payment)}.`] : ["Paiement refusé", `Le paiement de ${amount(payment)} n’a pas abouti.`]), at),
   enrollmentActivated: (world, { student, offerName }, at) => notify(world, [student.id], "Inscription active", `Votre formation « ${offerName} » peut commencer.`, at),
-  instructorAssigned: (world, { instructor, student }, at) => notify(world, [instructor.id], "Nouvel élève", `${student.displayName} vous est confié(e).`, at),
   // Séances
   lessonPlanned: (world, lesson, at) => notify(world, [lesson.student.id, lesson.instructor.id], "Séance planifiée", `Conduite ${when(lesson.startsAt)}, ${lesson.meetingPoint}.`, at),
   lessonMoved: (world, lesson, before) => {

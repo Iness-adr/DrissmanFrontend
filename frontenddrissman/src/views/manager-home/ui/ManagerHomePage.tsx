@@ -113,7 +113,7 @@ export async function ManagerHomePage() {
             <Image src="/images/showcase/car-3.jpg" alt="" fill sizes="(max-width: 48rem) 100vw, 24rem" />
           </div>
           <p>
-            <Link href="/gerant/flotte">Gérer les véhicules</Link>
+            <Link href="/gerant/flotte">Voir les véhicules</Link>
           </p>
         </section>
       </div>

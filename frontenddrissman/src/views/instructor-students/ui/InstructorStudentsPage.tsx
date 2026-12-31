@@ -1,9 +1,11 @@
-import { getLessonsBetween } from "@/entities/lesson/server";
 import { QuotaGauge } from "@/entities/quota";
 import { getEnrollmentQuotas } from "@/entities/quota/server";
+import { getMyStudents } from "@/entities/staff/server";
 import { ApiError } from "@/shared/api";
-import { todayRange } from "@/shared/lib";
-import { Alert, dashboardStyles as styles, EmptyState } from "@/shared/ui";
+import { formatDateTime } from "@/shared/lib";
+import { Alert, dashboardStyles as styles, EmptyState, Pagination } from "@/shared/ui";
+
+const PAGE_SIZE = 20;
 
 async function readQuotas(enrollmentId: string) {
   try {
@@ -14,24 +16,29 @@ async function readQuotas(enrollmentId: string) {
   }
 }
 
-/** Élèves des séances des 31 prochains jours : le contrat n'a pas de liste « mes élèves ». */
-export async function InstructorStudentsPage() {
-  const range = todayRange(31);
-  const lessons = await getLessonsBetween(range.from, range.to, 0, 100);
-  const students = [...new Map(lessons.items.map(lesson => [lesson.enrollmentId, lesson.student])).entries()];
-  const quotas = await Promise.all(students.map(([enrollmentId]) => readQuotas(enrollmentId)));
+/** Un élève n'a pas de moniteur permanent : la liste vient des séances du moniteur, passées et à venir (décision 4). */
+export async function InstructorStudentsPage({ page }: { page: number }) {
+  const result = await getMyStudents(page, PAGE_SIZE);
+  const quotas = await Promise.all(result.items.map(item => readQuotas(item.enrollmentId)));
 
   return (
     <div className={styles.page}>
-      <h1>Quotas des élèves</h1>
-      <p>Élèves ayant une séance avec vous dans les 31 prochains jours.</p>
-      {students.length === 0 ? <EmptyState title="Aucun élève" description="Aucune séance planifiée sur la période." /> : null}
+      <h1>Mes élèves</h1>
+      <p>Élèves ayant au moins une séance avec vous, passée ou à venir, et leurs heures restantes.</p>
+      {result.items.length === 0 ? <EmptyState title="Aucun élève" description="Aucune séance ne vous a encore été confiée." /> : null}
       <div className={styles.two}>
-        {students.map(([enrollmentId, student], index) => {
+        {result.items.map((item, index) => {
           const balance = quotas[index];
           return (
-            <section key={enrollmentId} className={styles.panel} aria-label={student.displayName}>
-              <h2>{student.displayName}</h2>
+            <section key={item.enrollmentId} className={styles.panel} aria-label={item.student.displayName}>
+              <h2>{item.student.displayName}</h2>
+              <p>
+                Permis {item.licenceCategory}
+                <br />
+                Dernière séance avec vous : {item.lastLessonAt ? formatDateTime(item.lastLessonAt) : "aucune"}
+                <br />
+                Prochaine séance avec vous : {item.nextLessonAt ? formatDateTime(item.nextLessonAt) : "aucune"}
+              </p>
               {balance ? (
                 <>
                   <QuotaGauge label="Code" balance={balance.theory} />
@@ -44,6 +51,7 @@ export async function InstructorStudentsPage() {
           );
         })}
       </div>
+      {result.totalItems > PAGE_SIZE ? <Pagination page={page} size={PAGE_SIZE} totalItems={result.totalItems} hrefFor={target => `/moniteur/quotas?page=${target}`} /> : null}
     </div>
   );
 }

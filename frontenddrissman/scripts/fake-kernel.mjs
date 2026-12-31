@@ -9,7 +9,7 @@ import { createInstructorBackend } from "./fake-instructor.mjs";
 import { createAdminBackend } from "./fake-admin.mjs";
 import { createSchoolBackend, PLANS } from "./fake-school.mjs";
 import { money } from "./fake-finance.mjs";
-import { assignmentsOf, managedSite, PERSONAS, publicOffer, seedWorld, uuid } from "./fake-seed.mjs";
+import { assignmentsOf, PERSONAS, publicOffer, seedWorld, uuid } from "./fake-seed.mjs";
 import { refusal } from "./fake-access.mjs";
 import { createStore } from "./fake-store.mjs";
 
@@ -254,6 +254,5 @@ createServer(async (request, response) => {
   if ((await managerBackend.handle(request, url, session, send, response)) !== false) return;
   if ((await instructorBackend.handle(request, url, session, send, response)) !== false) return;
   if ((await enrollmentBackend.handle(request, url, session, send, response)) !== false) return;
-  const site = world.sites.find(item => url.pathname === `/api/v1/sites/${item.id}`);
-  return site ? send(response, 200, managedSite(site)) : problem(404, "Introuvable");
+  return problem(404, "Introuvable");
 }).listen(PORT, "127.0.0.1", () => console.log(`Faux Kernel sur http://127.0.0.1:${PORT}`));

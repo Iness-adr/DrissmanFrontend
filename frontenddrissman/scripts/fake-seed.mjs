@@ -195,14 +195,15 @@ const STAFF = [
 
 /**
  * Dossiers de départ. `days` : ancienneté de la soumission ; `paid` : rangs des échéances payées.
+ * `taughtBy` : moniteur des séances de départ. Il n'est jamais renvoyé avec le dossier : un élève n'a pas de moniteur permanent.
  * Le n° 13 a soumis son dossier il y a 42 jours : sa deuxième échéance a 12 jours de retard.
  */
 const DOSSIERS = [
-  { n: 1, who: PEOPLE.student, site: AKWA, status: "ACTIVE", fileStatus: "COMPLETE", days: 18, paid: [1], instructor: PEOPLE.instructor },
-  { n: 2, who: ["Luc", "Owona"], site: AKWA, status: "ACTIVE", fileStatus: "COMPLETE", days: 25, paid: [1, 2], instructor: PEOPLE.instructor },
-  { n: 3, who: ["Mireille", "Djomo"], site: AKWA, status: "ACTIVE", fileStatus: "COMPLETE", days: 20, paid: [1], instructor: PEOPLE.instructor },
-  { n: 4, who: ["Carine", "Moukoko"], site: AKWA, status: "ACTIVE", fileStatus: "COMPLETE", days: 15, paid: [1], instructor: PEOPLE.instructorC, category: "C" },
-  { n: 13, who: ["Boris", "Tagne"], site: AKWA, status: "ACTIVE", fileStatus: "COMPLETE", days: 42, paid: [1], instructor: PEOPLE.instructor },
+  { n: 1, who: PEOPLE.student, site: AKWA, status: "ACTIVE", fileStatus: "COMPLETE", days: 18, paid: [1], taughtBy: PEOPLE.instructor },
+  { n: 2, who: ["Luc", "Owona"], site: AKWA, status: "ACTIVE", fileStatus: "COMPLETE", days: 25, paid: [1, 2], taughtBy: PEOPLE.instructor },
+  { n: 3, who: ["Mireille", "Djomo"], site: AKWA, status: "ACTIVE", fileStatus: "COMPLETE", days: 20, paid: [1], taughtBy: PEOPLE.instructor },
+  { n: 4, who: ["Carine", "Moukoko"], site: AKWA, status: "ACTIVE", fileStatus: "COMPLETE", days: 15, paid: [1], taughtBy: PEOPLE.instructorC, category: "C" },
+  { n: 13, who: ["Boris", "Tagne"], site: AKWA, status: "ACTIVE", fileStatus: "COMPLETE", days: 42, paid: [1], taughtBy: PEOPLE.instructor },
   { n: 5, who: ["Chantal", "Mbarga"], site: AKWA, status: "SUBMITTED", fileStatus: "COMPLETE", days: 4, paid: [1] },
   { n: 6, who: ["Didier", "Fokou"], site: AKWA, status: "SUBMITTED", fileStatus: "COMPLETE", days: 3, paid: [] },
   { n: 7, who: ["Fabrice", "Nlend"], site: AKWA, status: "SUBMITTED", fileStatus: "UNDER_REVIEW", days: 1, paid: [1] },
@@ -210,9 +211,9 @@ const DOSSIERS = [
   { n: 9, who: ["Hervé", "Simo"], site: AKWA, status: "SUBMITTED", fileStatus: "INCOMPLETE", days: 5, paid: [], refused: "Photo floue.", reason: "Merci d’envoyer une nouvelle photo d’identité." },
   { n: 10, who: ["Joël", "Ateba"], site: AKWA, status: "DRAFT", fileStatus: "PENDING", days: 0, paid: [], only: ["IDENTITY_DOCUMENT"] },
   { n: 11, who: ["Inès", "Kouam"], site: AKWA, status: "REFUSED", fileStatus: "REFUSED", days: 12, paid: [], refused: "Certificat médical expiré.", refusedType: "MEDICAL_CERTIFICATE", reason: "Dossier refusé après deux relances sans réponse." },
-  { n: 21, who: ["Nadège", "Tchoua"], site: BONAMOUSSADI, status: "ACTIVE", fileStatus: "COMPLETE", days: 22, paid: [1], instructor: PEOPLE.instructorB },
+  { n: 21, who: ["Nadège", "Tchoua"], site: BONAMOUSSADI, status: "ACTIVE", fileStatus: "COMPLETE", days: 22, paid: [1], taughtBy: PEOPLE.instructorB },
   { n: 22, who: ["Olivier", "Kana"], site: BONAMOUSSADI, status: "SUBMITTED", fileStatus: "UNDER_REVIEW", days: 1, paid: [1] },
-  { n: 31, who: ["Pauline", "Essomba"], site: BASTOS, status: "ACTIVE", fileStatus: "COMPLETE", days: 28, paid: [1, 2], instructor: PEOPLE.instructorBastos }
+  { n: 31, who: ["Pauline", "Essomba"], site: BASTOS, status: "ACTIVE", fileStatus: "COMPLETE", days: 28, paid: [1, 2], taughtBy: PEOPLE.instructorBastos }
 ];
 
 /** Séances : [n, dossier, jour, début, fin, véhicule, point de rendez-vous, état]. */
@@ -277,7 +278,7 @@ export function seedWorld() {
     const refusedType = item.refused ? (item.refusedType ?? "PHOTO") : null;
     const enrollment = {
       id: uuid("8200", item.n), student, organizationId: ORGANIZATION, siteId: item.site, offerName: offer.name, offerVersionId: offer.offerVersionId, quoteId: quote.id, licenceCategory,
-      status: item.status, fileStatus: item.fileStatus, createdAt: iso(start), ...(item.reason ? { fileDecisionReason: item.reason } : {}), ...(item.instructor ? { instructor: { id: item.instructor.id, displayName: item.instructor.displayName } } : {}),
+      status: item.status, fileStatus: item.fileStatus, createdAt: iso(start), ...(item.reason ? { fileDecisionReason: item.reason } : {}),
       documents: types.map(type => ({
         id: uuid("8600", item.n * 10 + REQUIRED_DOCUMENTS.indexOf(type)), documentType: type, versionNumber: 1, fileName: `${type.toLowerCase()}.pdf`, uploadedAt: iso(start),
         ...(type === refusedType ? { status: "REFUSED", rejectionReason: item.refused } : { status: ["UNDER_REVIEW", "PENDING"].includes(item.fileStatus) ? "PENDING" : "VALID" })
@@ -305,17 +306,15 @@ export function seedWorld() {
     for (const document of enrollment.documents.filter(entry => entry.status === "REFUSED")) tell.documentRejected(world, enrollment, document, start + DAY / 2);
     if (item.fileStatus === "INCOMPLETE") tell.fileIncomplete(world, enrollment, start + DAY / 2);
     if (item.fileStatus === "COMPLETE") tell.fileComplete(world, enrollment, start + DAY / 2);
-    if (item.status === "ACTIVE") {
-      tell.enrollmentActivated(world, enrollment, start + DAY);
-      tell.instructorAssigned(world, enrollment, start + DAY);
-    }
+    if (item.status === "ACTIVE") tell.enrollmentActivated(world, enrollment, start + DAY);
   }
 
   // --- Séances, notes et absences
   for (const [n, dossier, day, from, to, vehicleIndex, meetingPoint, status] of LESSONS) {
     const enrollment = world.enrollments.get(uuid("8200", dossier));
+    const { taughtBy } = DOSSIERS.find(item => item.n === dossier);
     const vehicle = world.vehicles.find(item => item.id === uuid("8400", vehicleIndex));
-    const lesson = { id: uuid("8300", n), enrollmentId: enrollment.id, siteId: enrollment.siteId, student: enrollment.student, instructor: enrollment.instructor, vehicle: { id: vehicle.id, registration: vehicle.registration }, startsAt: iso(doualaTime(day, from)), endsAt: iso(doualaTime(day, to)), durationMinutes: (to - from) * 60, meetingPoint, status, version: 1 };
+    const lesson = { id: uuid("8300", n), enrollmentId: enrollment.id, siteId: enrollment.siteId, student: enrollment.student, instructor: { id: taughtBy.id, displayName: taughtBy.displayName }, vehicle: { id: vehicle.id, registration: vehicle.registration }, startsAt: iso(doualaTime(day, from)), endsAt: iso(doualaTime(day, to)), durationMinutes: (to - from) * 60, meetingPoint, status, version: 1 };
     if (status === "ABSENT") lesson.absenceType = "LATE_CANCELLATION";
     world.lessons.push(lesson);
     if (status === "PLANNED") tell.lessonPlanned(world, lesson, Date.now() - DAY - n * 60_000);

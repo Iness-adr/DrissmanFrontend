@@ -9,14 +9,24 @@ import { ApiErrorPanel, Button, Checkbox, Field, Select, pageStyles as styles } 
 
 type StaffRole = "MONITEUR" | "SECRETAIRE" | "GERANT";
 const STAFF_LABELS: Record<StaffRole, string> = { MONITEUR: "Moniteur", SECRETAIRE: "Secrétaire", GERANT: "Gérant" };
-const SITE_ROLES: StaffRole[] = ["MONITEUR", "SECRETAIRE"];
+const ROLES = Object.keys(STAFF_LABELS) as StaffRole[];
+const OTHER = "";
 
-/** createAssignment – ORG-003. La nomination d'un gérant est réservée au super-gérant : proposée seulement sur demande. */
-export function AddAssignment({ siteId, roles = SITE_ROLES }: { siteId: string; roles?: StaffRole[] }) {
+type Props = {
+  sites: { id: string; name: string }[];
+  /** Personnes déjà connues de l'auto-école et sans affectation active. */
+  people: { id: string; name: string }[];
+};
+
+/** createAssignment – réservé au super-gérant (décision 1). */
+export function AddAssignment({ sites, people }: Props) {
   const router = useRouter();
   const hydrated = useHydrated();
-  const [userId, setUserId] = useState("");
-  const [role, setRole] = useState<StaffRole>(roles[0] ?? "MONITEUR");
+  const [siteId, setSiteId] = useState(sites[0]?.id ?? "");
+  const [known, setKnown] = useState(OTHER);
+  const [typed, setTyped] = useState("");
+  const userId = known || typed.trim();
+  const [role, setRole] = useState<StaffRole>("GERANT");
   const [categories, setCategories] = useState<LicenceCode[]>([]);
   const [errors, setErrors] = useState<{ userId?: string; categories?: string }>({});
   const [state, setState] = useState<"idle" | "pending" | "done">("idle");
@@ -25,7 +35,7 @@ export function AddAssignment({ siteId, roles = SITE_ROLES }: { siteId: string; 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const next = {
-      ...(z.guid().safeParse(userId.trim()).success ? {} : { userId: "Identifiant attendu au format UUID." }),
+      ...(z.guid().safeParse(userId).success ? {} : { userId: "Identifiant attendu au format UUID." }),
       ...(role === "MONITEUR" && categories.length === 0 ? { categories: "Cochez au moins une catégorie pour un moniteur." } : {})
     };
     setErrors(next);
@@ -33,9 +43,10 @@ export function AddAssignment({ siteId, roles = SITE_ROLES }: { siteId: string; 
     setState("pending");
     setError(null);
     try {
-      await createAssignment({ path: { siteId }, body: { userId: userId.trim(), role, ...(role === "MONITEUR" ? { licenceCategories: categories } : {}) } });
+      await createAssignment({ path: { siteId }, body: { userId, role, ...(role === "MONITEUR" ? { licenceCategories: categories } : {}) } });
       setState("done");
-      setUserId("");
+      setKnown(OTHER);
+      setTyped("");
       setCategories([]);
       router.refresh();
     } catch (caught) {
@@ -48,12 +59,14 @@ export function AddAssignment({ siteId, roles = SITE_ROLES }: { siteId: string; 
     <form onSubmit={submit} noValidate className={styles.list} aria-label="Affecter une personne">
       {error ? <ApiErrorPanel error={error} onRetry={() => router.refresh()} /> : null}
       {state === "done" ? <p role="status">Affectation enregistrée.</p> : null}
-      <Field label="Identifiant du compte" help="UUID du compte Kernel de la personne." required value={userId} error={errors.userId} onChange={event => setUserId(event.target.value)} />
+      {people.length > 0 ? <Select label="Personne" value={known} onChange={event => setKnown(event.target.value)} options={[{ value: OTHER, label: "Autre compte" }, ...people.map(person => ({ value: person.id, label: person.name }))]} /> : null}
+      {known === OTHER ? <Field label="Identifiant du compte" help="UUID du compte Kernel de la personne." required value={typed} error={errors.userId} onChange={event => setTyped(event.target.value)} /> : null}
+      <Select label="Site" value={siteId} onChange={event => setSiteId(event.target.value)} options={sites.map(site => ({ value: site.id, label: site.name }))} />
       <Select
         label="Rôle"
         value={role}
         onChange={event => setRole(event.target.value as StaffRole)}
-        options={roles.map(value => ({ value, label: STAFF_LABELS[value] }))}
+        options={ROLES.map(value => ({ value, label: STAFF_LABELS[value] }))}
       />
       {role === "MONITEUR" ? (
         <fieldset className={styles.row}>

@@ -10,7 +10,8 @@ const hasPage = (role: Role, slug: string) => readdirSync("app").some(group => e
 
 describe("menu par rôle et par écran", () => {
   it("masque les entrées dont l'écran n'est pas actif", () => {
-    expect(menuFor("GERANT").map(item => item.slug)).toEqual(["finances", "planning", "flotte", "offres", "inscriptions", "personnel"]);
+    expect(menuFor("GERANT").map(item => item.slug)).toEqual(["finances", "planning", "flotte", "offres", "inscriptions", "personnel", "site"]);
+    expect(menuFor("SUPER_GERANT").map(item => item.slug)).toEqual(["sites", "personnel", "flotte"]);
     expect(findEntry("GERANT", "examens")).toBeUndefined();
     expect(findEntry("MONITEUR", "offres")).toBeUndefined();
     expect(findEntry("ELEVE", "paiements")?.label).toBe("Paiements");

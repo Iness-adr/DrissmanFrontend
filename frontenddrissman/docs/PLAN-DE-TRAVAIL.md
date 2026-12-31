@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Version** | 1.1, 31 décembre 2026. Intègre vos quatre réponses du 31 décembre (§ 2) |
-| **Statut** | Lot 2 autorisé et réalisé le 31 décembre 2026. Les autres lots attendent votre validation |
-| **Référence fonctionnelle** | `docs/ARBITRAGES-FONCTIONNELS.pdf`, version 1.1. Le fichier Markdown du même nom est une version antérieure et ne sert pas de référence |
+| **Statut** | Lots 2 et 3 autorisés et réalisés le 31 décembre 2026, sauf le transfert et la désactivation d'un véhicule (P-15). Les autres lots attendent votre validation |
+| **Référence fonctionnelle** | `docs/ARBITRAGES-FONCTIONNELS.pdf`, version 1.1. L'ancien fichier Markdown du même nom a été supprimé |
 | **Autres sources** | Cahier des charges (CDC), Besoins fonctionnels, revue du frontend, contrat d'API 1.0.0-rc.1, code au commit `86525ed` |
 
 **Codes utilisés**
@@ -315,6 +315,8 @@ Un test existant n'est modifié que si la règle a changé, et le bilan le signa
 
 #### Lot 3. Sites, personnel, véhicules et moniteurs
 
+**Réalisé le 31 décembre 2026**, sauf le transfert et la désactivation d'un véhicule. L'annexe et les analyses décrivent l'état d'avant le lot ; l'état actuel est dans `docs/ETAT-DES-FONCTIONS.md`.
+
 *Dépend de : lot 2. Attend une réponse pour une partie : P-15. Décisions 1, 4, 9.*
 
 - **Vérifier** : tous les usages du moniteur permanent, y compris les droits et les données de démonstration ; les tests fondés sur les anciens droits du gérant.
@@ -537,7 +539,6 @@ Ces points ne rouvrent aucune décision. Ils signalent des cas que le PDF ne tra
 | Régressions dans des parcours déjà testés | Perte de stabilité du MVP | Petits lots, tests complets à chaque fois |
 | Confusion entre simulation et réalité | Démonstration trompeuse | Registre des états et données fictives identifiées |
 | Tests d'intégration prévus à partir de janvier 2027 (CDC § 7), dates de fin non fixées | Priorités difficiles à arbitrer | Fixer la date du jalon MVP |
-| Deux fichiers d'arbitrages du même nom, au contenu différent | Une équipe lit la mauvaise version | Aligner ou retirer le Markdown, avec votre accord |
 
 ---
 

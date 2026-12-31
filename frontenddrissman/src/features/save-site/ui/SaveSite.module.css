@@ -1,0 +1,14 @@
+/* Le groupe d'horaires garde son titre, sans le cadre du navigateur. */
+.hours {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.hours legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--text-main);
+  font-weight: 700;
+}

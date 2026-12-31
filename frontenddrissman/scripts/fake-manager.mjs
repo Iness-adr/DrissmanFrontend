@@ -1,9 +1,10 @@
-// Faux backend du gérant (développement et tests seulement) : offres, planning, flotte, personnel, activation.
+// Faux backend du gérant et du super-gérant (développement et tests seulement) : site, offres, planning, flotte, personnel, activation.
+// Qui peut appeler chaque opération est décidé avant, d'après le contrat (fake-access.mjs).
 import { randomUUID } from "node:crypto";
 import { firstInstallmentPaid, iso, receivablesOf, siteFigures } from "./fake-finance.mjs";
 import { tell } from "./fake-notifications.mjs";
-import { checkLesson, creditQuotas, declareUnavailability, searchSlots } from "./fake-planning.mjs";
-import { managedOffer, REQUIRED_DOCUMENTS } from "./fake-seed.mjs";
+import { checkLesson, creditQuotas, declareUnavailability, searchSlots, unavailabilitiesOf } from "./fake-planning.mjs";
+import { managedOffer, managedSite, REQUIRED_DOCUMENTS } from "./fake-seed.mjs";
 
 export function createManagerBackend(enrollmentBackend) {
   function makeLesson(enrollment, instructor, vehicle, start, end, meetingPoint) {
@@ -33,6 +34,20 @@ export function createManagerBackend(enrollmentBackend) {
       for await (const chunk of request) chunks.push(chunk);
       return JSON.parse(Buffer.concat(chunks).toString() || "{}");
     };
+
+    // --- Fiche du site : la vitrine lit la même donnée
+    if (root === "sites" && id && !sub) {
+      const site = state.sites.find(item => item.id === id);
+      if (!site) return false;
+      if (method === "PATCH") {
+        const { name, address, phone, email, openingHours, licenceCategories } = await body();
+        const input = Object.fromEntries(Object.entries({ name, address, phone, email, openingHours, licenceCategories }).filter(([, value]) => value !== undefined));
+        if (openingHours?.some(item => !(item.opensAt < item.closesAt)) || [name, phone, address?.line, address?.city].includes("")) return fail(400, "VALIDATION_FAILED");
+        if (stale(site)) return fail(412, "VERSION_CONFLICT");
+        Object.assign(site, input, { version: site.version + 1 });
+      }
+      return tagged(managedSite(site));
+    }
 
     // --- Finances
     if (root === "sites" && sub === "dashboard") return reply(200, siteFigures(state, id, { from: url.searchParams.get("from"), to: url.searchParams.get("to") }));
@@ -96,7 +111,7 @@ export function createManagerBackend(enrollmentBackend) {
     if (root === "sites" && sub === "lessons") {
       if (method === "GET") {
         const query = url.searchParams;
-        return page(state.lessons.filter(item => item.siteId === id && item.startsAt >= query.get("from") && item.startsAt < query.get("to") && (!query.get("instructorId") || item.instructor.id === query.get("instructorId")) && (!query.get("vehicleId") || item.vehicle.id === query.get("vehicleId"))).sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
+        return page(state.lessons.filter(item => item.siteId === id && item.startsAt >= query.get("from") && item.startsAt < query.get("to") && (!query.get("instructorId") || item.instructor.id === query.get("instructorId")) && (!query.get("vehicleId") || item.vehicle.id === query.get("vehicleId")) && (!query.get("status") || item.status === query.get("status"))).sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
       }
       const input = await body();
       return once("plan", () => {
@@ -158,7 +173,7 @@ export function createManagerBackend(enrollmentBackend) {
     }
     if ((root === "sites" && sub === "vehicles") || root === "vehicles") {
       const vehicle = root === "vehicles" ? state.vehicles.find(item => item.id === id) : null;
-      if (vehicle && sub === "unavailabilities") return unavailability([vehicle.siteId]);
+      if (vehicle && sub === "unavailabilities") return method === "GET" ? page(unavailabilitiesOf(state, id, url.searchParams.get("from"))) : unavailability([vehicle.siteId]);
       if (sub && root === "vehicles") return false;
       if (method === "GET") return vehicle ? tagged(vehicle) : page(state.vehicles.filter(item => item.siteId === id));
       const input = await body();
@@ -176,10 +191,10 @@ export function createManagerBackend(enrollmentBackend) {
       const role = url.searchParams.get("role");
       if (method === "GET") return page(state.assignments.filter(item => item.siteId === id && (!role || item.role === role)));
       const input = await body();
-      // Seul le super-gérant nomme un gérant (contrat, createAssignment).
-      if (input.role === "GERANT" && !session.assignments.some(item => item.role === "SUPER_GERANT")) return fail(403, "FORBIDDEN");
       if (input.role === "MONITEUR" && !input.licenceCategories?.length) return fail(422, "LICENCE_CATEGORIES_REQUIRED");
       if (state.assignments.some(item => item.siteId === id && item.user.id === input.userId && !item.revokedAt)) return fail(409, "ASSIGNMENT_ALREADY_EXISTS");
+      // Un moniteur n'a qu'un site (décision 1) : le changer de site demande d'abord une révocation.
+      if (input.role === "MONITEUR" && state.assignments.some(item => item.role === "MONITEUR" && item.user.id === input.userId && !item.revokedAt)) return fail(409, "INSTRUCTOR_ALREADY_ASSIGNED");
       const created = { id: randomUUID(), siteId: id, user: { id: input.userId, displayName: state.users.get(input.userId) ?? "Nouveau membre" }, role: input.role, licenceCategories: input.licenceCategories, startedAt: iso(Date.now()) };
       state.assignments.push(created);
       return reply(201, created);
@@ -192,25 +207,17 @@ export function createManagerBackend(enrollmentBackend) {
     }
 
     // --- Inscriptions
-    if (root === "enrollments" && (sub === "activation" || sub === "instructor")) {
+    if (root === "enrollments" && sub === "activation") {
       const enrollment = state.enrollments.get(id);
       if (!enrollment) return false;
-      if (sub === "instructor") {
-        const input = await body();
-        const assignment = state.assignments.find(item => item.siteId === enrollment.siteId && item.user.id === input.instructorId && item.role === "MONITEUR" && !item.revokedAt);
-        if (!assignment?.licenceCategories?.includes(enrollment.licenceCategory)) return fail(422, "INSTRUCTOR_NOT_QUALIFIED");
-        enrollment.instructor = assignment.user;
-        tell.instructorAssigned(state, enrollment);
-      } else {
-        if (enrollment.status !== "SUBMITTED") return fail(409, "INVALID_STATUS_TRANSITION");
-        if (enrollment.fileStatus !== "COMPLETE") return fail(422, "ENROLLMENT_FILE_INCOMPLETE");
-        // Première échéance réellement encaissée (RM-GER-002) ; une seule inscription active par permis (RM-005).
-        if (!firstInstallmentPaid(enrollment)) return fail(422, "FIRST_INSTALLMENT_UNPAID");
-        if ([...state.enrollments.values()].some(item => item !== enrollment && item.status === "ACTIVE" && item.student.id === enrollment.student.id && item.licenceCategory === enrollment.licenceCategory)) return fail(409, "ACTIVE_ENROLLMENT_EXISTS");
-        Object.assign(enrollment, { status: "ACTIVE", activatedAt: iso(Date.now()) });
-        creditQuotas(state, enrollment);
-        tell.enrollmentActivated(state, enrollment);
-      }
+      if (enrollment.status !== "SUBMITTED") return fail(409, "INVALID_STATUS_TRANSITION");
+      if (enrollment.fileStatus !== "COMPLETE") return fail(422, "ENROLLMENT_FILE_INCOMPLETE");
+      // Première échéance réellement encaissée (RM-GER-002) ; une seule inscription active par permis (RM-005).
+      if (!firstInstallmentPaid(enrollment)) return fail(422, "FIRST_INSTALLMENT_UNPAID");
+      if ([...state.enrollments.values()].some(item => item !== enrollment && item.status === "ACTIVE" && item.student.id === enrollment.student.id && item.licenceCategory === enrollment.licenceCategory)) return fail(409, "ACTIVE_ENROLLMENT_EXISTS");
+      Object.assign(enrollment, { status: "ACTIVE", activatedAt: iso(Date.now()) });
+      creditQuotas(state, enrollment);
+      tell.enrollmentActivated(state, enrollment);
       return reply(200, enrollmentBackend.publicEnrollment(enrollment));
     }
     return false;

@@ -4,8 +4,8 @@ import { ApiError, toApiError } from "./ApiError";
 import { ERROR_MESSAGES } from "./messages";
 
 describe("ApiError", () => {
-  it("a un message français pour chacun des 51 codes du contrat", () => {
-    expect(BUSINESS_ERROR_CODES).toHaveLength(51);
+  it("a un message français pour chacun des 52 codes du contrat", () => {
+    expect(BUSINESS_ERROR_CODES).toHaveLength(52);
     for (const code of BUSINESS_ERROR_CODES) expect(toApiError({ code }, 422).message).toBe(ERROR_MESSAGES[code]);
   });
 

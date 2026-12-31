@@ -2,16 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ApiError, createVehicle, ifMatchHeaders, toApiError, updateVehicle, type LicenceCode, type Vehicle } from "@/shared/api";
+import { ApiError, createVehicle, ifMatchHeaders, toApiError, updateVehicle, withEtag, type LicenceCode, type Vehicle } from "@/shared/api";
 import { useHydrated } from "@/shared/lib";
-import { ApiErrorPanel, Button, Checkbox, Field, pageStyles as styles } from "@/shared/ui";
+import { ApiErrorPanel, Button, Checkbox, Field, pageStyles as styles, Select } from "@/shared/ui";
 
-type Props = { siteId: string; vehicle?: Vehicle; etag?: string | null };
+/** À l'ajout, le super-gérant choisit le site. Changer de site ensuite est un transfert : il attend P-15. */
+type Props = { sites: { id: string; name: string }[]; vehicle?: undefined; etag?: undefined } | { sites?: undefined; vehicle: Vehicle; etag: string | null };
 
-/** createVehicle, updateVehicle (`If-Match`) – GER-011. */
-export function SaveVehicle({ siteId, vehicle, etag }: Props) {
+/** createVehicle, updateVehicle (`If-Match`) – réservés au super-gérant (décision 9). */
+export function SaveVehicle({ sites, vehicle, etag }: Props) {
   const router = useRouter();
   const hydrated = useHydrated();
+  const [siteId, setSiteId] = useState(sites?.[0]?.id ?? "");
+  // La version lue sert au premier envoi, puis celle que chaque enregistrement renvoie.
+  const [version, setVersion] = useState(etag ?? null);
   const [registration, setRegistration] = useState(vehicle?.registration ?? "");
   const [brand, setBrand] = useState(vehicle?.brand ?? "");
   const [model, setModel] = useState(vehicle?.model ?? "");
@@ -32,7 +36,7 @@ export function SaveVehicle({ siteId, vehicle, etag }: Props) {
     setState("pending");
     setError(null);
     try {
-      if (vehicle) await updateVehicle({ path: { vehicleId: vehicle.id }, body, headers: ifMatchHeaders(etag ?? "") });
+      if (vehicle) setVersion((await withEtag(updateVehicle({ path: { vehicleId: vehicle.id }, body, headers: ifMatchHeaders(version ?? "") }))).etag);
       else await createVehicle({ path: { siteId }, body });
       setState("done");
       if (!vehicle) {
@@ -53,13 +57,12 @@ export function SaveVehicle({ siteId, vehicle, etag }: Props) {
       {error ? (
         <ApiErrorPanel
           error={error}
-          onRetry={() => {
-            setError(null);
-            router.refresh();
-          }}
+          // Fiche modifiée ailleurs : la page est relue entièrement, pour ne pas écraser l'autre saisie.
+          onRetry={() => window.location.reload()}
         />
       ) : null}
       {state === "done" ? <p role="status">Véhicule enregistré.</p> : null}
+      {sites ? <Select label="Site d’affectation" required value={siteId} onChange={event => setSiteId(event.target.value)} options={sites.map(site => ({ value: site.id, label: site.name }))} /> : null}
       <Field label="Immatriculation" required value={registration} error={errors.registration} onChange={event => setRegistration(event.target.value)} />
       <Field label="Marque" value={brand} onChange={event => setBrand(event.target.value)} />
       <Field label="Modèle" value={model} onChange={event => setModel(event.target.value)} />

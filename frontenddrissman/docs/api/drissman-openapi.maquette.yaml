@@ -385,6 +385,35 @@ paths:
                 $ref: '#/components/schemas/OrganizationPage'
         '401':
           $ref: '#/components/responses/E401'
+  # AJOUT MAQUETTE : C-10 : élèves d’un moniteur, déduits de ses séances (décision 4)
+  /api/v1/me/students:
+    x-maquette-added: true
+    get:
+      tags:
+      - Planning et flotte
+      operationId: listMyStudents
+      summary: Consulter mes élèves
+      description: Une ligne par inscription ayant au moins une séance avec le moniteur connecté, quelle que soit sa date.
+      x-phase: MVP
+      x-actors:
+      - MONITEUR
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstructorStudentPage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
   # AJOUT MAQUETTE : page Contact (08) – formulaire « Envoyer le message »
   /api/v1/public/contact-messages:
     x-maquette-added: true
@@ -1162,10 +1191,13 @@ paths:
       - Organisation et accès
       operationId: createAssignment
       summary: Affecter un membre du personnel
-      description: Seul le super-gérant peut nommer un GERANT.
+      description: Réservé au super-gérant. Un moniteur n’a qu’une affectation active, sur un seul site.
+      # ÉCART ARBITRÉ : C-01 : affectations réservées au super-gérant (décision 1)
+      x-maquette-changed:
+        description: 'C-01 : un moniteur n’a qu’un site (décision 1)'
+        x-actors: 'C-01 : affectations réservées au super-gérant (décision 1)'
       x-phase: MVP
       x-actors:
-      - GERANT
       - SUPER_GERANT
       x-requirements:
       - SG-003
@@ -1200,7 +1232,10 @@ paths:
         '404':
           $ref: '#/components/responses/E404'
         '409':
-          description: 'Conflit avec l’état actuel. Codes : `ASSIGNMENT_ALREADY_EXISTS`.'
+          description: 'Conflit avec l’état actuel. Codes : `ASSIGNMENT_ALREADY_EXISTS`, `INSTRUCTOR_ALREADY_ASSIGNED`.'
+          # ÉCART ARBITRÉ : C-01 : refus d’une seconde affectation active d’un moniteur (décision 1)
+          x-maquette-changed:
+            description: 'C-01 : refus d’une seconde affectation active d’un moniteur (décision 1)'
           content:
             application/problem+json:
               schema:
@@ -2616,50 +2651,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
   /api/v1/enrollments/{enrollmentId}/instructor:
-    put:
-      tags:
-      - Inscription
-      operationId: assignInstructor
-      summary: Affecter un moniteur à l’élève
-      x-phase: MVP
-      x-actors:
-      - GERANT
-      x-requirements:
-      - GER-002
-      parameters:
-      - name: enrollmentId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InstructorAssignment'
-      responses:
-        '200':
-          description: Succès.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Enrollment'
-        '400':
-          $ref: '#/components/responses/E400'
-        '401':
-          $ref: '#/components/responses/E401'
-        '403':
-          $ref: '#/components/responses/E403'
-        '404':
-          $ref: '#/components/responses/E404'
-        '422':
-          description: 'Règle métier non respectée. Codes : `INSTRUCTOR_NOT_QUALIFIED`.'
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+    # ÉCART ARBITRÉ : C-07 : `assignInstructor` retiré, aucun moniteur permanent (décision 4)
+    x-maquette-changed:
+      put: 'C-07 : aucun moniteur permanent (décision 4)'
   /api/v1/enrollments/{enrollmentId}/contract:
     get:
       tags:
@@ -4487,6 +4481,42 @@ paths:
           $ref: '#/components/responses/E403'
         '404':
           $ref: '#/components/responses/E404'
+  # AJOUT MAQUETTE : C-20 : flotte de tous les sites de l’organisation (décision 9) ; état, transfert et désactivation attendent P-15
+  /api/v1/organizations/{organizationId}/vehicles:
+    x-maquette-added: true
+    get:
+      tags:
+      - Planning et flotte
+      operationId: listOrganizationVehicles
+      summary: Lister les véhicules de mon organisation
+      x-phase: MVP
+      x-actors:
+      - SUPER_GERANT
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehiclePage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
   /api/v1/sites/{siteId}/vehicles:
     get:
       tags:
@@ -4530,9 +4560,12 @@ paths:
       - Planning et flotte
       operationId: createVehicle
       summary: Enregistrer un véhicule
+      # ÉCART ARBITRÉ : C-19 : parc administré par le super-gérant (décision 9)
+      x-maquette-changed:
+        x-actors: 'C-19 : parc administré par le super-gérant (décision 9)'
       x-phase: MVP
       x-actors:
-      - GERANT
+      - SUPER_GERANT
       x-requirements:
       - GER-012
       parameters:
@@ -4575,9 +4608,12 @@ paths:
       - Planning et flotte
       operationId: updateVehicle
       summary: Modifier un véhicule
+      # ÉCART ARBITRÉ : C-19 : parc administré par le super-gérant (décision 9)
+      x-maquette-changed:
+        x-actors: 'C-19 : parc administré par le super-gérant (décision 9)'
       x-phase: MVP
       x-actors:
-      - GERANT
+      - SUPER_GERANT
       x-requirements:
       - GER-012
       parameters:
@@ -4650,6 +4686,49 @@ paths:
         '404':
           $ref: '#/components/responses/E404'
   /api/v1/vehicles/{vehicleId}/unavailabilities:
+    # AJOUT MAQUETTE : C-21 : lire les indisponibilités d’un véhicule (décision 9)
+    get:
+      x-maquette-added: true
+      tags:
+      - Planning et flotte
+      operationId: listVehicleUnavailabilities
+      summary: Lister les indisponibilités d’un véhicule
+      description: De la plus proche à la plus lointaine. `from` écarte celles qui sont terminées à cet instant.
+      x-phase: MVP
+      x-actors:
+      - GERANT
+      - SUPER_GERANT
+      parameters:
+      - name: vehicleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnavailabilityPage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
     post:
       tags:
       - Planning et flotte
@@ -6999,6 +7078,9 @@ paths:
         '400':
           $ref: '#/components/responses/E400'
 components:
+  # ÉCART ARBITRÉ : C-07 : schéma de l’opération retirée `assignInstructor` (décision 4)
+  x-maquette-changed:
+    schemas/InstructorAssignment: 'C-07 : opération retirée (décision 4)'
   securitySchemes:
     kernelJwt:
       type: http
@@ -8658,6 +8740,9 @@ components:
           type: string
           format: uuid
     Enrollment:
+      # ÉCART ARBITRÉ : C-07 : aucun moniteur permanent (décision 4)
+      x-maquette-changed:
+        properties/instructor: 'C-07 : aucun moniteur permanent (décision 4)'
       type: object
       required:
       - id
@@ -8700,8 +8785,6 @@ components:
           $ref: '#/components/schemas/FileStatus'
         fileDecisionReason:
           type: string
-        instructor:
-          $ref: '#/components/schemas/PersonRef'
         createdAt:
           type: string
           format: date-time
@@ -8817,14 +8900,6 @@ components:
         reason:
           type: string
       description: reason est obligatoire pour INCOMPLETE.
-    InstructorAssignment:
-      type: object
-      required:
-      - instructorId
-      properties:
-        instructorId:
-          type: string
-          format: uuid
     Contract:
       type: object
       required:
@@ -10094,6 +10169,75 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AbsenceReport'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int64
+    # AJOUT MAQUETTE : C-21 : indisponibilités d’un véhicule
+    UnavailabilityPage:
+      x-maquette-added: true
+      type: object
+      required:
+      - items
+      - page
+      - size
+      - totalItems
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Unavailability'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int64
+    # AJOUT MAQUETTE : C-10 : élève d’un moniteur
+    InstructorStudent:
+      x-maquette-added: true
+      type: object
+      required:
+      - enrollmentId
+      - student
+      - licenceCategory
+      properties:
+        enrollmentId:
+          type: string
+          format: uuid
+        student:
+          $ref: '#/components/schemas/PersonRef'
+        licenceCategory:
+          $ref: '#/components/schemas/LicenceCode'
+        lastLessonAt:
+          type: string
+          format: date-time
+        nextLessonAt:
+          type: string
+          format: date-time
+      description: lastLessonAt et nextLessonAt ne comptent que les séances du moniteur connecté ; elles sont absentes s’il n’y en a pas.
+    # AJOUT MAQUETTE : C-10 : élèves d’un moniteur
+    InstructorStudentPage:
+      x-maquette-added: true
+      type: object
+      required:
+      - items
+      - page
+      - size
+      - totalItems
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstructorStudent'
         page:
           type: integer
           format: int32
