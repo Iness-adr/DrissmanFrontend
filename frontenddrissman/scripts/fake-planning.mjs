@@ -6,7 +6,7 @@ const MINUTE = 60_000;
 const DAY = 86_400_000;
 const STEP = 30 * MINUTE;
 const DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
-/** Plage de travail d'un moniteur dont le gérant n'a pas encore saisi les disponibilités. */
+/** Plage de travail d'un moniteur qui n'a pas encore saisi ses disponibilités. */
 const DEFAULT_HOURS = { startsAt: "08:00", endsAt: "18:00" };
 const iso = value => new Date(value).toISOString();
 
@@ -38,12 +38,14 @@ export function quotasOf(world, enrollmentId) {
   };
 }
 
-/** Décompte une séance : entière si elle a eu lieu ou si l'élève n'est pas venu, selon l'offre si l'annulation est tardive (RM-008). */
+/** Décompte une séance : entière si elle a eu lieu ou si l'élève n'est pas venu, selon l'offre si l'élève a prévenu. Retourne les minutes décomptées. */
 export function debitLesson(world, lesson, when = Date.now()) {
   const enrollment = world.enrollments.get(lesson.enrollmentId);
   const offer = [...world.offers, ...world.offerHistory].find(item => item.offerVersionId === enrollment.offerVersionId);
-  const share = lesson.absenceType === "LATE_CANCELLATION" ? (offer?.lateCancellationDeductionPercent ?? 100) : 100;
-  record(world, enrollment.id, "DEBIT", "PRACTICE", Math.round((lesson.durationMinutes * share) / 100), lesson.id, when);
+  const share = ["REPORTED_IN_TIME", "LATE_CANCELLATION"].includes(lesson.absenceType) ? (offer?.lateCancellationDeductionPercent ?? 100) : 100;
+  const minutes = Math.round((lesson.durationMinutes * share) / 100);
+  record(world, enrollment.id, "DEBIT", "PRACTICE", minutes, lesson.id, when);
+  return minutes;
 }
 
 /** Rend les minutes décomptées pour une séance ; retourne le nombre de minutes rendues. */
@@ -56,6 +58,8 @@ export function restoreLesson(world, lesson) {
 
 // --- Planning
 const overlaps = (a, b) => Date.parse(a.startsAt) < Date.parse(b.endsAt) && Date.parse(b.startsAt) < Date.parse(a.endsAt);
+
+const inForce = item => !item.status || item.status === "ACCEPTED";
 
 /** Ressources prises sur le créneau : autre séance, maintenance ou absence déclarée. */
 function conflictsOf(world, { studentId, instructorId, vehicleId, startsAt, endsAt }, ignoredLesson) {
@@ -70,33 +74,51 @@ function conflictsOf(world, { studentId, instructorId, vehicleId, startsAt, ends
     if (lesson.vehicle.id === vehicleId) add("VEHICLE", vehicleId, lesson);
   }
   for (const item of world.unavailabilities.values()) {
-    if (!overlaps(item, { startsAt, endsAt })) continue;
+    // Une demande d'absence en attente, refusée ou annulée ne bloque pas le planning.
+    if (!inForce(item) || !overlaps(item, { startsAt, endsAt })) continue;
     if (item.resourceId === instructorId) add("INSTRUCTOR", instructorId, item);
     if (item.resourceId === vehicleId) add("VEHICLE", vehicleId, item);
   }
   return found;
 }
 
-/** Le créneau tient-il dans les plages du moniteur sur ce site ? Sert aux propositions, pas à refuser une saisie du gérant. */
-function withinHours(world, instructorId, siteId, start, end) {
+const dayOf = start => DAYS[new Date(start + 60 * MINUTE).getUTCDay()]; // jour à Douala
+
+/** Le créneau tient-il dans une des plages ? Une plage sans jour vaut pour tous les jours. */
+function fits(slots, start, end) {
   const [from, to] = [start, end].map(value => iso(value + 60 * MINUTE)); // heure de Douala
   if (from.slice(0, 10) !== to.slice(0, 10)) return false;
-  const declared = world.availability.get(instructorId)?.find(item => item.siteId === siteId);
-  const slots = declared ? declared.slots.filter(slot => slot.day === DAYS[new Date(start + 60 * MINUTE).getUTCDay()]) : [DEFAULT_HOURS];
-  return slots.some(slot => slot.startsAt <= from.slice(11, 16) && to.slice(11, 16) <= slot.endsAt);
+  return slots.some(slot => (!slot.day || slot.day === dayOf(start)) && slot.startsAt <= from.slice(11, 16) && to.slice(11, 16) <= slot.endsAt);
+}
+const instructorSlots = (world, instructorId, siteId) => world.availability.get(instructorId)?.find(item => item.siteId === siteId)?.slots;
+/** Sans plage déclarée, l'élève est considéré comme disponible (décision 6). */
+const studentFree = (world, studentId, start, end) => !world.studentAvailability.get(studentId)?.length || fits(world.studentAvailability.get(studentId), start, end);
+
+/** Avertissements avant de planifier : aucun n'empêche la planification (décisions 1 et 6, P-02). */
+export function warningsOf(world, siteId, { studentId, instructorId, startsAt, endsAt }) {
+  const [start, end] = [Date.parse(startsAt), Date.parse(endsAt)];
+  const hours = instructorSlots(world, instructorId, siteId);
+  return [
+    ...(dayOf(start) === "SUNDAY" ? ["SUNDAY"] : []),
+    ...(studentFree(world, studentId, start, end) ? [] : ["OUTSIDE_STUDENT_HOURS"]),
+    // Le dimanche a déjà son avertissement.
+    ...(hours && dayOf(start) !== "SUNDAY" && !fits(hours, start, end) ? ["OUTSIDE_INSTRUCTOR_HOURS"] : []),
+    ...([...world.unavailabilities.values()].some(item => item.resourceId === instructorId && item.status === "PENDING" && overlaps(item, { startsAt, endsAt })) ? ["INSTRUCTOR_REQUEST_PENDING"] : [])
+  ];
 }
 
 const qualified = (world, siteId, category) => world.assignments.filter(item => item.siteId === siteId && item.role === "MONITEUR" && !item.revokedAt && item.licenceCategories?.includes(category));
 const compatible = (world, siteId, category) => world.vehicles.filter(item => item.siteId === siteId && item.licenceCategories.includes(category));
 
-/** Créneaux libres, sans chevauchement entre eux. */
+/** Créneaux proposés, sans chevauchement entre eux : jamais le dimanche (P-02), et dans les plages du moniteur et de l'élève. */
 function freeSlots(world, { enrollment, siteId, from, to, length, instructorId, vehicleId, limit, ignoredLesson }) {
   const instructors = qualified(world, siteId, enrollment.licenceCategory).filter(item => !instructorId || item.user.id === instructorId);
   const vehicles = compatible(world, siteId, enrollment.licenceCategory).filter(item => !vehicleId || item.id === vehicleId);
   const slots = [];
   for (let start = from; start + length <= to && slots.length < limit; ) {
     const [startsAt, endsAt] = [iso(start), iso(start + length)];
-    const pair = start > Date.now() ? instructors.filter(item => withinHours(world, item.user.id, siteId, start, start + length)).flatMap(item => vehicles.map(vehicle => ({ instructor: item.user, vehicle }))) : [];
+    const open = start > Date.now() && dayOf(start) !== "SUNDAY" && studentFree(world, enrollment.student.id, start, start + length);
+    const pair = open ? instructors.filter(item => fits(instructorSlots(world, item.user.id, siteId) ?? [DEFAULT_HOURS], start, start + length)).flatMap(item => vehicles.map(vehicle => ({ instructor: item.user, vehicle }))) : [];
     const free = pair.find(({ instructor, vehicle }) => conflictsOf(world, { studentId: enrollment.student.id, instructorId: instructor.id, vehicleId: vehicle.id, startsAt, endsAt }, ignoredLesson).length === 0);
     if (free) slots.push({ startsAt, endsAt, instructor: free.instructor, vehicleId: free.vehicle.id });
     start += free ? Math.max(length, STEP) : STEP;
@@ -138,17 +160,20 @@ export function checkLesson(world, siteId, input, lesson) {
   return { status: 409, code: "SCHEDULE_CONFLICT", conflicts, alternatives: same.length > 0 ? same : freeSlots(world, search) };
 }
 
+/** Séances planifiées touchées par l'absence d'un moniteur ou l'arrêt d'un véhicule. */
+export const impactedBy = (world, { resourceId, startsAt, endsAt }) =>
+  world.lessons.filter(lesson => lesson.status === "PLANNED" && [lesson.instructor.id, lesson.vehicle.id].includes(resourceId) && overlaps(lesson, { startsAt, endsAt })).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+
 /** Une indisponibilité avec les séances planifiées qu'elle touche, recalculées à chaque lecture. */
 function withImpact(world, { id, resourceId, startsAt, endsAt, reason }) {
-  const impactedLessons = world.lessons.filter(lesson => lesson.status === "PLANNED" && [lesson.instructor.id, lesson.vehicle.id].includes(resourceId) && overlaps(lesson, { startsAt, endsAt }));
-  return { id, startsAt, endsAt, reason, impactedLessons };
+  return { id, startsAt, endsAt, reason, impactedLessons: impactedBy(world, { resourceId, startsAt, endsAt }) };
 }
 
 /** Indisponibilités d'un véhicule, de la plus proche à la plus lointaine ; `from` écarte celles qui sont terminées. */
 export const unavailabilitiesOf = (world, resourceId, from) =>
   [...world.unavailabilities.values()].filter(item => item.resourceId === resourceId && (!from || Date.parse(item.endsAt) > Date.parse(from))).sort((a, b) => a.startsAt.localeCompare(b.startsAt)).map(item => withImpact(world, item));
 
-/** Enregistre une indisponibilité et signale les séances planifiées touchées (EF-GER-002, EF-GER-012). */
+/** Enregistre l'indisponibilité d'un véhicule et signale les séances planifiées touchées (EF-GER-012). */
 export function declareUnavailability(world, resourceId, siteIds, { startsAt, endsAt, reason }) {
   const item = { id: randomUUID(), resourceId, siteIds, startsAt: iso(startsAt), endsAt: iso(endsAt), reason };
   world.unavailabilities.set(item.id, item);

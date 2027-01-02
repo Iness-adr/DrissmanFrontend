@@ -37,6 +37,7 @@ function sample(rawSchema, name = "", depth = 0) {
   const schema = resolve(rawSchema) ?? {};
   if (schema.const !== undefined) return schema.const;
   if (schema.enum) return schema.enum[0];
+  if (schema.allOf?.length === 1) return sample(schema.allOf[0], name, depth);
   if (schema.allOf) return Object.assign({}, ...schema.allOf.map(part => sample(part, name, depth)));
   if (schema.oneOf || schema.anyOf) return sample((schema.oneOf ?? schema.anyOf)[0], name, depth);
   const type = Array.isArray(schema.type) ? schema.type.find(value => value !== "null") : schema.type;

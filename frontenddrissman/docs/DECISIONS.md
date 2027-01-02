@@ -385,3 +385,16 @@ Applique les décisions 3 et 8 de `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) et la rè
 - **« En attente » et « En cours d'examen »** : **hypothèse**, l'examen commence à la première décision sur une pièce. Les brouillons ne comptent pas dans « En attente ».
 - **Pièces exigées** : l'administrateur publie une liste par permis, à une date égale ou postérieure au jour même. Elle vaut pour les dossiers créés ensuite ; les autres gardent la leur. Une offre peut seulement ajouter « Autre pièce », que le contrat ne permet pas de nommer. **Question au backend.**
 - **Pièce expirée** : un dossier qui en contient une ne peut pas être déclaré complet.
+
+## Séances, absences et disponibilités (lot 5, 02/01/2027, demande explicite)
+Applique les décisions 1, 5 et 6 de `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) et les réponses du 2 janvier 2027 à P-01, P-02 et P-11 à P-14. **Remplace** les notes antérieures sur les justificatifs examinés par le secrétariat, le signalement gardé dans `localStorage` et les disponibilités saisies par le gérant.
+- **Absence d'un élève** : la retenue de l'offre (`lateCancellationDeductionPercent`) s'applique toujours au signalement. Les heures reviennent seules si l'élève a prévenu au moins 24 h avant **et** dépose un justificatif dans les 48 h. Moins de 24 h : rien d'automatique, même avec un justificatif. Absence constatée par le moniteur : séance retenue en entier.
+- **Personne ne valide un justificatif** : toute pièce déposée dans les délais compte. Le secrétaire n'a plus aucun accès aux absences.
+- **Geste du gérant** : il rend toutes les minutes encore retenues pour une séance, une seule fois, avec un motif que l'élève lit. Il vaut aussi sans justificatif et pour une absence constatée.
+- **Moniteur** : il voit l'absence, sa date et « Justificatif fourni ». Ni l'explication, ni la pièce, ni le motif d'une annulation ne lui sont envoyés.
+- **Annulation par le gérant** : l'origine est obligatoire, sans valeur par défaut. Auto-école : rien n'est retenu. Élève : **hypothèse**, mêmes règles que si l'élève avait signalé son absence, justificatif compris.
+- **Absence d'un moniteur** : demande sur une période, sans effet tant qu'elle attend (avertissement seulement). Acceptée, elle bloque les nouvelles séances ; les séances touchées restent planifiées et « à réorganiser ». Message du gérant facultatif : **hypothèse**, le refus sans motif est permis. Une absence déclarée par le gérant prend effet tout de suite ; annulée, elle reste dans l'historique.
+- **Plages habituelles** : le moniteur et l'élève saisissent chacun les leurs. **Hypothèse** : le dimanche ne figure pas dans les plages du moniteur, puisqu'il n'est jamais proposé ; l'élève peut l'indiquer. Un élève sans plage est disponible.
+- **Avertissements** : dimanche, hors des plages de l'élève ou du moniteur, demande d'absence en attente. Ils demandent une deuxième validation et n'empêchent rien. Si la vérification échoue, rien n'est planifié. L'élève est prévenu d'une séance hors de ses plages.
+- **Séances passées** : douze derniers mois.
+- **Super-gérant** : son accès aux disponibilités des moniteurs n'est pas arbitré, rien n'a été développé.

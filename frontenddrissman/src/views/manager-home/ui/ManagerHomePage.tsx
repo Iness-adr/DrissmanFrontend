@@ -1,7 +1,7 @@
-import { CalendarDays, Car, FileCheck, Tag, TriangleAlert } from "lucide-react";
+import { CalendarDays, CalendarOff, Car, FileCheck, Tag, TriangleAlert } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { getSiteAbsences } from "@/entities/absence/server";
+import { getInstructorAbsences } from "@/entities/absence/server";
 import { getSiteOffers } from "@/entities/catalog/server";
 import { countSiteEnrollments } from "@/entities/dossier-queue/server";
 import { getDashboard, getSitePayments } from "@/entities/finance/server";
@@ -29,11 +29,11 @@ export async function ManagerHomePage() {
   const { active } = await getActiveSite(context, "GERANT");
   if (!active) return <EmptyState title="Aucun site" description="Aucun site n’est rattaché à votre compte." />;
   const { from, to } = todayRange(1);
-  const [toValidate, lessons, drafts, absences, vehicles, payments] = await Promise.all([
+  const [toValidate, lessons, drafts, requests, vehicles, payments] = await Promise.all([
     countSiteEnrollments(active.id, { status: "SUBMITTED", fileStatus: "COMPLETE" }),
     getSiteLessons(active.id, { from, to }, 0, 5),
     getSiteOffers(active.id, "DRAFT", 0, 1),
-    getSiteAbsences(active.id, "JUSTIFICATION_SUBMITTED", 0, 1),
+    getInstructorAbsences(active.id, { status: "PENDING" }, 0, 1),
     getVehicles(active.id, 0, 1),
     readPayments(active.id)
   ]);
@@ -71,8 +71,11 @@ export async function ManagerHomePage() {
           <Tag size={28} aria-hidden="true" focusable="false" />
           <Link href="/gerant/offres?status=DRAFT">Offres en brouillon : {drafts.totalItems}</Link>
         </li>
+        <li>
+          <CalendarOff size={28} aria-hidden="true" focusable="false" />
+          <Link href="/gerant/absences">Demandes d’absence à décider : {requests.totalItems}</Link>
+        </li>
       </ul>
-      <p>Justificatifs en attente du secrétariat : {absences.totalItems}</p>
 
       <div className={styles.two}>
         <section className={styles.panel} aria-labelledby="evolution">

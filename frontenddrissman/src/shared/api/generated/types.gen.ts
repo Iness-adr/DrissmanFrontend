@@ -938,9 +938,9 @@ export type CommissionPage = {
 export type LessonStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'ABSENT';
 
 /**
- * Les quatre cas de RM-008.
+ * Signalée au moins 24 h avant, signalée plus tard, ou constatée par le moniteur.
  */
-export type AbsenceType = 'REPORTED_IN_TIME' | 'JUSTIFIED' | 'LATE_CANCELLATION' | 'NO_SHOW';
+export type AbsenceType = 'REPORTED_IN_TIME' | 'LATE_CANCELLATION' | 'NO_SHOW';
 
 export type Slot = {
     startsAt: string;
@@ -962,7 +962,7 @@ export type LessonCreate = {
     vehicleId: string;
     startsAt: string;
     endsAt: string;
-    meetingPoint: string;
+    meetingPoint?: string;
 };
 
 export type Lesson = {
@@ -978,12 +978,26 @@ export type Lesson = {
      * Durée en minutes.
      */
     durationMinutes: number;
-    meetingPoint: string;
+    meetingPoint?: string;
     status: LessonStatus;
     absenceType?: AbsenceType;
     startedAt?: string;
     completedAt?: string;
     version: number;
+    cancellationOrigin?: 'STUDENT' | 'SCHOOL';
+    cancellationReason?: string;
+    absenceReportedAt?: string;
+    justificationProvided?: boolean;
+};
+
+export type CancellationOrigin = 'STUDENT' | 'SCHOOL';
+
+/**
+ * Imputable à l’élève, la séance suit la règle d’une absence signalée par l’élève ; imputable à l’auto-école, elle n’est pas déduite.
+ */
+export type LessonCancellation = {
+    reason: string;
+    origin: CancellationOrigin;
 };
 
 export type VehicleRef = {
@@ -1014,16 +1028,26 @@ export type AbsenceReport = {
     type: AbsenceType;
     reportedAt: string;
     justificationDeadline?: string;
-    status: 'RECORDED' | 'AWAITING_JUSTIFICATION' | 'JUSTIFICATION_SUBMITTED' | 'JUSTIFIED' | 'JUSTIFICATION_REJECTED';
+    status: 'RECORDED' | 'AWAITING_JUSTIFICATION' | 'JUSTIFICATION_SUBMITTED';
     /**
      * Durée en minutes.
      */
     restoredMinutes: number;
+    lesson?: Lesson;
+    justificationProvided?: boolean;
+    deductedMinutes?: number;
+    restitution?: AbsenceRestitution;
 };
 
-export type AbsenceDecision = {
-    decision: 'JUSTIFY' | 'REJECT';
-    reason: string;
+export type AbsenceRestitution = {
+    origin: 'AUTOMATIC' | 'MANAGER';
+    /**
+     * Durée en minutes.
+     */
+    minutes: number;
+    reason?: string;
+    restoredBy?: PersonRef;
+    restoredAt: string;
 };
 
 export type WeeklySlot = {
@@ -1040,6 +1064,17 @@ export type Availability = {
     slots: Array<WeeklySlot>;
 };
 
+/**
+ * Heures locales Africa/Douala. Sans plage, l’élève est considéré comme disponible.
+ */
+export type StudentAvailability = {
+    slots: Array<WeeklySlot>;
+};
+
+export type PlanningWarnings = {
+    warnings: Array<'SUNDAY' | 'OUTSIDE_STUDENT_HOURS' | 'OUTSIDE_INSTRUCTOR_HOURS' | 'INSTRUCTOR_REQUEST_PENDING'>;
+};
+
 export type UnavailabilityCreate = {
     startsAt: string;
     endsAt: string;
@@ -1052,6 +1087,38 @@ export type Unavailability = {
     endsAt: string;
     reason: string;
     impactedLessons: Array<Lesson>;
+};
+
+export type InstructorAbsenceStatus = 'PENDING' | 'ACCEPTED' | 'REFUSED' | 'CANCELLED';
+
+export type InstructorAbsence = {
+    id: string;
+    instructor: PersonRef;
+    startsAt: string;
+    endsAt: string;
+    reason: string;
+    status: InstructorAbsenceStatus;
+    declaredBy: PersonRef;
+    declaredAt: string;
+    justificationProvided: boolean;
+    decidedBy?: PersonRef;
+    decidedAt?: string;
+    decisionReason?: string;
+    cancelledBy?: PersonRef;
+    cancelledAt?: string;
+    impactedLessons: Array<Lesson>;
+};
+
+export type InstructorAbsenceDecision = {
+    decision: 'ACCEPT' | 'REFUSE';
+    reason?: string;
+};
+
+export type InstructorAbsencePage = {
+    items: Array<InstructorAbsence>;
+    page: number;
+    size: number;
+    totalItems: number;
 };
 
 export type VehicleInput = {
@@ -5682,6 +5749,151 @@ export type PlanLessonResponses = {
 
 export type PlanLessonResponse = PlanLessonResponses[keyof PlanLessonResponses];
 
+export type GetPlanningWarningsData = {
+    body?: never;
+    path: {
+        siteId: string;
+    };
+    query: {
+        enrollmentId: string;
+        instructorId: string;
+        startsAt: string;
+        endsAt: string;
+    };
+    url: '/api/v1/sites/{siteId}/planning-warnings';
+};
+
+export type GetPlanningWarningsErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+    /**
+     * Ressource absente ou hors du périmètre de l’utilisateur.
+     */
+    404: Problem;
+};
+
+export type GetPlanningWarningsError = GetPlanningWarningsErrors[keyof GetPlanningWarningsErrors];
+
+export type GetPlanningWarningsResponses = {
+    /**
+     * Succès.
+     */
+    200: PlanningWarnings;
+};
+
+export type GetPlanningWarningsResponse = GetPlanningWarningsResponses[keyof GetPlanningWarningsResponses];
+
+export type GetMyAvailabilityData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/me/availability';
+};
+
+export type GetMyAvailabilityErrors = {
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+};
+
+export type GetMyAvailabilityError = GetMyAvailabilityErrors[keyof GetMyAvailabilityErrors];
+
+export type GetMyAvailabilityResponses = {
+    /**
+     * Succès.
+     */
+    200: StudentAvailability;
+};
+
+export type GetMyAvailabilityResponse = GetMyAvailabilityResponses[keyof GetMyAvailabilityResponses];
+
+export type SetMyAvailabilityData = {
+    body: StudentAvailability;
+    path?: never;
+    query?: never;
+    url: '/api/v1/me/availability';
+};
+
+export type SetMyAvailabilityErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+};
+
+export type SetMyAvailabilityError = SetMyAvailabilityErrors[keyof SetMyAvailabilityErrors];
+
+export type SetMyAvailabilityResponses = {
+    /**
+     * Succès.
+     */
+    200: StudentAvailability;
+};
+
+export type SetMyAvailabilityResponse = SetMyAvailabilityResponses[keyof SetMyAvailabilityResponses];
+
+export type GetStudentAvailabilityData = {
+    body?: never;
+    path: {
+        enrollmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/enrollments/{enrollmentId}/availability';
+};
+
+export type GetStudentAvailabilityErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+    /**
+     * Ressource absente ou hors du périmètre de l’utilisateur.
+     */
+    404: Problem;
+};
+
+export type GetStudentAvailabilityError = GetStudentAvailabilityErrors[keyof GetStudentAvailabilityErrors];
+
+export type GetStudentAvailabilityResponses = {
+    /**
+     * Succès.
+     */
+    200: StudentAvailability;
+};
+
+export type GetStudentAvailabilityResponse = GetStudentAvailabilityResponses[keyof GetStudentAvailabilityResponses];
+
 export type ListMyLessonsData = {
     body?: never;
     path?: never;
@@ -5819,6 +6031,45 @@ export type ReportAbsenceResponses = {
 
 export type ReportAbsenceResponse = ReportAbsenceResponses[keyof ReportAbsenceResponses];
 
+export type GetLessonAbsenceData = {
+    body?: never;
+    path: {
+        lessonId: string;
+    };
+    query?: never;
+    url: '/api/v1/lessons/{lessonId}/absence';
+};
+
+export type GetLessonAbsenceErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+    /**
+     * Ressource absente ou hors du périmètre de l’utilisateur.
+     */
+    404: Problem;
+};
+
+export type GetLessonAbsenceError = GetLessonAbsenceErrors[keyof GetLessonAbsenceErrors];
+
+export type GetLessonAbsenceResponses = {
+    /**
+     * Succès.
+     */
+    200: AbsenceReport;
+};
+
+export type GetLessonAbsenceResponse = GetLessonAbsenceResponses[keyof GetLessonAbsenceResponses];
+
 export type UploadJustificationData = {
     body: FileUpload;
     path: {
@@ -5865,6 +6116,49 @@ export type UploadJustificationResponses = {
 };
 
 export type UploadJustificationResponse = UploadJustificationResponses[keyof UploadJustificationResponses];
+
+export type RestoreAbsenceMinutesData = {
+    body: Reason;
+    path: {
+        absenceReportId: string;
+    };
+    query?: never;
+    url: '/api/v1/absence-reports/{absenceReportId}/restitution';
+};
+
+export type RestoreAbsenceMinutesErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+    /**
+     * Ressource absente ou hors du périmètre de l’utilisateur.
+     */
+    404: Problem;
+    /**
+     * Conflit avec l’état actuel. Codes : `NOTHING_TO_RESTORE`.
+     */
+    409: Problem;
+};
+
+export type RestoreAbsenceMinutesError = RestoreAbsenceMinutesErrors[keyof RestoreAbsenceMinutesErrors];
+
+export type RestoreAbsenceMinutesResponses = {
+    /**
+     * Succès.
+     */
+    200: AbsenceReport;
+};
+
+export type RestoreAbsenceMinutesResponse = RestoreAbsenceMinutesResponses[keyof RestoreAbsenceMinutesResponses];
 
 export type DownloadJustificationData = {
     body?: never;
@@ -5915,7 +6209,7 @@ export type ListAbsenceReportsData = {
         siteId: string;
     };
     query?: {
-        status?: 'RECORDED' | 'AWAITING_JUSTIFICATION' | 'JUSTIFICATION_SUBMITTED' | 'JUSTIFIED' | 'JUSTIFICATION_REJECTED';
+        status?: 'RECORDED' | 'AWAITING_JUSTIFICATION' | 'JUSTIFICATION_SUBMITTED';
         /**
          * Numéro de page, à partir de 0.
          */
@@ -5962,51 +6256,8 @@ export type ListAbsenceReportsResponses = {
 
 export type ListAbsenceReportsResponse = ListAbsenceReportsResponses[keyof ListAbsenceReportsResponses];
 
-export type DecideAbsenceData = {
-    body: AbsenceDecision;
-    path: {
-        absenceReportId: string;
-    };
-    query?: never;
-    url: '/api/v1/absence-reports/{absenceReportId}/decisions';
-};
-
-export type DecideAbsenceErrors = {
-    /**
-     * Requête invalide.
-     */
-    400: Problem;
-    /**
-     * Jeton absent, expiré ou invalide.
-     */
-    401: Problem;
-    /**
-     * Action interdite pour ce rôle ou ce périmètre.
-     */
-    403: Problem;
-    /**
-     * Ressource absente ou hors du périmètre de l’utilisateur.
-     */
-    404: Problem;
-    /**
-     * Conflit avec l’état actuel. Codes : `JUSTIFICATION_NOT_SUBMITTED`.
-     */
-    409: Problem;
-};
-
-export type DecideAbsenceError = DecideAbsenceErrors[keyof DecideAbsenceErrors];
-
-export type DecideAbsenceResponses = {
-    /**
-     * Succès.
-     */
-    200: AbsenceReport;
-};
-
-export type DecideAbsenceResponse = DecideAbsenceResponses[keyof DecideAbsenceResponses];
-
 export type CancelLessonData = {
-    body: Reason;
+    body: LessonCancellation;
     headers: {
         /**
          * ETag lu précédemment.
@@ -6382,6 +6633,274 @@ export type CreateInstructorUnavailabilityResponses = {
 };
 
 export type CreateInstructorUnavailabilityResponse = CreateInstructorUnavailabilityResponses[keyof CreateInstructorUnavailabilityResponses];
+
+export type ListMyAbsenceRequestsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Numéro de page, à partir de 0.
+         */
+        page?: number;
+        /**
+         * Taille de page.
+         */
+        size?: number;
+        /**
+         * Champ de tri ; préfixe « - » pour l’ordre décroissant. Exemple : -createdAt. Un champ non autorisé donne 400.
+         */
+        sort?: string;
+    };
+    url: '/api/v1/me/absence-requests';
+};
+
+export type ListMyAbsenceRequestsErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+};
+
+export type ListMyAbsenceRequestsError = ListMyAbsenceRequestsErrors[keyof ListMyAbsenceRequestsErrors];
+
+export type ListMyAbsenceRequestsResponses = {
+    /**
+     * Succès.
+     */
+    200: InstructorAbsencePage;
+};
+
+export type ListMyAbsenceRequestsResponse = ListMyAbsenceRequestsResponses[keyof ListMyAbsenceRequestsResponses];
+
+export type RequestInstructorAbsenceData = {
+    body: UnavailabilityCreate;
+    headers: {
+        /**
+         * Identifiant unique de la demande. Un renvoi identique retourne le premier résultat.
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/me/absence-requests';
+};
+
+export type RequestInstructorAbsenceErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+};
+
+export type RequestInstructorAbsenceError = RequestInstructorAbsenceErrors[keyof RequestInstructorAbsenceErrors];
+
+export type RequestInstructorAbsenceResponses = {
+    /**
+     * Ressource créée.
+     */
+    201: InstructorAbsence;
+};
+
+export type RequestInstructorAbsenceResponse = RequestInstructorAbsenceResponses[keyof RequestInstructorAbsenceResponses];
+
+export type ListInstructorAbsencesData = {
+    body?: never;
+    path: {
+        siteId: string;
+    };
+    query?: {
+        instructorId?: string;
+        status?: InstructorAbsenceStatus;
+        /**
+         * Numéro de page, à partir de 0.
+         */
+        page?: number;
+        /**
+         * Taille de page.
+         */
+        size?: number;
+        /**
+         * Champ de tri ; préfixe « - » pour l’ordre décroissant. Exemple : -createdAt. Un champ non autorisé donne 400.
+         */
+        sort?: string;
+    };
+    url: '/api/v1/sites/{siteId}/instructor-absences';
+};
+
+export type ListInstructorAbsencesErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+    /**
+     * Ressource absente ou hors du périmètre de l’utilisateur.
+     */
+    404: Problem;
+};
+
+export type ListInstructorAbsencesError = ListInstructorAbsencesErrors[keyof ListInstructorAbsencesErrors];
+
+export type ListInstructorAbsencesResponses = {
+    /**
+     * Succès.
+     */
+    200: InstructorAbsencePage;
+};
+
+export type ListInstructorAbsencesResponse = ListInstructorAbsencesResponses[keyof ListInstructorAbsencesResponses];
+
+export type DecideInstructorAbsenceData = {
+    body: InstructorAbsenceDecision;
+    path: {
+        instructorAbsenceId: string;
+    };
+    query?: never;
+    url: '/api/v1/instructor-absences/{instructorAbsenceId}/decisions';
+};
+
+export type DecideInstructorAbsenceErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+    /**
+     * Ressource absente ou hors du périmètre de l’utilisateur.
+     */
+    404: Problem;
+    /**
+     * Conflit avec l’état actuel. Codes : `INVALID_STATUS_TRANSITION`.
+     */
+    409: Problem;
+};
+
+export type DecideInstructorAbsenceError = DecideInstructorAbsenceErrors[keyof DecideInstructorAbsenceErrors];
+
+export type DecideInstructorAbsenceResponses = {
+    /**
+     * Succès.
+     */
+    200: InstructorAbsence;
+};
+
+export type DecideInstructorAbsenceResponse = DecideInstructorAbsenceResponses[keyof DecideInstructorAbsenceResponses];
+
+export type UploadInstructorJustificationData = {
+    body: FileUpload;
+    path: {
+        instructorAbsenceId: string;
+    };
+    query?: never;
+    url: '/api/v1/instructor-absences/{instructorAbsenceId}/documents';
+};
+
+export type UploadInstructorJustificationErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+    /**
+     * Ressource absente ou hors du périmètre de l’utilisateur.
+     */
+    404: Problem;
+    /**
+     * Kernel ou service externe en échec.
+     */
+    502: Problem;
+};
+
+export type UploadInstructorJustificationError = UploadInstructorJustificationErrors[keyof UploadInstructorJustificationErrors];
+
+export type UploadInstructorJustificationResponses = {
+    /**
+     * Succès.
+     */
+    200: InstructorAbsence;
+};
+
+export type UploadInstructorJustificationResponse = UploadInstructorJustificationResponses[keyof UploadInstructorJustificationResponses];
+
+export type DownloadInstructorJustificationData = {
+    body?: never;
+    path: {
+        instructorAbsenceId: string;
+    };
+    query?: never;
+    url: '/api/v1/instructor-absences/{instructorAbsenceId}/document';
+};
+
+export type DownloadInstructorJustificationErrors = {
+    /**
+     * Requête invalide.
+     */
+    400: Problem;
+    /**
+     * Jeton absent, expiré ou invalide.
+     */
+    401: Problem;
+    /**
+     * Action interdite pour ce rôle ou ce périmètre.
+     */
+    403: Problem;
+    /**
+     * Ressource absente ou hors du périmètre de l’utilisateur.
+     */
+    404: Problem;
+    /**
+     * Kernel ou service externe en échec.
+     */
+    502: Problem;
+};
+
+export type DownloadInstructorJustificationError = DownloadInstructorJustificationErrors[keyof DownloadInstructorJustificationErrors];
+
+export type DownloadInstructorJustificationResponses = {
+    /**
+     * Succès.
+     */
+    200: Blob | File;
+};
+
+export type DownloadInstructorJustificationResponse = DownloadInstructorJustificationResponses[keyof DownloadInstructorJustificationResponses];
 
 export type ListOrganizationVehiclesData = {
     body?: never;

@@ -20,6 +20,12 @@ function tomorrow(): string {
   return new Date(Date.now() + 86_400_000 + 3_600_000).toISOString().slice(0, 10);
 }
 
+/** Jour à Douala dans `days` jours, et s'il tombe un dimanche : un avertissement précède alors la planification (P-02). */
+const dayIn = (days: number) => new Date(Date.now() + days * 86_400_000 + 3_600_000).toISOString().slice(0, 10);
+const isSunday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
+/** Séance de départ qui occupe Paul Kamga, hors dimanche : demain jusqu'à 11 h, sinon après-demain jusqu'à 10 h. */
+const BUSY = isSunday(dayIn(1)) ? { date: dayIn(2), end: "10:00", next: "11:00" } : { date: dayIn(1), end: "11:00", next: "12:00" };
+
 test("planifier → conflit → choisir une alternative", async ({ page }) => {
   test.slow();
   await signInAsManager(page);
@@ -29,7 +35,7 @@ test("planifier → conflit → choisir une alternative", async ({ page }) => {
   await form.getByLabel("Élève").selectOption({ label: "Boris Tagne (permis B)" });
   await form.getByLabel("Moniteur").selectOption({ label: "Paul Kamga" });
   await form.getByLabel("Véhicule").selectOption({ label: "LT-001-AA" });
-  await form.getByLabel("Date").fill(tomorrow());
+  await form.getByLabel("Date").fill(BUSY.date);
   await form.getByLabel("Heure de début (Douala)").fill("09:30");
   await form.getByLabel("Durée (minutes)").fill("60");
   await form.getByLabel("Point de rendez-vous").fill("Carrefour Akwa");
@@ -37,13 +43,13 @@ test("planifier → conflit → choisir une alternative", async ({ page }) => {
 
   await expect(alert(page)).toContainText("conflit avec le planning");
   await expect(alert(page)).toContainText("Moniteur Paul Kamga indisponible");
-  // La séance existante finit à 11:00 (Douala) : le serveur propose ce créneau.
-  await alert(page).getByRole("button", { name: /11:00 – 12:00/ }).click();
-  await expect(form.getByLabel("Heure de début (Douala)")).toHaveValue("11:00");
+  // Le serveur propose le créneau qui suit la séance existante.
+  await alert(page).getByRole("button", { name: new RegExp(`${BUSY.end} – ${BUSY.next}`) }).click();
+  await expect(form.getByLabel("Heure de début (Douala)")).toHaveValue(BUSY.end);
   await form.getByRole("button", { name: "Planifier la séance" }).click();
 
   await expect(page).toHaveURL(/\/gerant\/planning\/[0-9a-f-]{36}$/);
-  await expect(page.getByText(/11:00 – 12:00/)).toBeVisible();
+  await expect(page.getByText(new RegExp(`${BUSY.end} – ${BUSY.next}`))).toBeVisible();
 
   // La confirmation reste affichée une fois la séance rechargée avec sa nouvelle heure.
   const move = page.getByRole("form", { name: "Replanifier la séance" });
@@ -83,8 +89,10 @@ test("412 sur une offre et sur une séance modifiées ailleurs", async ({ page, 
   await move.getByLabel("Heure de début (Douala)").fill("14:00");
   await move.getByLabel("Motif de la replanification").fill("Demande de l’élève");
   await move.getByRole("button", { name: "Replanifier" }).click();
+  if (isSunday(dayIn(1))) await move.getByRole("button", { name: "Replanifier malgré tout" }).click();
   // Le message de confirmation disparaît au rafraîchissement : c'est le nouvel horaire qui fait foi.
   await expect(other.getByText(/14:00 – 16:00/)).toBeVisible();
+  await cancel.getByLabel("Annulation à l’initiative de").selectOption("SCHOOL");
   await cancel.getByLabel("Motif de l’annulation").fill("Pluie");
   await cancel.getByRole("button", { name: "Annuler la séance" }).click();
   await expect(alert(page)).toContainText("changé");
@@ -108,7 +116,7 @@ test("publication d'une offre, puis activation d'une inscription", async ({ page
   await expect(page.getByRole("button", { name: "Valider l’inscription" })).toHaveCount(0);
 });
 
-test("véhicule : consultation, maintenance listée puis annulée, disponibilités d'un moniteur", async ({ page }) => {
+test("véhicule : consultation, maintenance listée puis annulée", async ({ page }) => {
   test.slow();
   await signInAsManager(page);
   await page.goto("/gerant/flotte");
@@ -133,11 +141,76 @@ test("véhicule : consultation, maintenance listée puis annulée, disponibilit�
 
   await page.goto("/gerant/personnel");
   await expect(page.getByRole("button", { name: "Affecter" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Disponibilités de Paul Kamga" }).click();
-  await expect(page.getByRole("button", { name: "Ajouter une plage" })).toBeEnabled();
-  await page.getByRole("button", { name: "Ajouter une plage" }).click();
-  await page.getByRole("button", { name: "Enregistrer les disponibilités" }).click();
-  await expect(page.getByRole("status")).toContainText("Disponibilités enregistrées");
+});
+
+test("moniteur : le gérant lit ses plages, déclare une absence exceptionnelle, et l'annulation reste dans l'historique", async ({ page }) => {
+  test.slow();
+  await signInAsManager(page);
+  await page.goto("/gerant/personnel");
+  await page.getByRole("link", { name: "Disponibilités de Estelle Fouda" }).click();
+  await expect(page.getByText("Lundi : 08:00 – 17:00")).toBeVisible();
+  // Seul le moniteur modifie ses plages (P-01).
+  await expect(page.getByRole("button", { name: "Ajouter une plage" })).toHaveCount(0);
+  const off = page.getByRole("form", { name: "Déclarer une absence" });
+  await expect(off.getByRole("button")).toBeEnabled();
+  await off.getByLabel("Du", { exact: true }).fill(dayIn(12));
+  await off.getByLabel("Au", { exact: true }).fill(dayIn(12));
+  await off.getByLabel("Motif").fill("Maladie");
+  await off.getByRole("button", { name: "Déclarer l’absence" }).click();
+  const card = page.getByRole("article").filter({ hasText: "Motif : Maladie" });
+  await expect(card).toContainText("Déclarée par Serge Etoa");
+  await card.getByRole("button", { name: /^Annuler cette absence/ }).click();
+  await expect(card).toContainText("Annulée par Serge Etoa");
+  await expect(card.getByText("Annulé", { exact: true })).toBeVisible();
+});
+
+test("dimanche : avertissement avant de planifier, sans blocage", async ({ page }) => {
+  test.slow();
+  const sunday = [5, 6, 7, 8, 9, 10, 11].map(dayIn).find(isSunday)!;
+  await signInAsManager(page);
+  await page.goto("/gerant/planning/nouvelle");
+  const form = page.getByRole("form", { name: "Planifier une séance" });
+  await expect(form.getByRole("button", { name: "Planifier la séance" })).toBeEnabled();
+  await form.getByLabel("Élève").selectOption({ label: "Mireille Djomo (permis B)" });
+  await form.getByLabel("Moniteur").selectOption({ label: "Paul Kamga" });
+  await form.getByLabel("Véhicule").selectOption({ label: "LT-001-AA" });
+  await form.getByLabel("Date").fill(sunday);
+  await form.getByLabel("Heure de début (Douala)").fill("09:00");
+  await form.getByRole("button", { name: "Planifier la séance" }).click();
+  await expect(form.getByText("Cette séance tombe un dimanche.")).toBeVisible();
+  await expect(form.getByText(/en dehors des plages habituelles de l’élève/)).toBeVisible();
+  await expectNoViolations(page);
+  await expect(page).toHaveURL(/nouvelle/);
+  await form.getByRole("button", { name: "Planifier malgré tout" }).click();
+  await expect(page).toHaveURL(/\/gerant\/planning\/[0-9a-f-]{36}$/);
+});
+
+test("absences : décider une demande en voyant les séances touchées, rendre des heures avec un motif", async ({ page }) => {
+  test.slow();
+  await signInAsManager(page);
+  await page.getByRole("link", { name: "Demandes d’absence à décider : 1" }).click();
+  const request = page.getByRole("article", { name: /^Estelle Fouda/ });
+  await expect(request).toContainText("Séances touchées si vous acceptez");
+  await expect(request.getByRole("link", { name: /^Carine Moukoko/ })).toBeVisible();
+  await request.getByRole("button", { name: "Accepter" }).click();
+  await expect(request).toContainText("Séances à réorganiser");
+  await expect(request).toContainText("Acceptée par Serge Etoa");
+
+  await page.getByRole("link", { name: "Élèves", exact: true }).click();
+  const absence = page.getByRole("article", { name: /^Luc Owona/ });
+  await expect(absence).toContainText("Absence signalée moins de 24 h avant");
+  await expect(absence).toContainText("Heures retenues pour cette séance : 30 min");
+  await absence.getByRole("button", { name: /^Voir : Justificatif/ }).click();
+  await expect(page.getByRole("dialog").locator("iframe")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await absence.getByRole("button", { name: /^Rendre les heures/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Confirmer" }).click();
+  await expect(dialog.getByText("Indiquez le motif.")).toBeVisible();
+  await dialog.getByLabel("Motif").fill("Hospitalisation vérifiée");
+  await dialog.getByRole("button", { name: "Confirmer" }).click();
+  await expect(absence).toContainText("geste de l’auto-école, motif : Hospitalisation vérifiée");
+  await expect(absence.getByRole("button", { name: /^Rendre les heures/ })).toHaveCount(0);
 });
 
 test("fiche du site : le gérant change les horaires et le téléphone", async ({ page }) => {
@@ -168,7 +241,7 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     test.slow();
     await page.setViewportSize(size);
     await signInAsManager(page);
-    for (const path of ["/gerant", "/gerant/finances", "/gerant/offres", "/gerant/offres/nouvelle", "/gerant/planning", "/gerant/planning/nouvelle", "/gerant/flotte", "/gerant/flotte/00000000-0000-4000-8400-000000000001", "/gerant/personnel", "/gerant/site", "/gerant/inscriptions", "/gerant/inscriptions/00000000-0000-4000-8200-000000000005"]) {
+    for (const path of ["/gerant", "/gerant/finances", "/gerant/offres", "/gerant/offres/nouvelle", "/gerant/planning", "/gerant/planning/nouvelle", "/gerant/absences", "/gerant/absences?vue=eleves", "/gerant/moniteurs/00000000-0000-4000-8100-000000000008", "/gerant/flotte", "/gerant/flotte/00000000-0000-4000-8400-000000000001", "/gerant/personnel", "/gerant/site", "/gerant/inscriptions", "/gerant/inscriptions/00000000-0000-4000-8200-000000000005"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoViolations(page);

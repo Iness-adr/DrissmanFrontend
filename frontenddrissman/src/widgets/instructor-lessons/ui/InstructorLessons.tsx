@@ -20,7 +20,7 @@ export function InstructorLessons({ lessons }: { lessons: Lesson[] }) {
             </span>
             <span className={styles.who}>
               <Link href={`/moniteur/planning/${lesson.id}`}>{lesson.student.displayName}</Link>
-              <span>{lesson.meetingPoint}</span>
+              {lesson.meetingPoint ? <span>{lesson.meetingPoint}</span> : null}
             </span>
             <StatusBadge status={lesson.status} />
             {lesson.status === "PLANNED" ? <RunLesson lessonId={lesson.id} action="start" about={about} secondary={lesson !== next} /> : null}

@@ -1,6 +1,6 @@
 import { Skeleton } from "@/shared/ui";
 
-/** Chargement de toute page de l'espace élève (les lectures sont faites par le serveur). */
+/** Chargement de la page (les lectures sont faites par le serveur). */
 export default function Loading() {
   return (
     <div aria-busy="true">

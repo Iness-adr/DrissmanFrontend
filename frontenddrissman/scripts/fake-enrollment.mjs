@@ -4,7 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { accountOf, applyPayment, iso, openAccount, openRefund, today } from "./fake-finance.mjs";
 import { tell } from "./fake-notifications.mjs";
-import { creditQuotas, debitLesson, quotasOf, restoreLesson } from "./fake-planning.mjs";
+import { creditQuotas, quotasOf } from "./fake-planning.mjs";
 import { freezeContract, quoteFrom, requiredFor } from "./fake-seed.mjs";
 
 const PDF = Buffer.from("%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
@@ -226,46 +226,21 @@ export function createEnrollmentBackend(port) {
       }
     }
 
+    // Le motif d'une annulation peut reprendre l'explication de l'élève : le moniteur ne le reçoit pas (P-13).
+    const seenByMe = ({ cancellationReason, ...lesson }) => (lesson.instructor.id === me.id || !cancellationReason ? lesson : { ...lesson, cancellationReason });
     if (path === "/me/lessons" && method === "GET") {
       const from = Date.parse(url.searchParams.get("from") ?? "") || 0;
       const to = Date.parse(url.searchParams.get("to") ?? "") || Number.MAX_SAFE_INTEGER;
       const size = Number(url.searchParams.get("size") ?? 20);
       const number = Number(url.searchParams.get("page") ?? 0);
       const inWindow = state.lessons.filter(lesson => (lesson.student.id === me.id || lesson.instructor.id === me.id) && Date.parse(lesson.startsAt) >= from && Date.parse(lesson.startsAt) < to).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-      return send(response, 200, { items: inWindow.slice(number * size, (number + 1) * size), page: number, size, totalItems: inWindow.length });
+      if (url.searchParams.get("sort") === "-startsAt") inWindow.reverse();
+      return send(response, 200, { items: inWindow.slice(number * size, (number + 1) * size).map(seenByMe), page: number, size, totalItems: inWindow.length });
     }
     if (parts[0] === "lessons" && parts[1]) {
       const lesson = state.lessons.find(item => item.id === parts[1]);
       if (!lesson) return missing();
-      if (!parts[2] && method === "GET") return send(response, 200, lesson);
-      if (parts[2] === "absence-reports" && method === "POST") {
-        const input = JSON.parse((await readBody(request)).toString() || "{}");
-        return idempotent(session, request, send, response, `absence:${lesson.id}`, () => {
-          if (lesson.status === "PLANNED" && Date.parse(lesson.startsAt) <= Date.now()) return { status: 409, body: { title: "Séance commencée", status: 409, code: "LESSON_ALREADY_STARTED" } };
-          if (lesson.status !== "PLANNED") return { status: 409, body: { title: "Séance non planifiée", status: 409, code: "LESSON_NOT_PLANNED" } };
-          if (typeof input.reason !== "string" || input.reason.trim().length < 3) return { status: 400, body: { title: "Motif requis", status: 400, code: "VALIDATION_FAILED", errors: [{ field: "reason", message: "Motif requis" }] } };
-          // L'élève n'est jamais pénalisé pour une absence signalée par le moniteur.
-          const inTime = lesson.instructor.id === me.id || Date.parse(lesson.startsAt) - Date.now() >= 86_400_000;
-          lesson.status = inTime ? "CANCELLED" : "ABSENT";
-          lesson.absenceType = inTime ? "REPORTED_IN_TIME" : "LATE_CANCELLATION";
-          lesson.version += 1;
-          if (!inTime) debitLesson(state, lesson);
-          const report = { id: randomUUID(), siteId: lesson.siteId, lessonId: lesson.id, reportedBy: me, reason: input.reason, type: lesson.absenceType, reportedAt: iso(Date.now()), status: inTime ? "RECORDED" : "AWAITING_JUSTIFICATION", restoredMinutes: inTime ? lesson.durationMinutes : 0, ...(inTime ? {} : { justificationDeadline: iso(Date.now() + 172_800_000) }) };
-          state.absences.set(report.id, report);
-          tell.absenceReported(state, lesson, me.id);
-          return { status: 201, body: report };
-        });
-      }
-    }
-    if (parts[0] === "absence-reports" && parts[1] && parts[2] === "documents" && method === "POST") {
-      const report = state.absences.get(parts[1]);
-      if (!report) return missing();
-      state.requests.push({ token, method, path: request.url, key: null });
-      await readBody(request);
-      if (report.justificationDeadline && Date.parse(report.justificationDeadline) < Date.now()) return problem(send, response, 409, "JUSTIFICATION_DEADLINE_PASSED", "Délai dépassé");
-      report.status = "JUSTIFICATION_SUBMITTED";
-      tell.justificationSubmitted(state, report);
-      return send(response, 201, report);
+      if (!parts[2] && method === "GET") return send(response, 200, seenByMe(lesson));
     }
 
     if (parts[0] === "sites" && parts[2] === "enrollments" && method === "GET") {
@@ -280,10 +255,6 @@ export function createEnrollmentBackend(port) {
       const byDate = (a, b) => (a[field] && b[field] ? direction * a[field].localeCompare(b[field]) : Number(!a[field]) - Number(!b[field]));
       const found = [...state.enrollments.values()].filter(item => item.siteId === parts[1] && (!status || item.status === status) && (!fileStatus || item.fileStatus === fileStatus) && (!wanted || item.student.displayName.toLowerCase().includes(wanted))).sort(byDate);
       return send(response, 200, { items: found.slice(number * size, (number + 1) * size).map(publicEnrollment), page: number, size, totalItems: found.length });
-    }
-    if (parts[0] === "sites" && parts[2] === "absence-reports" && method === "GET") {
-      const wanted = url.searchParams.get("status");
-      return page([...state.absences.values()].filter(item => item.siteId === parts[1] && (!wanted || item.status === wanted)));
     }
     if (parts[0] === "enrollment-documents" && parts[1]) {
       const found = findDocument(state, parts[1]);
@@ -304,24 +275,6 @@ export function createEnrollmentBackend(port) {
         return send(response, 200, dated(found.document));
       }
     }
-    if (parts[0] === "absence-reports" && parts[1] && (parts[2] === "document" || parts[2] === "decisions")) {
-      const report = state.absences.get(parts[1]);
-      if (!report) return missing();
-      if (parts[2] === "document") return sendFile(response);
-      const input = JSON.parse((await readBody(request)).toString() || "{}");
-      if (report.status !== "JUSTIFICATION_SUBMITTED") return problem(send, response, 409, "JUSTIFICATION_NOT_SUBMITTED", "Aucun justificatif");
-      if (!input.reason?.trim()) return problem(send, response, 422, "REASON_REQUIRED", "Motif requis");
-      report.status = input.decision === "JUSTIFY" ? "JUSTIFIED" : "JUSTIFICATION_REJECTED";
-      // Absence justifiée : la séance change de cas et les minutes décomptées sont rendues (RM-008, EF-SEC-003).
-      const lesson = state.lessons.find(item => item.id === report.lessonId);
-      if (input.decision === "JUSTIFY" && lesson?.status === "ABSENT") {
-        Object.assign(lesson, { absenceType: "JUSTIFIED", version: lesson.version + 1 });
-        Object.assign(report, { type: "JUSTIFIED", restoredMinutes: restoreLesson(state, lesson) });
-      }
-      tell.justificationDecided(state, report, input.reason);
-      return send(response, 200, report);
-    }
-
     if (parts[0] === "payments" && parts[1]) {
       const entry = payments.get(parts[1]) ?? [...state.enrollments.values()].flatMap(item => item.payments).find(item => item.payment.id === parts[1]);
       if (!entry) return missing();

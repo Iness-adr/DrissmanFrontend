@@ -39,6 +39,10 @@ function resourceOf(world, path) {
     case "vehicles": return ofSite(world.vehicles.find(item => item.id === id));
     case "assignments": return ofSite(world.assignments.find(item => item.id === id));
     case "instructors": return { siteIds: world.assignments.filter(item => item.user.id === id && !item.revokedAt).map(item => item.siteId), instructorIds: [id] };
+    case "instructor-absences": {
+      const item = world.unavailabilities.get(id);
+      return item?.instructor ? { siteIds: item.siteIds, instructorIds: [item.resourceId] } : null;
+    }
     case "unavailabilities": return world.unavailabilities.get(id) ?? null;
     default: return {};
   }

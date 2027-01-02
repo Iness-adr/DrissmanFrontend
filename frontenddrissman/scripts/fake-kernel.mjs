@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { createEnrollmentBackend } from "./fake-enrollment.mjs";
 import { createAccountBackend } from "./fake-account.mjs";
 import { createManagerBackend } from "./fake-manager.mjs";
+import { createAbsenceBackend } from "./fake-absences.mjs";
 import { createInstructorBackend } from "./fake-instructor.mjs";
 import { createAdminBackend } from "./fake-admin.mjs";
 import { createSchoolBackend, PLANS } from "./fake-school.mjs";
@@ -148,6 +149,7 @@ function publicApi(world, url, send, response) {
 
 const store = createStore({ seed: seedWorld, isolated: process.env.FAKE_DEMO_MODE === "isolated" });
 const enrollmentBackend = createEnrollmentBackend(PORT);
+const absenceBackend = createAbsenceBackend();
 const managerBackend = createManagerBackend(enrollmentBackend);
 const accountBackend = createAccountBackend(PORT);
 const instructorBackend = createInstructorBackend();
@@ -250,6 +252,7 @@ createServer(async (request, response) => {
   if ((await accountBackend.handle(request, url, session, send, response)) !== false) return;
   if ((await schoolBackend.handle(request, url, session, send, response)) !== false) return;
   if ((await adminBackend.handle(request, url, session, send, response)) !== false) return;
+  if ((await absenceBackend.handle(request, url, session, send, response)) !== false) return;
   if ((await managerBackend.handle(request, url, session, send, response)) !== false) return;
   if ((await instructorBackend.handle(request, url, session, send, response)) !== false) return;
   if ((await enrollmentBackend.handle(request, url, session, send, response)) !== false) return;

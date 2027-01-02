@@ -21,6 +21,8 @@ async function openProfiles(browser: Browser, ...personas: string[]) {
 function dayAfter(days: number): string {
   return new Date(Date.now() + days * 86_400_000 + 3_600_000).toISOString().slice(0, 10);
 }
+/** Dans six jours, ou sept si ce jour est un dimanche (un avertissement s'ajouterait). */
+const WEEKDAY = new Date(`${dayAfter(6)}T12:00:00Z`).getUTCDay() === 0 ? dayAfter(7) : dayAfter(6);
 
 test("élève et secrétaire : le motif du rejet arrive chez l'élève, la nouvelle pièce revient en vérification", async ({ browser }) => {
   test.slow();
@@ -114,7 +116,7 @@ test("gérant, moniteur et élève : la séance planifiée est la même chez les
   await form.getByLabel("Élève").selectOption({ label: "Awa Ndongo (permis B)" });
   await form.getByLabel("Moniteur").selectOption({ label: "Paul Kamga" });
   await form.getByLabel("Véhicule").selectOption({ label: "LT-204-BC" });
-  await form.getByLabel("Date").fill(dayAfter(6));
+  await form.getByLabel("Date").fill(WEEKDAY);
   await form.getByLabel("Heure de début (Douala)").fill("13:30");
   await form.getByLabel("Durée (minutes)").fill("90");
   await form.getByLabel("Point de rendez-vous").fill("Marché central");
@@ -133,11 +135,98 @@ test("gérant, moniteur et élève : la séance planifiée est la même chez les
 
   const cancel = manager.getByRole("form", { name: "Annuler la séance" });
   await expect(cancel.getByRole("button")).toBeEnabled();
+  await cancel.getByLabel("Annulation à l’initiative de").selectOption("SCHOOL");
   await cancel.getByLabel("Motif de l’annulation").fill("Pluie");
   await cancel.getByRole("button", { name: "Annuler la séance" }).click();
   await expect(manager.getByText("Annulé", { exact: true })).toBeVisible();
   await student.goto(`/eleve/planning/${id}`);
   await expect(student.getByText("Annulé", { exact: true })).toBeVisible();
+  await expect(student.getByText("Annulée par l’auto-école : Pluie. Aucune heure n’est retenue.")).toBeVisible();
+});
+
+test("élève, moniteur et gérant : le moniteur voit l'absence et « justificatif fourni », jamais l'explication", async ({ browser }) => {
+  test.slow();
+  const [student, instructor, manager] = (await openProfiles(browser, "Élève", "Moniteur", "Gérant")) as [Page, Page, Page];
+  await student.goto("/eleve/planning");
+  await student.getByRole("link", { name: /09:00 – 10:00/ }).click();
+  await expect(student).toHaveURL(/\/eleve\/planning\/[0-9a-f-]{36}$/);
+  const path = student.url().split("/").pop()!;
+  await student.getByLabel("Motif de l’absence").fill("Hospitalisation de ma mère");
+  await student.getByRole("button", { name: "Signaler mon absence" }).click();
+  await expect(student.getByText("Votre absence est enregistrée.")).toBeVisible();
+  await student.getByLabel("Justificatif d’absence").setInputFiles({ name: "certificat.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.1 test") });
+  await expect(student.getByText(/Heures rendues/)).toBeVisible();
+
+  await instructor.goto(`/moniteur/planning/${path}`);
+  await expect(instructor.getByText(/Absence signalée au moins 24 h avant • enregistrée le .* • Justificatif fourni/)).toBeVisible();
+  expect(await instructor.content()).not.toContain("Hospitalisation");
+  await expect(instructor.getByRole("button", { name: /^Voir/ })).toHaveCount(0);
+
+  await manager.goto("/gerant/absences?vue=eleves");
+  const absence = manager.getByRole("article", { name: /^Awa Ndongo/ });
+  await expect(absence).toContainText("Hospitalisation de ma mère");
+  await expect(absence.getByRole("button", { name: /^Rendre les heures/ })).toHaveCount(0);
+  // Le créneau libéré se propose à un autre élève, formulaire déjà rempli.
+  await absence.getByRole("link", { name: /^Proposer ce créneau/ }).click();
+  const form = manager.getByRole("form", { name: "Planifier une séance" });
+  await expect(form.getByLabel("Heure de début (Douala)")).toHaveValue("09:00");
+  await expect(form.getByLabel("Élève")).toHaveValue("");
+});
+
+test("moniteur et gérant : plages saisies par le moniteur, demande d'absence refusée avec un message", async ({ browser }) => {
+  test.slow();
+  const [instructor, manager] = (await openProfiles(browser, "Moniteur", "Gérant")) as [Page, Page];
+  await instructor.goto("/moniteur/disponibilites");
+  const slots = instructor.getByRole("form", { name: "Plages hebdomadaires" });
+  const days = slots.getByLabel("Jour de la plage 1", { exact: true });
+  await expect(slots.getByRole("button", { name: "Ajouter une plage" })).toBeEnabled();
+  if ((await days.count()) === 0) await slots.getByRole("button", { name: "Ajouter une plage" }).click();
+  await expect(days.getByRole("option", { name: "Dimanche" })).toHaveCount(0);
+  await slots.getByLabel("Début de la plage 1", { exact: true }).fill("07:15");
+  await slots.getByRole("button", { name: "Enregistrer les disponibilités" }).click();
+  await expect(slots.getByRole("status")).toContainText("Disponibilités enregistrées");
+
+  const ask = instructor.getByRole("form", { name: "Demander une absence" });
+  await ask.getByLabel("Du", { exact: true }).fill(WEEKDAY);
+  await ask.getByLabel("Au", { exact: true }).fill(WEEKDAY);
+  await ask.getByLabel("Motif").fill("Mariage");
+  await ask.getByRole("button", { name: "Envoyer la demande" }).click();
+  const mine = instructor.getByRole("article").filter({ hasText: "Motif : Mariage" });
+  await expect(mine.getByText("En attente", { exact: true })).toBeVisible();
+  await mine.getByLabel(/^Justificatif/).setInputFiles({ name: "invitation.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.1 test") });
+  await expect(mine.getByRole("button", { name: /^Voir : Justificatif/ })).toBeVisible();
+
+  await manager.goto("/gerant/absences");
+  const request = manager.getByRole("article").filter({ hasText: "Motif : Mariage" });
+  await request.getByLabel("Message au moniteur").fill("Trop de séances ce jour-là");
+  await request.getByRole("button", { name: "Refuser" }).click();
+  await expect(request).toContainText("Refusée par Serge Etoa");
+  await manager.goto("/gerant/personnel");
+  await manager.getByRole("link", { name: "Disponibilités de Paul Kamga" }).click();
+  await expect(manager.getByText(/07:15 – /)).toBeVisible();
+
+  await instructor.reload();
+  await expect(mine).toContainText("Trop de séances ce jour-là");
+  await expect(mine.getByText("Refusé", { exact: true })).toBeVisible();
+});
+
+test("élève et gérant : les plages habituelles de l'élève se lisent sur son inscription, les séances passées dans son planning", async ({ browser }) => {
+  test.slow();
+  const [student, manager] = (await openProfiles(browser, "Élève", "Gérant")) as [Page, Page];
+  await student.goto("/eleve/disponibilites");
+  const form = student.getByRole("form", { name: "Plages hebdomadaires" });
+  await expect(form.getByRole("button", { name: "Ajouter une plage" })).toBeEnabled();
+  await form.getByRole("button", { name: "Ajouter une plage" }).click();
+  await form.getByLabel("Jour de la plage 1", { exact: true }).selectOption("SUNDAY");
+  await form.getByRole("button", { name: "Enregistrer les disponibilités" }).click();
+  await expect(form.getByRole("status")).toContainText("Disponibilités enregistrées");
+  await manager.goto("/gerant/inscriptions?vue=actives");
+  await manager.getByRole("link", { name: "Awa Ndongo" }).click();
+  await expect(manager.getByText("Dimanche : 08:00 – 12:00")).toBeVisible();
+
+  await student.goto("/eleve/planning");
+  await student.getByRole("link", { name: "Passées" }).click();
+  await expect(student.getByText("Terminé").first()).toBeVisible();
 });
 
 test("moniteur et élève : les notes saisies pendant la séance arrivent chez l'élève", async ({ browser }) => {

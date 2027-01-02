@@ -2,16 +2,18 @@
 
 import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
-import { ApiError, downloadEnrollmentDocument, downloadJustification, downloadOrganizationDocument, toApiError } from "@/shared/api";
+import { ApiError, downloadEnrollmentDocument, downloadInstructorJustification, downloadJustification, downloadOrganizationDocument, toApiError } from "@/shared/api";
 import { sniffType, useHydrated, type ViewableType } from "@/shared/lib";
 import { ApiErrorPanel, Button, Modal } from "@/shared/ui";
 import styles from "./DocumentViewer.module.css";
 
-export type DocumentSource = { kind: "enrollment-document" | "justification" | "organization-document"; id: string };
+export type DocumentSource = { kind: "enrollment-document" | "justification" | "instructor-justification" | "organization-document"; id: string };
 
-// downloadEnrollmentDocument – SEC-002 ; downloadJustification – SEC-003 ; downloadOrganizationDocument – ADM-001
+// downloadEnrollmentDocument – SEC-002 ; downloadJustification – GER-010 ; downloadOrganizationDocument – ADM-001
 async function fetchDocument({ kind, id }: DocumentSource): Promise<Blob> {
   if (kind === "organization-document") return (await downloadOrganizationDocument({ path: { documentId: id }, parseAs: "blob" })).data as Blob;
+  // maquette-only : absent du contrat officiel
+  if (kind === "instructor-justification") return (await downloadInstructorJustification({ path: { instructorAbsenceId: id }, parseAs: "blob" })).data as Blob;
   const response = kind === "justification" ? await downloadJustification({ path: { absenceReportId: id }, parseAs: "blob" }) : await downloadEnrollmentDocument({ path: { documentId: id }, parseAs: "blob" });
   return response.data as Blob;
 }

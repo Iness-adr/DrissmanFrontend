@@ -1,6 +1,6 @@
 # État des fonctions
 
-Mis à jour à la fin de chaque lot. Dernière mise à jour : lot 4, 31 décembre 2026.
+Mis à jour à la fin de chaque lot. Dernière mise à jour : lot 5, 2 janvier 2027.
 
 - **Préparée** : l'écran existe, sans parcours complet.
 - **Simulée** : le parcours fonctionne avec le faux backend.
@@ -19,22 +19,27 @@ Mis à jour à la fin de chaque lot. Dernière mise à jour : lot 4, 31 décembr
 | Paiement, reçus, référence et date de rapprochement | Élève | En attente d'intégration | Prestataire de paiement | |
 | Profil, photo, préférences, état des pièces | Élève | Simulée | | |
 | Profil, photo, préférences | Personnel | Simulée | | |
-| Notifications | Tous | Simulée | Absences signalées au gérant | 5 |
-| Planning et signalement d'absence | Élève | Simulée | Disponibilités, séances passées | 5 |
+| Notifications | Tous | Simulée | | |
+| Planning à venir et passé | Élève | Simulée | | |
+| Absence : signalement, justificatif, heures retenues et rendues | Élève | Simulée | | |
+| Plages habituelles, indicatives | Élève | Simulée | | |
 | Compétences pratiques | Élève | Simulée | Détail par séance | 9 |
 | Étape « Prêt pour l'examen » | Élève | Préparée | Conditions détaillées | 11 |
 | Planning, déroulement d'une séance, notes | Moniteur | Simulée | Rectification d'une note | 9 |
 | Mes élèves (de toutes ses séances), affectation et permis enseignés | Moniteur | Simulée | | |
+| Plages habituelles, demande d'absence sur une période, justificatif, suivi de la réponse | Moniteur | Simulée | Retirer ou corriger une demande envoyée : non demandé | |
 | Dossiers et pièces : ancienneté, en attente ou en cours d'examen, pièces expirées | Secrétaire | Simulée | | |
-| Justificatifs d'absence | Secrétaire | Simulée | À retirer (arbitrage 5) | 5 |
 | Offres : total calculé, pièces demandées, nouvelle version | Gérant | Simulée | Nommer une « autre pièce » (question au backend) | |
 | Validation ou refus motivé d'une inscription | Gérant | Simulée | | |
 | Remboursement ouvert par un refus : demande et suivi | Gérant, élève | Préparée | Décision et versement (N-09) | 10 |
-| Planification et replanification | Gérant | Simulée | Avertissements, décisions d'absence | 5 |
+| Planification, replanification et annulation : avertissements, origine de l'annulation | Gérant | Simulée | | |
+| Absences des moniteurs : décision, séances à réorganiser, déclaration exceptionnelle, historique | Gérant | Simulée | | |
+| Absences des élèves : motif, justificatif, geste de restitution, créneau libéré | Gérant | Simulée | | |
 | Suivi des paiements : soldes, historique, échéances | Gérant | Simulée | Brut et net (P-10) | 4 |
 | Véhicules : occupation, indisponibilités déclarées, listées et annulées | Gérant | Simulée | | |
-| Personnel du site, en consultation | Gérant | Simulée | Disponibilités saisies par le moniteur | 5 |
+| Personnel du site et plages des moniteurs, en consultation | Gérant | Simulée | | |
 | Fiche du site : adresse, contacts, horaires | Gérant | Simulée | | |
+| Disponibilités des moniteurs | Super-gérant | Absente | Accès non arbitré | |
 | Tableau de bord, sites, fiche détaillée d'un site | Super-gérant | Simulée | | |
 | Personnel de tout le réseau, affectation et révocation | Super-gérant | Simulée | Choix d'un compte sans saisir son identifiant | 6 |
 | Flotte du réseau, ajout et modification d'un véhicule | Super-gérant | Simulée | | |

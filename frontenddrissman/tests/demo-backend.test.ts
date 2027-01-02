@@ -9,6 +9,7 @@ import { parse } from "yaml";
 import { server } from "./mocks/server";
 
 const AKWA = "00000000-0000-4000-9000-000000000001";
+const BONAMOUSSADI = "00000000-0000-4000-9000-000000000002";
 const DEMO_ORGANIZATION = "00000000-0000-4000-a000-000000000001";
 const REDIRECT = "http://localhost:3000/callback";
 const VERIFIER = "verifier";
@@ -198,8 +199,19 @@ function at(days: number, time: string) {
   return new Date(Date.parse(`${day}T${time}:00Z`) - 3_600_000).toISOString();
 }
 
+/** Dans six jours, ou sept si ce jour est un dimanche : le dimanche n'est jamais proposé (P-02). */
+const SOON = new Date(at(6, "12:00")).getUTCDay() === 0 ? 7 : 6;
+/** Prochain dimanche, entre 5 et 11 jours : au-delà des données de départ. */
+const SUNDAY = [5, 6, 7, 8, 9, 10, 11].find(day => new Date(at(day, "12:00")).getUTCDay() === 0)!;
+const dayName = (days: number) => ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"][new Date(at(days, "12:00")).getUTCDay()]!;
+const pdf = () => {
+  const form = new FormData();
+  form.append("file", new Blob(["%PDF-1.1"]), "certificat.pdf");
+  return form;
+};
+
 type Booking = { enrollmentId?: string; instructorId?: string; vehicleId?: string; day?: number; from: string; to: string };
-const plan = (manager: Client, { enrollmentId = AWA, instructorId = PEOPLE.paul, vehicleId = CAR, day = 6, from, to }: Booking) =>
+const plan = (manager: Client, { enrollmentId = AWA, instructorId = PEOPLE.paul, vehicleId = CAR, day = SOON, from, to }: Booking) =>
   manager(`/sites/${AKWA}/lessons`, { method: "POST", body: { enrollmentId, instructorId, vehicleId, startsAt: at(day, from), endsAt: at(day, to), meetingPoint: "Carrefour Akwa" } });
 const myLessons = async (client: Client) => (await read(client, "/me/lessons?size=100")).items;
 const practice = async (client: Client, enrollmentId = AWA) => (await read(client, `/enrollments/${enrollmentId}/quotas`)).practice;
@@ -256,7 +268,6 @@ describe("permissions", () => {
 
 describe("responsabilités du lot 3", () => {
   const vehicle = { registration: "LT-900-ZZ", brand: "Toyota", model: "Yaris", licenceCategories: ["B"] };
-  const BONAMOUSSADI = "00000000-0000-4000-9000-000000000002";
 
   it("le gérant n'affecte plus le personnel et n'ajoute ni ne modifie un véhicule ; le super-gérant, si", async () => {
     await start();
@@ -271,7 +282,7 @@ describe("responsabilités du lot 3", () => {
     expect((await Promise.all(attempts(manager))).map(reply => reply.status)).toEqual([403, 403, 403]);
     expect((await Promise.all(attempts(owner))).map(reply => reply.status)).toEqual([201, 201, 200]);
     // La disponibilité reste au gérant, et à lui seul (P-15 sans réponse).
-    const off = { method: "POST", body: { startsAt: at(6, "08:00"), endsAt: at(6, "18:00"), reason: "Vidange" } };
+    const off = { method: "POST", body: { startsAt: at(SOON, "08:00"), endsAt: at(SOON, "18:00"), reason: "Vidange" } };
     expect((await owner(`/vehicles/${CAR}/unavailabilities`, off)).status).toBe(403);
     expect((await manager(`/vehicles/${CAR}/unavailabilities`, off)).status).toBe(201);
   });
@@ -318,7 +329,7 @@ describe("responsabilités du lot 3", () => {
   it("les indisponibilités d'un véhicule sont listées avec les séances touchées, puis annulables", async () => {
     await start("isolated");
     const [manager, other, owner] = [await signIn("gerant", "m"), await signIn("autre-gerant", "m"), await signIn("super-gerant", "m")];
-    const { body: lesson } = await plan(manager, { from: "09:00", to: "10:00" });
+    const { body: lesson } = await plan(manager, { day: 6, from: "09:00", to: "10:00" });
     const declare = (day: number) => manager(`/vehicles/${CAR}/unavailabilities`, { method: "POST", body: { startsAt: at(day, "08:00"), endsAt: at(day, "18:00"), reason: `Jour ${day}` } });
     const { body: late } = await declare(8);
     await declare(6);
@@ -373,12 +384,12 @@ describe("planning", () => {
 
     // Déplacée et confiée à un autre moniteur : elle change de planning.
     const { etag } = await manager(`/lessons/${lesson.id}`);
-    const moved = await manager(`/lessons/${lesson.id}/rescheduling`, { method: "POST", etag, body: { instructorId: PEOPLE.estelle, vehicleId: OTHER_CAR, startsAt: at(6, "14:00"), endsAt: at(6, "15:30"), reason: "Demande de l'élève" } });
+    const moved = await manager(`/lessons/${lesson.id}/rescheduling`, { method: "POST", etag, body: { instructorId: PEOPLE.estelle, vehicleId: OTHER_CAR, startsAt: at(SOON, "14:00"), endsAt: at(SOON, "15:30"), reason: "Demande de l'élève" } });
     expect(moved.status).toBe(200);
     expect((await myLessons(instructor)).map(item => item.id)).not.toContain(lesson.id);
-    for (const client of [otherInstructor, student]) expect(await myLessons(client)).toContainEqual(expect.objectContaining({ id: lesson.id, startsAt: at(6, "14:00"), durationMinutes: 90 }));
+    for (const client of [otherInstructor, student]) expect(await myLessons(client)).toContainEqual(expect.objectContaining({ id: lesson.id, startsAt: at(SOON, "14:00"), durationMinutes: 90 }));
 
-    await manager(`/lessons/${lesson.id}/cancellation`, { method: "POST", etag: moved.body ? '"2"' : "", body: { reason: "Pluie" } });
+    await manager(`/lessons/${lesson.id}/cancellation`, { method: "POST", etag: moved.body ? '"2"' : "", body: { reason: "Pluie", origin: "SCHOOL" } });
     for (const client of [otherInstructor, student]) expect(await myLessons(client)).toContainEqual(expect.objectContaining({ id: lesson.id, status: "CANCELLED" }));
   });
 
@@ -405,11 +416,11 @@ describe("planning", () => {
     await start();
     const manager = await signIn("gerant");
     const { body: lesson } = await plan(manager, { from: "09:00", to: "10:00" });
-    const { body: off } = await manager(`/vehicles/${CAR}/unavailabilities`, { method: "POST", body: { startsAt: at(6, "08:00"), endsAt: at(6, "18:00"), reason: "Vidange" } });
+    const { body: off } = await manager(`/vehicles/${CAR}/unavailabilities`, { method: "POST", body: { startsAt: at(SOON, "08:00"), endsAt: at(SOON, "18:00"), reason: "Vidange" } });
     expect(off.impactedLessons.map(item => item.id)).toEqual([lesson.id]);
     const refused = await plan(manager, { enrollmentId: LUC, from: "15:00", to: "16:00" });
-    expect(refused.body.conflicts).toEqual([expect.objectContaining({ resource: "VEHICLE", startsAt: at(6, "08:00"), endsAt: at(6, "18:00") })]);
-    const search = await read(manager, `/sites/${AKWA}/available-slots?enrollmentId=${LUC}&from=${at(6, "00:00")}&to=${at(6, "23:59")}&durationMinutes=60`) as unknown as Json[];
+    expect(refused.body.conflicts).toEqual([expect.objectContaining({ resource: "VEHICLE", startsAt: at(SOON, "08:00"), endsAt: at(SOON, "18:00") })]);
+    const search = await read(manager, `/sites/${AKWA}/available-slots?enrollmentId=${LUC}&from=${at(SOON, "00:00")}&to=${at(SOON, "23:59")}&durationMinutes=60`) as unknown as Json[];
     expect(search.length).toBeGreaterThan(0);
     expect(search.map(slot => slot.vehicleId)).not.toContain(CAR);
     expect((await manager(`/unavailabilities/${off.id}`, { method: "DELETE" })).status).toBe(204);
@@ -419,15 +430,15 @@ describe("planning", () => {
   it("un moniteur absent bloque la planification", async () => {
     await start();
     const manager = await signIn("gerant");
-    await manager(`/instructors/${PEOPLE.paul}/unavailabilities`, { method: "POST", body: { startsAt: at(6, "08:00"), endsAt: at(6, "12:00"), reason: "Congé" } });
+    await manager(`/instructors/${PEOPLE.paul}/unavailabilities`, { method: "POST", body: { startsAt: at(SOON, "08:00"), endsAt: at(SOON, "12:00"), reason: "Congé" } });
     expect((await plan(manager, { from: "09:00", to: "10:00" })).body.conflicts.map(conflict => conflict.resource)).toEqual(["INSTRUCTOR"]);
   });
 
   it("hors des plages du moniteur : jamais proposé, mais accepté en saisie du gérant", async () => {
     await start();
-    const manager = await signIn("gerant");
-    await manager(`/instructors/${PEOPLE.paul}/availability`, { method: "PUT", body: { siteId: AKWA, slots: [] } });
-    const search = await read(manager, `/sites/${AKWA}/available-slots?enrollmentId=${AWA}&from=${at(6, "00:00")}&to=${at(8, "23:59")}&durationMinutes=60&instructorId=${PEOPLE.paul}`) as unknown as Json[];
+    const [manager, instructor] = [await signIn("gerant"), await signIn("moniteur")];
+    await instructor(`/instructors/${PEOPLE.paul}/availability`, { method: "PUT", body: { siteId: AKWA, slots: [] } });
+    const search = await read(manager, `/sites/${AKWA}/available-slots?enrollmentId=${AWA}&from=${at(SOON, "00:00")}&to=${at(SOON + 2, "23:59")}&durationMinutes=60&instructorId=${PEOPLE.paul}`) as unknown as Json[];
     expect(search).toEqual([]);
     expect((await plan(manager, { from: "09:00", to: "10:00" })).status).toBe(201);
   });
@@ -502,31 +513,194 @@ describe("séances, quotas et notes", () => {
     expect((await practice(student)).plannedMinutes).toBe(before.plannedMinutes - 60);
     expect((await read(manager, `/sites/${AKWA}/absence-reports`)).items).toContainEqual(expect.objectContaining({ lessonId: AWA_TODAY, type: "NO_SHOW" }));
   });
+});
 
-  it("absence signalée à temps : heures rendues ; tardive : décompte selon l'offre, puis restitution si elle est justifiée", async () => {
+describe("absences et disponibilités", () => {
+  /** Séance d'une heure pour Awa, dans `hours` heures. L'offre retient 50 % en cas d'absence. */
+  async function bookIn(manager: Client, hours: number) {
+    const start = Date.now() + hours * 3_600_000 + 60_000;
+    const reply = await manager(`/sites/${AKWA}/lessons`, { method: "POST", body: { enrollmentId: AWA, instructorId: PEOPLE.estelle, vehicleId: OTHER_CAR, startsAt: new Date(start).toISOString(), endsAt: new Date(start + 3_600_000).toISOString() } });
+    expect(reply.status).toBe(201);
+    return reply.body;
+  }
+  const report = async (student: Client, lessonId: string) => (await student(`/lessons/${lessonId}/absence-reports`, { method: "POST", body: { reason: "Rendez-vous à l’hôpital" } })).body;
+  const giveBack = (client: Client, id: string, reason = "Panne de taxi vérifiée") => client(`/absence-reports/${id}/restitution`, { method: "POST", body: { reason } });
+
+  it("prévenir 24 h avant : la retenue de l'offre s'applique, puis le justificatif rend les heures sans décision", async () => {
+    await start("isolated");
+    const [manager, student] = [await signIn("gerant", "m"), await signIn("eleve", "m")];
+    const before = (await practice(student)).remainingMinutes;
+    const lesson = await bookIn(manager, 24);
+    const absence = await report(student, lesson.id);
+    expect(absence).toEqual(expect.objectContaining({ type: "REPORTED_IN_TIME", status: "AWAITING_JUSTIFICATION", deductedMinutes: 30, restoredMinutes: 0 }));
+    expect((await practice(student)).remainingMinutes).toBe(before - 30);
+    const sent = await student(`/absence-reports/${absence.id}/documents`, { method: "POST", body: pdf() });
+    expect([sent.status, sent.body.status, sent.body.restoredMinutes]).toEqual([200, "JUSTIFICATION_SUBMITTED", 30]);
+    expect(sent.body).toEqual(expect.objectContaining({ restitution: expect.objectContaining({ origin: "AUTOMATIC", minutes: 30 }) }));
+    expect((await practice(student)).remainingMinutes).toBe(before);
+    expect((await giveBack(manager, absence.id)).body.code).toBe("NOTHING_TO_RESTORE");
+  });
+
+  it("prévenir tard : le justificatif ne rend rien ; seul le gérant peut rendre les heures, une fois, avec un motif", async () => {
+    await start("isolated");
+    const [manager, student, secretary, other] = [await signIn("gerant", "m"), await signIn("eleve", "m"), await signIn("secretaire", "m"), await signIn("autre-gerant", "m")];
+    const before = (await practice(student)).remainingMinutes;
+    const absence = await report(student, (await bookIn(manager, 23)).id);
+    expect(absence).toEqual(expect.objectContaining({ type: "LATE_CANCELLATION", deductedMinutes: 30 }));
+    expect((await student(`/absence-reports/${absence.id}/documents`, { method: "POST", body: pdf() })).body.restoredMinutes).toBe(0);
+    expect((await practice(student)).remainingMinutes).toBe(before - 30);
+    expect((await giveBack(secretary, absence.id)).status).toBe(403);
+    expect((await giveBack(student, absence.id)).status).toBe(403);
+    expect((await giveBack(other, absence.id)).status).toBe(404);
+    expect((await giveBack(manager, absence.id, " ")).status).toBe(400);
+    const { body } = await giveBack(manager, absence.id);
+    expect(body).toEqual(expect.objectContaining({ restoredMinutes: 30, restitution: expect.objectContaining({ origin: "MANAGER", reason: "Panne de taxi vérifiée", restoredBy: expect.objectContaining({ displayName: "Serge Etoa" }) }) }));
+    expect((await practice(student)).remainingMinutes).toBe(before);
+    expect((await giveBack(manager, absence.id)).status).toBe(409);
+  });
+
+  it("le geste du gérant vaut aussi pour une absence constatée, sans justificatif", async () => {
     await start();
-    const [manager, student, secretary] = [await signIn("gerant"), await signIn("eleve"), await signIn("secretaire")];
-    const start0 = (await practice(student)).remainingMinutes;
-    const early = (await plan(manager, { day: 6, from: "09:00", to: "11:00" })).body;
-    expect((await practice(student)).remainingMinutes).toBe(start0 - 120);
-    expect((await student(`/lessons/${early.id}/absence-reports`, { method: "POST", body: { reason: "Voyage" } })).body).toEqual(expect.objectContaining({ type: "REPORTED_IN_TIME", restoredMinutes: 120 }));
-    expect((await practice(student)).remainingMinutes).toBe(start0);
+    const [manager, student, instructor] = [await signIn("gerant"), await signIn("eleve"), await signIn("moniteur")];
+    const before = (await practice(student)).remainingMinutes;
+    await instructor(`/lessons/${AWA_TODAY}/no-show`, { method: "POST", body: { occurredAt: at(0, "14:15") } });
+    const absence = await read(manager, `/lessons/${AWA_TODAY}/absence`);
+    expect(absence).toEqual(expect.objectContaining({ type: "NO_SHOW", deductedMinutes: 60 }));
+    expect((await student(`/absence-reports/${absence.id}/documents`, { method: "POST", body: pdf() })).status).toBe(422);
+    expect((await giveBack(manager, absence.id)).status).toBe(200);
+    expect((await practice(student)).remainingMinutes).toBe(before + 60);
+  });
 
-    // Dans 23 h : moins que le préavis de 24 h (RM-ELV-003). L'offre décompte 50 %.
-    const soon = Date.now() + 23 * 3_600_000;
-    const tomorrow = [soon, soon + 3_600_000].map(value => new Date(value).toISOString());
-    const booked = await manager(`/sites/${AKWA}/lessons`, { method: "POST", body: { enrollmentId: AWA, instructorId: PEOPLE.estelle, vehicleId: OTHER_CAR, startsAt: tomorrow[0], endsAt: tomorrow[1], meetingPoint: "Akwa" } });
-    expect(booked.status).toBe(201);
-    const { body: report } = await student(`/lessons/${booked.body.id}/absence-reports`, { method: "POST", body: { reason: "Malade" } });
-    expect([report.type, report.status]).toEqual(["LATE_CANCELLATION", "AWAITING_JUSTIFICATION"]);
-    expect((await practice(student)).remainingMinutes).toBe(start0 - 30);
+  it("le moniteur voit l'absence et « justificatif fourni », jamais l'explication ni la pièce", async () => {
+    await start("isolated");
+    const [manager, student, instructor] = [await signIn("gerant", "m"), await signIn("eleve", "m"), await signIn("autre-moniteur", "m")];
+    const lesson = await bookIn(manager, 30);
+    const absence = await report(student, lesson.id);
+    await student(`/absence-reports/${absence.id}/documents`, { method: "POST", body: pdf() });
+    const seen = await read(instructor, `/lessons/${lesson.id}`);
+    expect(seen).toEqual(expect.objectContaining({ absenceType: "REPORTED_IN_TIME", justificationProvided: true, absenceReportedAt: expect.any(String) }));
+    for (const path of [`/lessons/${lesson.id}/absence`, `/absence-reports/${absence.id}/document`, `/sites/${AKWA}/absence-reports`]) expect((await instructor(path)).status).toBe(403);
+    const everything = JSON.stringify([seen, await myLessons(instructor), await read(instructor, "/me/notifications?size=100")]);
+    expect(everything).not.toContain("hôpital");
+    expect((await manager(`/absence-reports/${absence.id}/document`)).status).toBe(200);
+    expect((await read(manager, `/lessons/${lesson.id}/absence`)).reason).toContain("hôpital");
+  });
 
-    const form = new FormData();
-    form.append("file", new Blob(["%PDF-1.1"]), "certificat.pdf");
-    await student(`/absence-reports/${report.id}/documents`, { method: "POST", body: form });
-    expect((await secretary(`/absence-reports/${report.id}/decisions`, { method: "POST", body: { decision: "JUSTIFY", reason: "Certificat conforme" } })).body.restoredMinutes).toBe(30);
-    expect((await practice(student)).remainingMinutes).toBe(start0);
-    expect((await read(student, `/lessons/${booked.body.id}`)).absenceType).toBe("JUSTIFIED");
+  it("annulation par le gérant : imputable à l'auto-école, rien n'est déduit ; à l'élève, la retenue s'applique", async () => {
+    await start("isolated");
+    const [manager, student, instructor] = [await signIn("gerant", "m"), await signIn("eleve", "m"), await signIn("autre-moniteur", "m")];
+    const before = (await practice(student)).remainingMinutes;
+    const cancel = (id: string, origin?: string) => manager(`/lessons/${id}/cancellation`, { method: "POST", etag: '"1"', body: { reason: "Appel de la famille", origin } });
+    const first = await bookIn(manager, 30);
+    expect((await cancel(first.id)).status).toBe(400);
+    expect((await cancel(first.id, "SCHOOL")).body).toEqual(expect.objectContaining({ status: "CANCELLED", cancellationOrigin: "SCHOOL", cancellationReason: "Appel de la famille" }));
+    expect((await practice(student)).remainingMinutes).toBe(before);
+    expect((await manager(`/lessons/${first.id}/absence`)).status).toBe(404);
+    const second = await bookIn(manager, 30);
+    expect((await cancel(second.id, "STUDENT")).body).toEqual(expect.objectContaining({ status: "CANCELLED", cancellationOrigin: "STUDENT" }));
+    expect((await practice(student)).remainingMinutes).toBe(before - 30);
+    // L'élève peut encore justifier, et retrouver ses heures.
+    const absence = await read(student, `/lessons/${second.id}/absence`);
+    await student(`/absence-reports/${absence.id}/documents`, { method: "POST", body: pdf() });
+    expect((await practice(student)).remainingMinutes).toBe(before);
+    expect(JSON.stringify(await myLessons(instructor))).not.toContain("famille");
+  });
+
+  it("le créneau libéré par une absence peut être proposé à un autre élève", async () => {
+    await start("isolated");
+    const [manager, student] = [await signIn("gerant", "m"), await signIn("eleve", "m")];
+    const { body: lesson } = await plan(manager, { from: "09:00", to: "10:00" });
+    await report(student, lesson.id);
+    expect((await plan(manager, { enrollmentId: LUC, from: "09:00", to: "10:00" })).status).toBe(201);
+  });
+
+  const period = (day = SOON, from = "08:00", to = "12:00") => ({ startsAt: at(day, from), endsAt: at(day, to), reason: "Formation" });
+  const ask = (instructor: Client, body = period()) => instructor("/me/absence-requests", { method: "POST", body });
+
+  it("demande du moniteur : n'empêche rien tant qu'elle attend, bloque le planning une fois acceptée", async () => {
+    await start("isolated");
+    const [manager, instructor, other, otherManager] = [await signIn("gerant", "m"), await signIn("moniteur", "m"), await signIn("autre-moniteur", "m"), await signIn("autre-gerant", "m")];
+    const { status, body: request } = await ask(instructor);
+    expect([status, request.status]).toEqual([201, "PENDING"]);
+    expect((await ask(instructor, { ...period(), endsAt: at(SOON, "07:00") })).status).toBe(400);
+    const { body: lesson } = await plan(manager, { from: "09:00", to: "10:00" });
+    const listed = (await read(manager, `/sites/${AKWA}/instructor-absences?status=PENDING&instructorId=${PEOPLE.paul}`)).items;
+    expect(listed.map(item => [item.id, item.impactedLessons.map(entry => entry.id)])).toEqual([[request.id, [lesson.id]]]);
+    const decide = (client: Client, decision = "ACCEPT") => client(`/instructor-absences/${request.id}/decisions`, { method: "POST", body: { decision } });
+    expect((await decide(instructor)).status).toBe(403);
+    expect((await decide(otherManager)).status).toBe(404);
+    expect((await read(other, "/me/absence-requests")).items.map(item => item.id)).not.toContain(request.id);
+    // Accepter n'attend pas la réorganisation : la séance touchée reste planifiée et signalée.
+    expect((await decide(manager)).body).toEqual(expect.objectContaining({ status: "ACCEPTED", impactedLessons: [expect.objectContaining({ id: lesson.id, status: "PLANNED" })] }));
+    expect((await decide(manager, "REFUSE")).body.code).toBe("INVALID_STATUS_TRANSITION");
+    expect((await plan(manager, { enrollmentId: LUC, vehicleId: OTHER_CAR, from: "10:00", to: "11:00" })).body.conflicts.map(item => item.resource)).toEqual(["INSTRUCTOR"]);
+    // Confiée à un autre moniteur, elle n'est plus à réorganiser.
+    await manager(`/lessons/${lesson.id}/rescheduling`, { method: "POST", etag: '"1"', body: { instructorId: PEOPLE.estelle, vehicleId: CAR, startsAt: lesson.startsAt, endsAt: lesson.endsAt, reason: "Moniteur absent" } });
+    expect((await read(instructor, "/me/absence-requests")).items[0]).toEqual(expect.objectContaining({ id: request.id, impactedLessons: [] }));
+  });
+
+  it("justificatif du moniteur : déposé par son auteur, lu par son gérant", async () => {
+    await start("isolated");
+    const [manager, instructor, other, secretary] = [await signIn("gerant", "m"), await signIn("moniteur", "m"), await signIn("autre-moniteur", "m"), await signIn("secretaire", "m")];
+    const { body: request } = await ask(instructor);
+    expect((await manager(`/instructor-absences/${request.id}/document`)).status).toBe(404);
+    expect((await other(`/instructor-absences/${request.id}/documents`, { method: "POST", body: pdf() })).status).toBe(404);
+    expect((await instructor(`/instructor-absences/${request.id}/documents`, { method: "POST", body: pdf() })).body).toEqual(expect.objectContaining({ justificationProvided: true, status: "PENDING" }));
+    expect((await manager(`/instructor-absences/${request.id}/document`)).status).toBe(200);
+    expect((await secretary(`/instructor-absences/${request.id}/document`)).status).toBe(403);
+  });
+
+  it("absence exceptionnelle déclarée par le gérant : effet immédiat, et conservée dans l'historique une fois annulée", async () => {
+    await start("isolated");
+    const [manager, instructor] = [await signIn("gerant", "m"), await signIn("moniteur", "m")];
+    const { body: declared } = await manager(`/instructors/${PEOPLE.paul}/unavailabilities`, { method: "POST", body: period() });
+    expect((await plan(manager, { from: "09:00", to: "10:00" })).status).toBe(409);
+    expect((await manager(`/unavailabilities/${declared.id}`, { method: "DELETE" })).status).toBe(204);
+    expect((await plan(manager, { from: "09:00", to: "10:00" })).status).toBe(201);
+    const history = (await read(manager, `/sites/${AKWA}/instructor-absences?instructorId=${PEOPLE.paul}`)).items;
+    expect(history).toEqual([expect.objectContaining({ id: declared.id, status: "CANCELLED", declaredBy: expect.objectContaining({ displayName: "Serge Etoa" }), cancelledBy: expect.objectContaining({ displayName: "Serge Etoa" }) })]);
+    expect((await read(instructor, "/me/absence-requests")).items[0]!.status).toBe("CANCELLED");
+  });
+
+  it("les plages habituelles appartiennent au moniteur : le gérant les lit sans pouvoir les modifier", async () => {
+    await start("isolated");
+    const [manager, instructor, other] = [await signIn("gerant", "m"), await signIn("moniteur", "m"), await signIn("autre-moniteur", "m")];
+    const slots = [{ day: "MONDAY", startsAt: "08:00", endsAt: "12:00" }];
+    const put = (client: Client, siteId = AKWA) => client(`/instructors/${PEOPLE.paul}/availability`, { method: "PUT", body: { siteId, slots } });
+    expect((await put(manager)).status).toBe(403);
+    expect((await put(other)).status).toBe(404);
+    expect((await put(instructor, BONAMOUSSADI)).status).toBe(403);
+    expect((await put(instructor)).status).toBe(200);
+    expect(await read(manager, `/instructors/${PEOPLE.paul}/availability`)).toEqual([expect.objectContaining({ slots })]);
+  });
+
+  it("avertissements avant de planifier : ils préviennent, et n'empêchent rien", async () => {
+    await start("isolated");
+    const [manager, student, instructor, secretary] = [await signIn("gerant", "m"), await signIn("eleve", "m"), await signIn("moniteur", "m"), await signIn("secretaire", "m")];
+    const path = (day: number, from: string, to: string) => `/sites/${AKWA}/planning-warnings?${new URLSearchParams({ enrollmentId: AWA, instructorId: PEOPLE.paul, startsAt: at(day, from), endsAt: at(day, to) })}`;
+    const warnings = async (day: number, from = "09:00", to = "10:00") => ((await read(manager, path(day, from, to))) as unknown as { warnings: string[] }).warnings;
+    expect((await secretary(path(SOON, "09:00", "10:00"))).status).toBe(403);
+    // Sans plage déclarée, l'élève est considéré comme disponible.
+    expect(await warnings(SOON)).toEqual([]);
+    expect(await warnings(SUNDAY)).toEqual(["SUNDAY"]);
+    const afternoon = [{ day: dayName(SOON), startsAt: "14:00", endsAt: "18:00" }];
+    expect((await student("/me/availability", { method: "PUT", body: { slots: afternoon } })).status).toBe(200);
+    expect(await read(manager, `/enrollments/${AWA}/availability`)).toEqual({ slots: afternoon });
+    expect((await instructor(`/enrollments/${AWA}/availability`)).status).toBe(403);
+    await instructor(`/instructors/${PEOPLE.paul}/availability`, { method: "PUT", body: { siteId: AKWA, slots: afternoon } });
+    await ask(instructor);
+    expect(await warnings(SOON)).toEqual(["OUTSIDE_STUDENT_HOURS", "OUTSIDE_INSTRUCTOR_HOURS", "INSTRUCTOR_REQUEST_PENDING"]);
+    expect(await warnings(SOON, "14:00", "15:00")).toEqual([]);
+    for (const day of [SOON, SUNDAY]) expect((await plan(manager, { day, from: "09:00", to: "10:00" })).status).toBe(201);
+  });
+
+  it("aucun créneau proposé le dimanche, ni hors des plages de l'élève", async () => {
+    await start("isolated");
+    const [manager, student] = [await signIn("gerant", "m"), await signIn("eleve", "m")];
+    const search = async (from: number, to: number) => (await read(manager, `/sites/${AKWA}/available-slots?enrollmentId=${AWA}&from=${at(from, "00:00")}&to=${at(to, "23:59")}&durationMinutes=60`)) as unknown as Json[];
+    expect(await search(SUNDAY, SUNDAY)).toEqual([]);
+    await student("/me/availability", { method: "PUT", body: { slots: [{ day: dayName(SOON), startsAt: "14:00", endsAt: "16:00" }] } });
+    expect((await search(SOON, SOON + 2)).map(slot => slot.startsAt)).toEqual([at(SOON, "14:00"), at(SOON, "15:00")]);
   });
 });
 
@@ -905,14 +1079,57 @@ describe("notifications", () => {
     expect(await unread(other)).toEqual([]);
   });
 
+  it("absences : chacun est prévenu de ce qui le concerne, la secrétaire de rien", async () => {
+    await start();
+    const [manager, student, instructor, secretary] = [await signIn("gerant"), await signIn("eleve"), await signIn("moniteur"), await signIn("secretaire")];
+    await clear(manager, student, instructor, secretary);
+    const { body: lesson } = await plan(manager, { from: "09:00", to: "10:00" });
+    await clear(student, instructor);
+    const { body: absence } = await student(`/lessons/${lesson.id}/absence-reports`, { method: "POST", body: { reason: "Voyage" } });
+    await student(`/absence-reports/${absence.id}/documents`, { method: "POST", body: pdf() });
+    expect(await unread(manager)).toEqual(["Justificatif d’absence reçu", "Élève absent(e)"]);
+    expect(await unread(instructor)).toEqual(["Élève absent(e)"]);
+    expect(await unread(student)).toEqual(["Heures rendues"]);
+
+    await plan(manager, { from: "10:00", to: "11:00" });
+    await clear(manager, student, instructor);
+    const body = { startsAt: at(SOON, "08:00"), endsAt: at(SOON, "12:00"), reason: "Opération du genou" };
+    const decide = async (decision: string) => {
+      const { body: request } = await instructor("/me/absence-requests", { method: "POST", body });
+      return manager(`/instructor-absences/${request.id}/decisions`, { method: "POST", body: { decision } });
+    };
+    await decide("REFUSE");
+    expect(await unread(manager)).toEqual(["Demande d’absence"]);
+    expect(await unread(instructor)).toEqual(["Absence refusée"]);
+    expect(await unread(student)).toEqual([]);
+    await clear(manager, instructor);
+    await decide("ACCEPT");
+    expect(await unread(manager)).toEqual(["Moniteur absent", "Demande d’absence"]);
+    expect(await unread(instructor)).toEqual(["Absence acceptée"]);
+    expect(await unread(student)).toEqual(["Séance à réorganiser"]);
+    expect(JSON.stringify(await read(student, "/me/notifications?size=100"))).not.toContain("genou");
+    expect(await unread(secretary)).toEqual([]);
+  });
+
+  it("l'élève est prévenu d'une séance planifiée hors de ses plages", async () => {
+    await start();
+    const [manager, student] = [await signIn("gerant"), await signIn("eleve")];
+    await student("/me/availability", { method: "PUT", body: { slots: [{ day: dayName(SOON), startsAt: "14:00", endsAt: "18:00" }] } });
+    await clear(student);
+    await plan(manager, { from: "15:00", to: "16:00" });
+    expect(await unread(student)).toEqual(["Séance planifiée"]);
+    await plan(manager, { from: "09:00", to: "10:00" });
+    expect((await unread(student)).sort()).toEqual(["Séance hors de vos disponibilités", "Séance planifiée", "Séance planifiée"]);
+  });
+
   it("séance planifiée, déplacée puis annulée ; absence constatée signalée au gérant", async () => {
     await start();
     const [manager, student, instructor, other] = [await signIn("gerant"), await signIn("eleve"), await signIn("moniteur"), await signIn("nouvel-eleve")];
     await clear(manager, student, instructor, other);
     const { body: lesson } = await plan(manager, { from: "09:00", to: "10:00" });
     const { etag } = await manager(`/lessons/${lesson.id}`);
-    await manager(`/lessons/${lesson.id}/rescheduling`, { method: "POST", etag, body: { instructorId: PEOPLE.paul, vehicleId: CAR, startsAt: at(6, "11:00"), endsAt: at(6, "12:00"), reason: "Demande" } });
-    await manager(`/lessons/${lesson.id}/cancellation`, { method: "POST", etag: (await manager(`/lessons/${lesson.id}`)).etag, body: { reason: "Pluie" } });
+    await manager(`/lessons/${lesson.id}/rescheduling`, { method: "POST", etag, body: { instructorId: PEOPLE.paul, vehicleId: CAR, startsAt: at(SOON, "11:00"), endsAt: at(SOON, "12:00"), reason: "Demande" } });
+    await manager(`/lessons/${lesson.id}/cancellation`, { method: "POST", etag: (await manager(`/lessons/${lesson.id}`)).etag, body: { reason: "Pluie", origin: "SCHOOL" } });
     const expected = ["Séance annulée", "Séance déplacée", "Séance planifiée"];
     expect(await unread(student)).toEqual(expected);
     expect(await unread(instructor)).toEqual(expected);

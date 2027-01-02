@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| **Version** | 1.1, 31 décembre 2026. Intègre vos quatre réponses du 31 décembre (§ 2) |
-| **Statut** | Lots 2, 3 et 4 autorisés et réalisés le 31 décembre 2026, sauf le transfert et la désactivation d'un véhicule (P-15) et ce qui dépend de P-10. Les autres lots attendent votre validation |
+| **Version** | 1.2, 2 janvier 2027. Intègre vos réponses du 31 décembre et du 2 janvier (§ 2) |
+| **Statut** | Lots 2, 3 et 4 autorisés et réalisés le 31 décembre 2026, sauf le transfert et la désactivation d'un véhicule (P-15) et ce qui dépend de P-10. Lot 5 autorisé et réalisé le 2 janvier 2027. Les autres lots attendent votre validation |
 | **Référence fonctionnelle** | `docs/ARBITRAGES-FONCTIONNELS.pdf`, version 1.1. L'ancien fichier Markdown du même nom a été supprimé |
 | **Autres sources** | Cahier des charges (CDC), Besoins fonctionnels, revue du frontend, contrat d'API 1.0.0-rc.1, code au commit `86525ed` |
 
 **Codes utilisés**
 - **D-xx** : divergence avec le CDC. **P-xx** : point à confirmer. **C-xx** : évolution du contrat d'API. Ces trois listes viennent du PDF.
 - **N-xx** : point d'attention relevé pendant cette actualisation (§ 7).
-- D-14, D-15 et C-27 à C-29 sont ajoutés ici à la suite de vos réponses ; ils ne figurent pas encore dans le PDF.
+- D-14 à D-17 et C-27 à C-31 sont ajoutés ici à la suite de vos réponses ; ils ne figurent pas encore dans le PDF.
 
 ## Sommaire
 
@@ -120,11 +120,23 @@ Les 13 décisions figurent bien dans le PDF, sans contradiction entre elles. **A
 | N-01 | Le premier versement ne peut pas être inférieur à la commission | Contrôle par le serveur ; un échéancier trop bas est refusé avec un message clair | 7 |
 | N-02 | Une inscription refusée conduit au remboursement | Le refus d'une inscription déjà payée ouvre un remboursement, visible par l'élève et le gérant | 4, puis 10 |
 
+### Réponses du 2 janvier 2027
+
+| Point | Votre réponse | Lot |
+|---|---|---|
+| P-01 | Le moniteur gère ses plages. Le gérant les lit et peut seulement déclarer une absence exceptionnelle, conservée dans l'historique | 5 |
+| P-02 | Séance possible le dimanche, après un avertissement affiché avant la programmation ; jamais proposé automatiquement, jamais bloqué | 5 |
+| P-11 | Heures rendues automatiquement si l'élève prévient au moins 24 h avant et fournit un justificatif. Sans justificatif, la retenue de l'offre s'applique | 5 |
+| P-12 | Moins de 24 h avant : aucune restitution automatique. Le gérant peut rendre les heures, avec un motif conservé, pour toute absence qui en a coûté | 5 |
+| P-13 | Le moniteur voit l'absence, sa date et « justificatif fourni », ni la pièce ni l'explication. Le gérant voit tout | 5 |
+| P-14 | Le moniteur demande une absence sur une période ; le gérant voit les séances touchées, puis accepte ou refuse | 5 |
+| Délai | Justificatif accepté dans les 48 h qui suivent le signalement | 5 |
+
 ---
 
 ## 3. Divergences avec le cahier des charges
 
-Le PDF en recense 13, dont le contenu ne change pas. Vos réponses du 31 décembre en ajoutent deux, D-14 et D-15, à reporter dans le PDF. D-11 est précisée par la nouvelle règle de règlement. **Traitement commun** : la décision s'applique, le CDC officiel n'est pas modifié, et chaque écart devra figurer dans l'avenant ou la révision prévue par la décision 13.
+Le PDF en recense 13, dont le contenu ne change pas. Vos réponses du 31 décembre et du 2 janvier en ajoutent quatre, D-14 à D-17, à reporter dans le PDF. D-11 est précisée par la nouvelle règle de règlement. **Traitement commun** : la décision s'applique, le CDC officiel n'est pas modifié, et chaque écart devra figurer dans l'avenant ou la révision prévue par la décision 13.
 
 | Réf. | Règle appliquée | Traitement dans le frontend et le faux backend | Contrat | Lot |
 |---|---|---|---|---|
@@ -143,12 +155,14 @@ Le PDF en recense 13, dont le contenu ne change pas. Vos réponses du 31 décemb
 | D-13 | Tarifs consultables hors connexion | Ajoutés aux données téléchargées | À étudier | 13 |
 | D-14 | Notes saisies pendant la séance. Le CDC les prévoit « à l'issue d'une séance réalisée » (EF-MON-007) | Saisie acceptée pour une séance en cours | C-27 | 2 |
 | D-15 | Aucun minimum par axe. Le CDC exige des planchers de 2,5, 4 et 3,5 (EF-MON-008, EF-MON-009, RM-MON-002) | Planchers retirés du calcul et des données | C-16 | 2, 9 |
+| D-16 | Prévenir 24 h avant ne suffit plus : il faut aussi un justificatif. Le CDC rend les heures dès que l'élève prévient à temps (RM-008, RM-ELV-003) | Retenue au signalement, restitution au dépôt | C-30 | 5 |
+| D-17 | Un justificatif tardif ne rend aucune heure ; seul un geste motivé du gérant le fait. Le CDC prévoit la restitution d'une absence justifiée (RM-008) | Action distincte du gérant, tracée | C-11, C-30 | 5 |
 
 ---
 
 ## 4. Points encore ouverts
 
-Il reste **18 points** du PDF : P-18 y est arbitré, et vous avez répondu à P-08 et P-09 le 31 décembre. Je n'y propose pas de réponse. Une règle s'applique en attendant : **la partie concernée n'est pas développée et le comportement existant n'est pas modifié**.
+Il reste **12 points** du PDF : P-18 y est arbitré, et vous avez répondu à P-08 et P-09 le 31 décembre, puis à P-01, P-02 et P-11 à P-14 le 2 janvier. Je n'y propose pas de réponse. Une règle s'applique en attendant : **la partie concernée n'est pas développée et le comportement existant n'est pas modifié**.
 
 ### 4.1 Points qui bloquent une partie du MVP
 
@@ -156,13 +170,7 @@ Il reste **18 points** du PDF : P-18 y est arbitré, et vous avez répondu à P-
 |---|---|---|---|---|
 | P-15 | Séances prévues sur un véhicule transféré ou désactivé ? Indisponibilité par le super-gérant ? | Transfert et désactivation | 3 | Vous |
 | P-10 | Le gérant garde-t-il brut, net et frais supplémentaires ? | Indicateurs brut et net ; ajout de frais | 4, 10 | Vous |
-| P-01 | Le gérant peut-il modifier les disponibilités ou déclarer un congé ? | Retrait ou maintien de ses écrans | 5 | Vous |
-| P-02 | Séance le dimanche : blocage ou avertissement ? | Règle du dimanche | 5 | Vous |
 | P-03 | Le véhicule reste-t-il à choisir ? | Rien : le choix du véhicule reste en place | 5 | Vous |
-| P-11 | Heures rendues si l'élève prévient 24 heures avant ? | Règle de décompte | 5 | Vous |
-| P-12 | Effet d'un justificatif tardif sur les heures ? | Règle de décompte ; retrait définitif des états liés | 5 | Vous |
-| P-13 | Le moniteur ouvre-t-il le justificatif ? | Accès au document | 5 | Vous |
-| P-14 | Absence du moniteur : séance ou période ? | Formulaire de demande | 5 | Vous |
 | P-04 | Protocole d'authentification du Kernel ? | Connexion réelle | 6 | Backend et Kernel |
 | P-05 | Provisionnement des comptes du personnel ? | Création réelle des comptes | 6 | Backend et Kernel |
 | P-06 | Comment une auto-école dépose-t-elle sa demande ? | Accès au formulaire de demande | 6 | Vous, puis backend |
@@ -183,7 +191,7 @@ Il reste **18 points** du PDF : P-18 y est arbitré, et vous avez répondu à P-
 1. **Avant la fin du lot 2** : N-08.
 2. **Avant la fin du lot 3** : P-15.
 3. **Avant la fin du lot 4** : P-10, N-09.
-4. **Avant le lot 5** : P-01, P-02, P-11, P-12, P-13, P-14.
+4. **Avant le lot 5** : *répondu le 2 janvier 2027*.
 5. **Avant le lot 6** : P-06, P-07. P-04 et P-05 sont à demander **dès maintenant**, car ils dépendent d'autres équipes.
 
 ---
@@ -205,18 +213,19 @@ Les 26 évolutions du PDF sont conservées. Chacune attend une réponse du backe
 | 9 | C-08, C-09, C-16 | Type de séance, auteur de l'évaluation, barème |
 | 11 | C-06 | Solde nul pour l'examen |
 
-**Trois évolutions s'ajoutent** à la suite de vos réponses :
+**Cinq évolutions s'ajoutent** à la suite de vos réponses :
 
 | Réf. | Opération | Demande | Lot |
 |---|---|---|---|
 | C-27 | `createEvaluation` | Accepter une séance en cours ; aujourd'hui, erreur `LESSON_NOT_COMPLETED` | 2 |
 | C-28 | `refuseEnrollment`, `requestRefund`, `decideRefund` | Ouvrir un remboursement quand l'inscription refusée a été payée | 4, 10 |
 | C-29 | Échéancier et premier paiement | Refuser un premier versement inférieur à la commission | 7 |
+| C-30 | `reportAbsence`, `restoreAbsenceMinutes` | Retenue au signalement, restitution au dépôt du justificatif ou par un geste motivé du gérant | 5 |
+| C-31 | `getLessonAbsence`, `Lesson` | Relecture du signalement par l'élève ; « justificatif fourni » visible du moniteur | 5 |
 
 C-16 est précisée : `thresholdsMet` ne dépend plus que du total de 12/20.
 
-**Trois compléments déjà connus**, absents de cette liste, restent à transmettre :
-- la lecture par l'élève de ses propres signalements d'absence ;
+**Deux compléments déjà connus**, absents de cette liste, restent à transmettre :
 - le nom des personnes et des sites dans les affectations, où seuls des identifiants sont fournis ;
 - l'accès du demandeur d'une auto-école à sa demande et à ses pièces avant l'approbation.
 
@@ -356,7 +365,9 @@ Un test existant n'est modifié que si la règle a changé, et le bilan le signa
 
 #### Lot 5. Séances, absences et disponibilités
 
-*Dépend de : lot 3. Attend une réponse : P-01, P-02, P-11, P-12, P-13, P-14. Décisions 1, 5, 6.*
+**Réalisé le 2 janvier 2027.** L'annexe décrit l'état d'avant le lot ; l'état actuel est dans `docs/ETAT-DES-FONCTIONS.md`.
+
+*Dépend de : lot 3. Décisions 1, 5, 6 et réponses du 2 janvier 2027 (§ 2).*
 
 - **Vérifier** : les quatre cas d'absence du CDC face aux réponses obtenues ; les notifications envoyées.
 - **Corriger**
@@ -370,7 +381,6 @@ Un test existant n'est modifié que si la règle a changé, et le bilan le signa
   - *Gérant* : liste des absences, décision sur l'absence d'un moniteur, remplacement, report ou annulation, créneau libéré proposé à un autre élève, avertissement hors des plages de l'élève.
   - *Super-gérant* : aucun écran prévu ; son accès aux disponibilités n'est pas arbitré et reste celui du CDC.
   - *Données* : origine de chaque annulation et effet sur les heures.
-- **Sans attendre les réponses** : disponibilités de l'élève, disponibilités saisies par le moniteur, liste des absences du gérant, origine de l'annulation.
 - **Tester** : une séance hors des plages est acceptée avec avertissement ; un chevauchement reste refusé ; l'absence du moniteur ne coûte aucune heure à l'élève ; la secrétaire reçoit un refus.
 - **Livrables** : parcours d'absence complet pour l'élève, le moniteur et le gérant.
 
@@ -397,7 +407,7 @@ Un test existant n'est modifié que si la règle a changé, et le bilan le signa
 Le MVP est stabilisé quand **toutes** ces conditions sont remplies :
 
 - [ ] Le parcours complet se déroule sans rupture avec le faux backend, sur ordinateur et sur téléphone.
-- [ ] Les points P-01 à P-15 et N-08, N-09 ont une réponse, ou la partie concernée est explicitement mise en attente.
+- [ ] Les points P-03 à P-07, P-10, P-15 et N-08, N-09 ont une réponse, ou la partie concernée est explicitement mise en attente.
 - [ ] Chaque interdiction du tableau des permissions est testée.
 - [ ] Tous les contrôles et tests réussissent, parcours dans le navigateur compris.
 - [ ] La liste des évolutions du contrat a été transmise au backend et chaque réponse est enregistrée.
@@ -523,7 +533,7 @@ Ces points ne rouvrent aucune décision. Ils signalent des cas que le PDF ne tra
 |---|---|---|---|
 | **N-01** | *Répondu le 31 décembre* : le premier versement ne peut pas être inférieur à la commission | Aucune | 7 |
 | **N-02** | *Répondu le 31 décembre* : un refus conduit au remboursement. Le sort de la commission relève de P-16 | Voir N-09 | 4, 10 |
-| **N-03** | C-11 demande au backend de retirer l'état « absence justifiée », alors que P-12 demande si un justificatif tardif peut rendre des heures | Répondre à P-12 avant d'envoyer C-11 comme définitif | 5 |
+| **N-03** | *Répondu le 2 janvier* : un justificatif tardif ne rend aucune heure. L'état « absence justifiée » disparaît, C-11 est définitif | Aucune | 5 |
 | **N-04** | L'écran des commissions affichera l'ancienne règle jusqu'au lot 7 | Le laisser, le masquer, ou avancer le lot 7 ? | 7 |
 | **N-05** | Le CDC cite les offres promotionnelles (§ 6.2.1) sans aucune exigence détaillée | Font-elles partie du périmètre ? Aucun lot ne les développe pour l'instant | À définir |
 | **N-06** | Les Besoins demandent de « valider les étapes de progression pédagogique », sans définir ces étapes | Quelles sont ces étapes ? | 9 |
@@ -537,7 +547,6 @@ Ces points ne rouvrent aucune décision. Ils signalent des cas que le PDF ne tra
 |---|---|---|
 | Le backend a déjà codé l'ancien contrat | Reprises coûteuses sur les droits, les absences et les commissions | Transmettre le PDF maintenant et la liste des évolutions à la fin du lot 2 |
 | Réponses tardives à P-04 et P-05 | Connexion impossible en conditions réelles | Les demander dès maintenant ; garder la simulation |
-| Six points ouverts sur le lot 5 | Lot livré incomplet ou repris | Commencer par la partie qui ne dépend d'aucune réponse |
 | Régressions dans des parcours déjà testés | Perte de stabilité du MVP | Petits lots, tests complets à chaque fois |
 | Confusion entre simulation et réalité | Démonstration trompeuse | Registre des états et données fictives identifiées |
 | Tests d'intégration prévus à partir de janvier 2027 (CDC § 7), dates de fin non fixées | Priorités difficiles à arbitrer | Fixer la date du jalon MVP |

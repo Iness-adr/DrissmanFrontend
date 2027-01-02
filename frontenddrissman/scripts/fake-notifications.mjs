@@ -34,7 +34,7 @@ export const tell = {
   enrollmentActivated: (world, { student, offerName }, at) => notify(world, [student.id], "Inscription active", `Votre formation « ${offerName} » peut commencer.`, at),
   enrollmentRefused: (world, { student, payments }, reason, at) => notify(world, [student.id], "Inscription refusée", `${reason}${payments.some(({ payment }) => payment.refund) ? " Un remboursement est demandé pour vous." : ""}`, at),
   // Séances
-  lessonPlanned: (world, lesson, at) => notify(world, [lesson.student.id, lesson.instructor.id], "Séance planifiée", `Conduite ${when(lesson.startsAt)}, ${lesson.meetingPoint}.`, at),
+  lessonPlanned: (world, lesson, at) => notify(world, [lesson.student.id, lesson.instructor.id], "Séance planifiée", `Conduite ${when(lesson.startsAt)}${lesson.meetingPoint ? `, ${lesson.meetingPoint}` : ""}.`, at),
   lessonMoved: (world, lesson, before) => {
     notify(world, [lesson.student.id, lesson.instructor.id], "Séance déplacée", `La séance prévue ${when(before.startsAt)} a lieu ${when(lesson.startsAt)}.`);
     if (before.instructor.id !== lesson.instructor.id) notify(world, [before.instructor.id], "Séance confiée à un autre moniteur", `La séance prévue ${when(before.startsAt)} ne vous est plus affectée.`);
@@ -45,13 +45,23 @@ export const tell = {
     notify(world, [lesson.student.id], "Absence constatée", `Votre moniteur a constaté votre absence à la séance prévue ${when(lesson.startsAt)}.`, at);
   },
   lessonEvaluated: (world, lesson, at) => notify(world, [lesson.student.id], "Notes disponibles", `Les notes de la séance prévue ${when(lesson.startsAt)} sont disponibles.`, at),
-  /** L'élève prévient son moniteur ; un moniteur absent prévient l'élève et le gérant, qui doit réorganiser la séance. */
-  absenceReported: (world, lesson, reporterId) =>
-    reporterId === lesson.student.id
-      ? notify(world, [lesson.instructor.id], "Élève absent(e)", `${lesson.student.displayName} ne viendra pas à la séance prévue ${when(lesson.startsAt)}.`)
-      : notify(world, [lesson.student.id, ...staffOf(world, lesson.siteId, "GERANT")], "Moniteur absent", `${lesson.instructor.displayName} n’assurera pas la séance prévue ${when(lesson.startsAt)}.`),
-  justificationSubmitted: (world, { siteId, reportedBy }, at) => notify(world, staffOf(world, siteId, "SECRETAIRE"), "Justificatif à examiner", `${reportedBy.displayName} a déposé un justificatif d’absence.`, at),
-  justificationDecided: (world, { status, reportedBy, restoredMinutes }, reason) => notify(world, [reportedBy.id], ...(status === "JUSTIFIED" ? ["Absence justifiée", `Votre justificatif est accepté : ${restoredMinutes} minutes rendues.`] : ["Justificatif refusé", reason])),
+  outsideStudentHours: (world, lesson) => notify(world, [lesson.student.id], "Séance hors de vos disponibilités", `La séance prévue ${when(lesson.startsAt)} est en dehors de vos plages habituelles. Si vous ne pouvez pas venir, signalez-le depuis votre planning.`),
+  // Absences : le moniteur est prévenu sans l'explication de l'élève (P-13)
+  absenceReported: (world, lesson) => notify(world, [lesson.instructor.id, ...staffOf(world, lesson.siteId, "GERANT")], "Élève absent(e)", `${lesson.student.displayName} ne viendra pas à la séance prévue ${when(lesson.startsAt)}.`),
+  minutesRestored: (world, { restitution }, lesson) => notify(world, [lesson.student.id], "Heures rendues", `${restitution.minutes} minutes vous sont rendues pour la séance prévue ${when(lesson.startsAt)}. Motif : ${restitution.reason}`),
+  instructorAbsenceRequested: (world, { instructor, siteIds, startsAt }, at) => notify(world, siteIds.flatMap(id => staffOf(world, id, "GERANT")), "Demande d’absence", `${instructor.displayName} demande une absence à partir du ${when(startsAt).slice(3)}.`, at),
+  instructorAbsenceRefused: (world, { instructor, startsAt, decisionReason }) => notify(world, [instructor.id], "Absence refusée", `Votre demande à partir du ${when(startsAt).slice(3)} est refusée.${decisionReason ? ` Motif : ${decisionReason}` : ""}`),
+  instructorAbsenceAccepted: (world, { instructor, siteIds, startsAt }, lessons, declared) => {
+    const from = `à partir du ${when(startsAt).slice(3)}`;
+    notify(world, [instructor.id], ...(declared ? ["Absence déclarée pour vous", `Le gérant a déclaré votre absence ${from}.`] : ["Absence acceptée", `Votre demande ${from} est acceptée.`]));
+    notify(world, siteIds.flatMap(id => staffOf(world, id, "GERANT")), "Moniteur absent", `${instructor.displayName}, ${from}. Séances à réorganiser : ${lessons.length}.`);
+    for (const lesson of lessons) notify(world, [lesson.student.id], "Séance à réorganiser", `Votre moniteur sera absent pour la séance prévue ${when(lesson.startsAt)}. L’auto-école vous informera de la suite.`);
+  },
+  instructorAbsenceCancelled: (world, { instructor, startsAt }) => notify(world, [instructor.id], "Absence annulée", `Votre absence à partir du ${when(startsAt).slice(3)} est annulée par le gérant.`),
+  justificationSubmitted: (world, { siteId, restoredMinutes }, lesson, at) => {
+    notify(world, staffOf(world, siteId, "GERANT"), "Justificatif d’absence reçu", `${lesson.student.displayName}, pour la séance prévue ${when(lesson.startsAt)}.`, at);
+    if (restoredMinutes > 0) notify(world, [lesson.student.id], "Heures rendues", `${restoredMinutes} minutes vous sont rendues pour la séance prévue ${when(lesson.startsAt)}.`, at);
+  },
   // Auto-écoles
   applicationReceived: (world, { tradeName, legalName }, at) => notify(world, admins(world), "Demande d’intégration", `${tradeName ?? legalName} attend une décision.`, at),
   applicationDecided: (world, { owner, tradeName, legalName }, decision, reason) => notify(world, [owner], { APPROVE: "Auto-école validée", REJECT: "Demande rejetée", SUSPEND: "Auto-école suspendue", REACTIVATE: "Auto-école réactivée", DEACTIVATE: "Auto-école désactivée" }[decision], `${tradeName ?? legalName}${reason ? ` : ${reason}` : "."}`)

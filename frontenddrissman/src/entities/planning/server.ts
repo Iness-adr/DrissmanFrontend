@@ -31,6 +31,9 @@ export async function getVehicleUse(siteId: string, vehicleId: string) {
   return { upcoming, done };
 }
 
+/** Le créneau libéré par une absence peut encore être proposé à un autre élève. */
+export const isUpcoming = (lesson: Lesson): boolean => Date.parse(lesson.startsAt) > Date.now();
+
 /** L'ETag sert à `If-Match` (annulation, replanification). */
 export async function getLessonWithEtag(lessonId: string) {
   return withEtag(getLesson({ path: { lessonId }, headers: await getAuthHeaders() }));

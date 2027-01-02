@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { SkillRadar } from "@/entities/evaluation";
 import { getLessonEvaluation } from "@/entities/evaluation/server";
+import { ABSENCE_LABELS } from "@/entities/lesson";
 import { getLessonOr404 } from "@/entities/lesson/server";
 import { EvaluateLesson } from "@/features/evaluate-lesson";
 import { RunLesson } from "@/features/run-lesson";
-import { formatDuration, formatSlot } from "@/shared/lib";
+import { formatDateTime, formatDuration, formatSlot } from "@/shared/lib";
 import { dashboardStyles as styles, StatusBadge } from "@/shared/ui";
 
 /** Une séance : la conduire et la noter pendant son déroulement. */
@@ -27,7 +28,14 @@ export async function InstructorLessonPage({ lessonId }: { lessonId: string }) {
           <p>
             Véhicule : {lesson.vehicle.registration} • {formatDuration(lesson.durationMinutes)}
           </p>
-          <p>Rendez-vous : {lesson.meetingPoint}</p>
+          {lesson.meetingPoint ? <p>Rendez-vous : {lesson.meetingPoint}</p> : null}
+          {/* Le moniteur sait qu'un justificatif existe, pas ce qu'il contient (P-13). */}
+          {lesson.absenceType ? (
+            <p>
+              {ABSENCE_LABELS[lesson.absenceType]}
+              {lesson.absenceReportedAt ? ` • enregistrée le ${formatDateTime(lesson.absenceReportedAt)}` : ""} • {lesson.justificationProvided ? "Justificatif fourni" : "Aucun justificatif fourni"}
+            </p>
+          ) : null}
           {lesson.status === "PLANNED" ? (
             <>
               <RunLesson lessonId={lesson.id} action="start" about={about} />

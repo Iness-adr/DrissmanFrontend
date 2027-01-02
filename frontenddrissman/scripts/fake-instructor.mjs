@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { iso } from "./fake-finance.mjs";
 import { tell } from "./fake-notifications.mjs";
+import { recordAbsence } from "./fake-absences.mjs";
 import { debitLesson } from "./fake-planning.mjs";
 
 export function createInstructorBackend() {
@@ -62,16 +63,15 @@ export function createInstructorBackend() {
     }
     const [from, to] = { start: ["PLANNED", "IN_PROGRESS"], completion: ["IN_PROGRESS", "COMPLETED"], "no-show": ["PLANNED", "ABSENT"] }[sub];
     if (lesson.status !== from) return problem(409, "INVALID_STATUS_TRANSITION"), true;
-    Object.assign(lesson, { status: to, version: lesson.version + 1 });
     if (sub === "no-show") {
-      lesson.absenceType = "NO_SHOW";
-      // Le gérant et la secrétaire retrouvent le constat dans les absences du site.
-      const report = { id: randomUUID(), siteId: lesson.siteId, lessonId: lesson.id, reportedBy: lesson.instructor, reason: `${lesson.student.displayName} ne s’est pas présenté(e).`, type: "NO_SHOW", reportedAt: iso(Date.now()), status: "RECORDED", restoredMinutes: 0 };
-      state.absences.set(report.id, report);
+      // Le gérant retrouve le constat dans les absences du site.
+      recordAbsence(state, lesson, { by: lesson.instructor, reason: `${lesson.student.displayName} ne s’est pas présenté(e).`, type: "NO_SHOW" });
       tell.noShow(state, lesson);
+      return done(200, lesson);
     }
+    Object.assign(lesson, { status: to, version: lesson.version + 1 });
     // Durée décomptée : celle prévue au planning (contrat, completeLesson).
-    if (sub !== "start") debitLesson(state, lesson);
+    if (sub === "completion") debitLesson(state, lesson);
     return done(200, lesson);
   }
 

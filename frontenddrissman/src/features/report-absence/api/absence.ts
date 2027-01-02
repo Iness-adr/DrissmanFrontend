@@ -1,5 +1,5 @@
 // reportAbsence – ELV-015 ; uploadJustification – ELV-015
-// pending-decision: signalement à temps = séance CANCELLED et minutes rendues, sinon ABSENT (contrat : x-pending-decision)
+// Le serveur applique la règle : retenue de l'offre, puis heures rendues si l'élève a prévenu 24 h avant et justifie son absence.
 import { idempotencyHeaders, reportAbsence, uploadJustification } from "@/shared/api";
 import type { IdempotencyIntent } from "@/shared/lib";
 

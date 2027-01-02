@@ -24,7 +24,7 @@ test("le gérant arrive sur son menu, change de site puis se déconnecte", async
 
   await expect(page).toHaveURL(`${baseURL}/gerant/offres`);
   await expect(page.getByRole("heading", { level: 1, name: "Offres" })).toBeVisible();
-  await expect(menu(page, "Gérant")).toHaveText(["Tableau de bord", "Suivi des paiements", "Planning du site", "Véhicules", "Offres", "Inscriptions", "Personnel", "Fiche du site"]);
+  await expect(menu(page, "Gérant")).toHaveText(["Tableau de bord", "Suivi des paiements", "Planning du site", "Absences", "Véhicules", "Offres", "Inscriptions", "Personnel", "Fiche du site"]);
 
   const session = (await context.cookies()).find(cookie => cookie.name === "__Host-drissman_session");
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
@@ -48,8 +48,8 @@ test("le gérant arrive sur son menu, change de site puis se déconnecte", async
 });
 
 for (const [persona, label, entries] of [
-  ["Élève", "Élève", ["Tableau de bord", "Mes inscriptions", "Mon planning", "Paiements"]],
-  ["Moniteur", "Moniteur", ["Tableau de bord", "Mon planning", "Mes élèves"]],
+  ["Élève", "Élève", ["Tableau de bord", "Mes inscriptions", "Mon planning", "Mes disponibilités", "Paiements"]],
+  ["Moniteur", "Moniteur", ["Tableau de bord", "Mon planning", "Mes élèves", "Mes disponibilités"]],
   ["Super-administrateur", "Administration", ["Tableau de bord", "Auto-écoles", "Utilisateurs", "Pièces exigées", "Modération", "Commissions"]]
 ] as const) {
   test(`menu adapté au rôle : ${persona}`, async ({ page }) => {

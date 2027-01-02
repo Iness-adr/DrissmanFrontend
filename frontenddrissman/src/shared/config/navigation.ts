@@ -16,6 +16,7 @@ export const SPACES: Readonly<Record<Role, Space>> = {
     items: [
       { slug: "inscriptions", label: "Mes inscriptions", phase: "MVP", enabled: true },
       { slug: "planning", label: "Mon planning", phase: "MVP", enabled: true },
+      { slug: "disponibilites", label: "Mes disponibilités", phase: "MVP", enabled: true },
       { slug: "paiements", label: "Paiements", phase: "MVP", enabled: true },
       { slug: "theorie", label: "Cours théoriques", phase: "APRES_MVP", enabled: false },
       { slug: "pratique", label: "Progression pratique", phase: "APRES_MVP", enabled: false },
@@ -28,6 +29,7 @@ export const SPACES: Readonly<Record<Role, Space>> = {
     items: [
       { slug: "planning", label: "Mon planning", phase: "MVP", enabled: true },
       { slug: "quotas", label: "Mes élèves", phase: "MVP", enabled: true },
+      { slug: "disponibilites", label: "Mes disponibilités", phase: "MVP", enabled: true },
       { slug: "avis", label: "Avis d’aptitude", phase: "APRES_MVP", enabled: false }
     ]
   },
@@ -36,7 +38,6 @@ export const SPACES: Readonly<Record<Role, Space>> = {
     label: "Secrétariat",
     items: [
       { slug: "dossiers", label: "Dossiers d’inscription", phase: "MVP", enabled: true },
-      { slug: "justificatifs", label: "Justificatifs d’absence", phase: "MVP", enabled: true },
       { slug: "theorie", label: "Contenu théorique", phase: "APRES_MVP", enabled: false }
     ]
   },
@@ -46,6 +47,7 @@ export const SPACES: Readonly<Record<Role, Space>> = {
     items: [
       { slug: "finances", label: "Suivi des paiements", phase: "APRES_MVP", enabled: true },
       { slug: "planning", label: "Planning du site", phase: "MVP", enabled: true },
+      { slug: "absences", label: "Absences", phase: "MVP", enabled: true },
       { slug: "flotte", label: "Véhicules", phase: "MVP", enabled: true },
       { slug: "offres", label: "Offres", phase: "MVP", enabled: true },
       { slug: "inscriptions", label: "Inscriptions", phase: "MVP", enabled: true },

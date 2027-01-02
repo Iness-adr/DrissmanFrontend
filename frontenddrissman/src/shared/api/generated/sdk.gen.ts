@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { ActivateEnrollmentData, ActivateEnrollmentErrors, ActivateEnrollmentResponses, AnswerAmendmentData, AnswerAmendmentErrors, AnswerAmendmentResponses, ApproveAmendmentData, ApproveAmendmentErrors, ApproveAmendmentResponses, ArchiveMaterialData, ArchiveMaterialErrors, ArchiveMaterialResponses, CancelLessonData, CancelLessonErrors, CancelLessonResponses, CancelUnavailabilityData, CancelUnavailabilityErrors, CancelUnavailabilityResponses, CompareOffersData, CompareOffersErrors, CompareOffersResponses, CompleteLessonData, CompleteLessonErrors, CompleteLessonResponses, CorrectEvaluationData, CorrectEvaluationErrors, CorrectEvaluationResponses, CreateAccessJustificationData, CreateAccessJustificationErrors, CreateAccessJustificationResponses, CreateAmendmentData, CreateAmendmentErrors, CreateAmendmentResponses, CreateAssignmentData, CreateAssignmentErrors, CreateAssignmentResponses, CreateChangeRequestData, CreateChangeRequestErrors, CreateChangeRequestResponses, CreateChargeData, CreateChargeErrors, CreateChargeResponses, CreateCommissionScheduleData, CreateCommissionScheduleErrors, CreateCommissionScheduleResponses, CreateContactMessageData, CreateContactMessageErrors, CreateContactMessageResponses, CreateDelegationData, CreateDelegationErrors, CreateDelegationResponses, CreateDocumentRequirementData, CreateDocumentRequirementErrors, CreateDocumentRequirementResponses, CreateEnrollmentData, CreateEnrollmentErrors, CreateEnrollmentResponses, CreateEvaluationData, CreateEvaluationErrors, CreateEvaluationResponses, CreateExamSessionData, CreateExamSessionErrors, CreateExamSessionResponses, CreateInstructorOpinionData, CreateInstructorOpinionErrors, CreateInstructorOpinionResponses, CreateInstructorUnavailabilityData, CreateInstructorUnavailabilityErrors, CreateInstructorUnavailabilityResponses, CreateMaterialData, CreateMaterialErrors, CreateMaterialResponses, CreateMaterialVersionData, CreateMaterialVersionErrors, CreateMaterialVersionResponses, CreateOfferData, CreateOfferErrors, CreateOfferResponses, CreateOfferVersionData, CreateOfferVersionErrors, CreateOfferVersionResponses, CreateOrganizationData, CreateOrganizationErrors, CreateOrganizationResponses, CreatePaymentData, CreatePaymentErrors, CreatePaymentResponses, CreatePresentationData, CreatePresentationErrors, CreatePresentationResponses, CreateQuestionData, CreateQuestionErrors, CreateQuestionResponses, CreateQuestionVersionData, CreateQuestionVersionErrors, CreateQuestionVersionResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateReviewData, CreateReviewErrors, CreateReviewResponses, CreateRoleAssignmentData, CreateRoleAssignmentErrors, CreateRoleAssignmentResponses, CreateRoutePlanData, CreateRoutePlanErrors, CreateRoutePlanResponses, CreateSiteData, CreateSiteErrors, CreateSiteResponses, CreateTheoryModuleData, CreateTheoryModuleErrors, CreateTheoryModuleResponses, CreateVehicleData, CreateVehicleErrors, CreateVehicleResponses, CreateVehicleUnavailabilityData, CreateVehicleUnavailabilityErrors, CreateVehicleUnavailabilityResponses, DecideAbsenceData, DecideAbsenceErrors, DecideAbsenceResponses, DecideAccountData, DecideAccountErrors, DecideAccountResponses, DecideEnrollmentDocumentData, DecideEnrollmentDocumentErrors, DecideEnrollmentDocumentResponses, DecideEnrollmentFileData, DecideEnrollmentFileErrors, DecideEnrollmentFileResponses, DecideOrganizationData, DecideOrganizationErrors, DecideOrganizationResponses, DecideRefundData, DecideRefundErrors, DecideRefundResponses, DeclareNoShowData, DeclareNoShowErrors, DeclareNoShowResponses, DownloadEnrollmentDocumentData, DownloadEnrollmentDocumentErrors, DownloadEnrollmentDocumentResponses, DownloadJustificationData, DownloadJustificationErrors, DownloadJustificationResponses, DownloadMaterialData, DownloadMaterialErrors, DownloadMaterialResponses, DownloadOrganizationDocumentData, DownloadOrganizationDocumentErrors, DownloadOrganizationDocumentResponses, DownloadReceiptData, DownloadReceiptErrors, DownloadReceiptResponses, GetContractData, GetContractErrors, GetContractResponses, GetEnrollmentAccountData, GetEnrollmentAccountErrors, GetEnrollmentAccountResponses, GetEnrollmentData, GetEnrollmentErrors, GetEnrollmentResponses, GetExamEligibilityData, GetExamEligibilityErrors, GetExamEligibilityResponses, GetExamSessionData, GetExamSessionErrors, GetExamSessionResponses, GetInstructorAvailabilityData, GetInstructorAvailabilityErrors, GetInstructorAvailabilityResponses, GetItineraryData, GetItineraryErrors, GetItineraryResponses, GetLessonData, GetLessonErrors, GetLessonResponses, GetMyContextData, GetMyContextErrors, GetMyContextResponses, GetMyNotificationPreferencesData, GetMyNotificationPreferencesErrors, GetMyNotificationPreferencesResponses, GetMyProfileData, GetMyProfileErrors, GetMyProfileResponses, GetOfferData, GetOfferErrors, GetOfferResponses, GetOrganizationDashboardData, GetOrganizationDashboardErrors, GetOrganizationDashboardResponses, GetOrganizationData, GetOrganizationErrors, GetOrganizationResponses, GetPaymentData, GetPaymentErrors, GetPaymentResponses, GetPlatformDashboardData, GetPlatformDashboardErrors, GetPlatformDashboardResponses, GetPublicOfferData, GetPublicOfferErrors, GetPublicOfferResponses, GetPublicSiteData, GetPublicSiteErrors, GetPublicSiteResponses, GetQuizAttemptData, GetQuizAttemptErrors, GetQuizAttemptResponses, GetQuotasData, GetQuotasErrors, GetQuotasResponses, GetQuoteData, GetQuoteErrors, GetQuoteResponses, GetResultImportData, GetResultImportErrors, GetResultImportResponses, GetSiteDashboardData, GetSiteDashboardErrors, GetSiteDashboardResponses, GetSiteData, GetSiteErrors, GetSiteResponses, GetTheoryModuleData, GetTheoryModuleErrors, GetTheoryModuleResponses, GetTheoryProgressData, GetTheoryProgressErrors, GetTheoryProgressResponses, GetVehicleData, GetVehicleErrors, GetVehicleResponses, ImportResultsData, ImportResultsErrors, ImportResultsResponses, ListAbsenceReportsData, ListAbsenceReportsErrors, ListAbsenceReportsResponses, ListAssignmentsData, ListAssignmentsErrors, ListAssignmentsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListChangeRequestsData, ListChangeRequestsErrors, ListChangeRequestsResponses, ListCommissionSchedulesData, ListCommissionSchedulesErrors, ListCommissionSchedulesResponses, ListCommissionsData, ListCommissionsErrors, ListCommissionsResponses, ListDelegationsData, ListDelegationsErrors, ListDelegationsResponses, ListDisputesData, ListDisputesErrors, ListDisputesResponses, ListDocumentRequirementsData, ListDocumentRequirementsErrors, ListDocumentRequirementsResponses, ListEnrollmentDocumentsData, ListEnrollmentDocumentsErrors, ListEnrollmentDocumentsResponses, ListEnrollmentPaymentsData, ListEnrollmentPaymentsErrors, ListEnrollmentPaymentsResponses, ListEvaluationsData, ListEvaluationsErrors, ListEvaluationsResponses, ListExamResultsData, ListExamResultsErrors, ListExamResultsResponses, ListExamSessionsData, ListExamSessionsErrors, ListExamSessionsResponses, ListInstructorOpinionsData, ListInstructorOpinionsErrors, ListInstructorOpinionsResponses, ListInvoicesData, ListInvoicesErrors, ListInvoicesResponses, ListLicenceCategoriesData, ListLicenceCategoriesResponses, ListModuleMaterialsData, ListModuleMaterialsErrors, ListModuleMaterialsResponses, ListMyEnrollmentsData, ListMyEnrollmentsErrors, ListMyEnrollmentsResponses, ListMyLessonsData, ListMyLessonsErrors, ListMyLessonsResponses, ListMyNotificationsData, ListMyNotificationsErrors, ListMyNotificationsResponses, ListMyOrganizationsData, ListMyOrganizationsErrors, ListMyOrganizationsResponses, ListMyStudentsData, ListMyStudentsErrors, ListMyStudentsResponses, ListOfferVersionsData, ListOfferVersionsErrors, ListOfferVersionsResponses, ListOrganizationDocumentsData, ListOrganizationDocumentsErrors, ListOrganizationDocumentsResponses, ListOrganizationPlansData, ListOrganizationPlansResponses, ListOrganizationsForAdminData, ListOrganizationsForAdminErrors, ListOrganizationsForAdminResponses, ListOrganizationSitesData, ListOrganizationSitesErrors, ListOrganizationSitesResponses, ListOrganizationVehiclePositionsData, ListOrganizationVehiclePositionsErrors, ListOrganizationVehiclePositionsResponses, ListOrganizationVehiclesData, ListOrganizationVehiclesErrors, ListOrganizationVehiclesResponses, ListPublicLocationsData, ListPublicLocationsResponses, ListPublicOffersData, ListPublicOffersErrors, ListPublicOffersResponses, ListPublicOrganizationSitesData, ListPublicOrganizationSitesErrors, ListPublicOrganizationSitesResponses, ListPublicSiteOffersData, ListPublicSiteOffersErrors, ListPublicSiteOffersResponses, ListQuestionsData, ListQuestionsErrors, ListQuestionsResponses, ListQuizAttemptsData, ListQuizAttemptsErrors, ListQuizAttemptsResponses, ListReviewsForModerationData, ListReviewsForModerationErrors, ListReviewsForModerationResponses, ListRoleAssignmentsData, ListRoleAssignmentsErrors, ListRoleAssignmentsResponses, ListSiteBalancesData, ListSiteBalancesErrors, ListSiteBalancesResponses, ListSiteEnrollmentsData, ListSiteEnrollmentsErrors, ListSiteEnrollmentsResponses, ListSiteLessonsData, ListSiteLessonsErrors, ListSiteLessonsResponses, ListSiteMaterialsData, ListSiteMaterialsErrors, ListSiteMaterialsResponses, ListSiteOffersData, ListSiteOffersErrors, ListSiteOffersResponses, ListSitePaymentsData, ListSitePaymentsErrors, ListSitePaymentsResponses, ListSiteReceivablesData, ListSiteReceivablesErrors, ListSiteReceivablesResponses, ListSiteReviewsData, ListSiteReviewsErrors, ListSiteReviewsResponses, ListSiteVehiclePositionsData, ListSiteVehiclePositionsErrors, ListSiteVehiclePositionsResponses, ListTheoryModulesData, ListTheoryModulesErrors, ListTheoryModulesResponses, ListVehiclesData, ListVehiclesErrors, ListVehiclesResponses, ListVehicleUnavailabilitiesData, ListVehicleUnavailabilitiesErrors, ListVehicleUnavailabilitiesResponses, MarkAllNotificationsReadData, MarkAllNotificationsReadErrors, MarkAllNotificationsReadResponses, ModerateReviewData, ModerateReviewErrors, ModerateReviewResponses, PlanLessonData, PlanLessonErrors, PlanLessonResponses, PublishMaterialData, PublishMaterialErrors, PublishMaterialResponses, PublishOfferData, PublishOfferErrors, PublishOfferResponses, PublishResultsData, PublishResultsErrors, PublishResultsResponses, RefuseEnrollmentData, RefuseEnrollmentErrors, RefuseEnrollmentResponses, RejectChangeRequestData, RejectChangeRequestErrors, RejectChangeRequestResponses, ReplaceMyPhotoData, ReplaceMyPhotoErrors, ReplaceMyPhotoResponses, ReportAbsenceData, ReportAbsenceErrors, ReportAbsenceResponses, ReportReviewData, ReportReviewErrors, ReportReviewResponses, RequestRefundData, RequestRefundErrors, RequestRefundResponses, RescheduleLessonData, RescheduleLessonErrors, RescheduleLessonResponses, ResolveDisputeData, ResolveDisputeErrors, ResolveDisputeResponses, ReturnMaterialData, ReturnMaterialErrors, ReturnMaterialResponses, RevokeAssignmentData, RevokeAssignmentErrors, RevokeAssignmentResponses, RevokeDelegationData, RevokeDelegationErrors, RevokeDelegationResponses, RevokeRoleAssignmentData, RevokeRoleAssignmentErrors, RevokeRoleAssignmentResponses, SaveReadingPositionData, SaveReadingPositionErrors, SaveReadingPositionResponses, SearchSitesData, SearchSitesErrors, SearchSitesResponses, SearchSlotsData, SearchSlotsErrors, SearchSlotsResponses, SetInstructorAvailabilityData, SetInstructorAvailabilityErrors, SetInstructorAvailabilityResponses, SetPickupPointData, SetPickupPointErrors, SetPickupPointResponses, SetTrackingConsentData, SetTrackingConsentErrors, SetTrackingConsentResponses, SetTrackingData, SetTrackingErrors, SetTrackingResponses, StartLessonData, StartLessonErrors, StartLessonResponses, StartQuizAttemptData, StartQuizAttemptErrors, StartQuizAttemptResponses, SubmitEnrollmentData, SubmitEnrollmentErrors, SubmitEnrollmentResponses, SubmitQuizAttemptData, SubmitQuizAttemptErrors, SubmitQuizAttemptResponses, TerminateEnrollmentData, TerminateEnrollmentErrors, TerminateEnrollmentResponses, UpdateDraftOfferData, UpdateDraftOfferErrors, UpdateDraftOfferResponses, UpdateExamSessionData, UpdateExamSessionErrors, UpdateExamSessionResponses, UpdateMyNotificationPreferencesData, UpdateMyNotificationPreferencesErrors, UpdateMyNotificationPreferencesResponses, UpdateMyProfileData, UpdateMyProfileErrors, UpdateMyProfileResponses, UpdateSiteData, UpdateSiteErrors, UpdateSiteResponses, UpdateTheoryModuleData, UpdateTheoryModuleErrors, UpdateTheoryModuleResponses, UpdateVehicleData, UpdateVehicleErrors, UpdateVehicleResponses, UploadEnrollmentDocumentData, UploadEnrollmentDocumentErrors, UploadEnrollmentDocumentResponses, UploadJustificationData, UploadJustificationErrors, UploadJustificationResponses, UploadOrganizationDocumentData, UploadOrganizationDocumentErrors, UploadOrganizationDocumentResponses, WithdrawOfferData, WithdrawOfferErrors, WithdrawOfferResponses } from './types.gen';
+import type { ActivateEnrollmentData, ActivateEnrollmentErrors, ActivateEnrollmentResponses, AnswerAmendmentData, AnswerAmendmentErrors, AnswerAmendmentResponses, ApproveAmendmentData, ApproveAmendmentErrors, ApproveAmendmentResponses, ArchiveMaterialData, ArchiveMaterialErrors, ArchiveMaterialResponses, CancelLessonData, CancelLessonErrors, CancelLessonResponses, CancelUnavailabilityData, CancelUnavailabilityErrors, CancelUnavailabilityResponses, CompareOffersData, CompareOffersErrors, CompareOffersResponses, CompleteLessonData, CompleteLessonErrors, CompleteLessonResponses, CorrectEvaluationData, CorrectEvaluationErrors, CorrectEvaluationResponses, CreateAccessJustificationData, CreateAccessJustificationErrors, CreateAccessJustificationResponses, CreateAmendmentData, CreateAmendmentErrors, CreateAmendmentResponses, CreateAssignmentData, CreateAssignmentErrors, CreateAssignmentResponses, CreateChangeRequestData, CreateChangeRequestErrors, CreateChangeRequestResponses, CreateChargeData, CreateChargeErrors, CreateChargeResponses, CreateCommissionScheduleData, CreateCommissionScheduleErrors, CreateCommissionScheduleResponses, CreateContactMessageData, CreateContactMessageErrors, CreateContactMessageResponses, CreateDelegationData, CreateDelegationErrors, CreateDelegationResponses, CreateDocumentRequirementData, CreateDocumentRequirementErrors, CreateDocumentRequirementResponses, CreateEnrollmentData, CreateEnrollmentErrors, CreateEnrollmentResponses, CreateEvaluationData, CreateEvaluationErrors, CreateEvaluationResponses, CreateExamSessionData, CreateExamSessionErrors, CreateExamSessionResponses, CreateInstructorOpinionData, CreateInstructorOpinionErrors, CreateInstructorOpinionResponses, CreateInstructorUnavailabilityData, CreateInstructorUnavailabilityErrors, CreateInstructorUnavailabilityResponses, CreateMaterialData, CreateMaterialErrors, CreateMaterialResponses, CreateMaterialVersionData, CreateMaterialVersionErrors, CreateMaterialVersionResponses, CreateOfferData, CreateOfferErrors, CreateOfferResponses, CreateOfferVersionData, CreateOfferVersionErrors, CreateOfferVersionResponses, CreateOrganizationData, CreateOrganizationErrors, CreateOrganizationResponses, CreatePaymentData, CreatePaymentErrors, CreatePaymentResponses, CreatePresentationData, CreatePresentationErrors, CreatePresentationResponses, CreateQuestionData, CreateQuestionErrors, CreateQuestionResponses, CreateQuestionVersionData, CreateQuestionVersionErrors, CreateQuestionVersionResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateReviewData, CreateReviewErrors, CreateReviewResponses, CreateRoleAssignmentData, CreateRoleAssignmentErrors, CreateRoleAssignmentResponses, CreateRoutePlanData, CreateRoutePlanErrors, CreateRoutePlanResponses, CreateSiteData, CreateSiteErrors, CreateSiteResponses, CreateTheoryModuleData, CreateTheoryModuleErrors, CreateTheoryModuleResponses, CreateVehicleData, CreateVehicleErrors, CreateVehicleResponses, CreateVehicleUnavailabilityData, CreateVehicleUnavailabilityErrors, CreateVehicleUnavailabilityResponses, DecideAccountData, DecideAccountErrors, DecideAccountResponses, DecideEnrollmentDocumentData, DecideEnrollmentDocumentErrors, DecideEnrollmentDocumentResponses, DecideEnrollmentFileData, DecideEnrollmentFileErrors, DecideEnrollmentFileResponses, DecideInstructorAbsenceData, DecideInstructorAbsenceErrors, DecideInstructorAbsenceResponses, DecideOrganizationData, DecideOrganizationErrors, DecideOrganizationResponses, DecideRefundData, DecideRefundErrors, DecideRefundResponses, DeclareNoShowData, DeclareNoShowErrors, DeclareNoShowResponses, DownloadEnrollmentDocumentData, DownloadEnrollmentDocumentErrors, DownloadEnrollmentDocumentResponses, DownloadInstructorJustificationData, DownloadInstructorJustificationErrors, DownloadInstructorJustificationResponses, DownloadJustificationData, DownloadJustificationErrors, DownloadJustificationResponses, DownloadMaterialData, DownloadMaterialErrors, DownloadMaterialResponses, DownloadOrganizationDocumentData, DownloadOrganizationDocumentErrors, DownloadOrganizationDocumentResponses, DownloadReceiptData, DownloadReceiptErrors, DownloadReceiptResponses, GetContractData, GetContractErrors, GetContractResponses, GetEnrollmentAccountData, GetEnrollmentAccountErrors, GetEnrollmentAccountResponses, GetEnrollmentData, GetEnrollmentErrors, GetEnrollmentResponses, GetExamEligibilityData, GetExamEligibilityErrors, GetExamEligibilityResponses, GetExamSessionData, GetExamSessionErrors, GetExamSessionResponses, GetInstructorAvailabilityData, GetInstructorAvailabilityErrors, GetInstructorAvailabilityResponses, GetItineraryData, GetItineraryErrors, GetItineraryResponses, GetLessonAbsenceData, GetLessonAbsenceErrors, GetLessonAbsenceResponses, GetLessonData, GetLessonErrors, GetLessonResponses, GetMyAvailabilityData, GetMyAvailabilityErrors, GetMyAvailabilityResponses, GetMyContextData, GetMyContextErrors, GetMyContextResponses, GetMyNotificationPreferencesData, GetMyNotificationPreferencesErrors, GetMyNotificationPreferencesResponses, GetMyProfileData, GetMyProfileErrors, GetMyProfileResponses, GetOfferData, GetOfferErrors, GetOfferResponses, GetOrganizationDashboardData, GetOrganizationDashboardErrors, GetOrganizationDashboardResponses, GetOrganizationData, GetOrganizationErrors, GetOrganizationResponses, GetPaymentData, GetPaymentErrors, GetPaymentResponses, GetPlanningWarningsData, GetPlanningWarningsErrors, GetPlanningWarningsResponses, GetPlatformDashboardData, GetPlatformDashboardErrors, GetPlatformDashboardResponses, GetPublicOfferData, GetPublicOfferErrors, GetPublicOfferResponses, GetPublicSiteData, GetPublicSiteErrors, GetPublicSiteResponses, GetQuizAttemptData, GetQuizAttemptErrors, GetQuizAttemptResponses, GetQuotasData, GetQuotasErrors, GetQuotasResponses, GetQuoteData, GetQuoteErrors, GetQuoteResponses, GetResultImportData, GetResultImportErrors, GetResultImportResponses, GetSiteDashboardData, GetSiteDashboardErrors, GetSiteDashboardResponses, GetSiteData, GetSiteErrors, GetSiteResponses, GetStudentAvailabilityData, GetStudentAvailabilityErrors, GetStudentAvailabilityResponses, GetTheoryModuleData, GetTheoryModuleErrors, GetTheoryModuleResponses, GetTheoryProgressData, GetTheoryProgressErrors, GetTheoryProgressResponses, GetVehicleData, GetVehicleErrors, GetVehicleResponses, ImportResultsData, ImportResultsErrors, ImportResultsResponses, ListAbsenceReportsData, ListAbsenceReportsErrors, ListAbsenceReportsResponses, ListAssignmentsData, ListAssignmentsErrors, ListAssignmentsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListChangeRequestsData, ListChangeRequestsErrors, ListChangeRequestsResponses, ListCommissionSchedulesData, ListCommissionSchedulesErrors, ListCommissionSchedulesResponses, ListCommissionsData, ListCommissionsErrors, ListCommissionsResponses, ListDelegationsData, ListDelegationsErrors, ListDelegationsResponses, ListDisputesData, ListDisputesErrors, ListDisputesResponses, ListDocumentRequirementsData, ListDocumentRequirementsErrors, ListDocumentRequirementsResponses, ListEnrollmentDocumentsData, ListEnrollmentDocumentsErrors, ListEnrollmentDocumentsResponses, ListEnrollmentPaymentsData, ListEnrollmentPaymentsErrors, ListEnrollmentPaymentsResponses, ListEvaluationsData, ListEvaluationsErrors, ListEvaluationsResponses, ListExamResultsData, ListExamResultsErrors, ListExamResultsResponses, ListExamSessionsData, ListExamSessionsErrors, ListExamSessionsResponses, ListInstructorAbsencesData, ListInstructorAbsencesErrors, ListInstructorAbsencesResponses, ListInstructorOpinionsData, ListInstructorOpinionsErrors, ListInstructorOpinionsResponses, ListInvoicesData, ListInvoicesErrors, ListInvoicesResponses, ListLicenceCategoriesData, ListLicenceCategoriesResponses, ListModuleMaterialsData, ListModuleMaterialsErrors, ListModuleMaterialsResponses, ListMyAbsenceRequestsData, ListMyAbsenceRequestsErrors, ListMyAbsenceRequestsResponses, ListMyEnrollmentsData, ListMyEnrollmentsErrors, ListMyEnrollmentsResponses, ListMyLessonsData, ListMyLessonsErrors, ListMyLessonsResponses, ListMyNotificationsData, ListMyNotificationsErrors, ListMyNotificationsResponses, ListMyOrganizationsData, ListMyOrganizationsErrors, ListMyOrganizationsResponses, ListMyStudentsData, ListMyStudentsErrors, ListMyStudentsResponses, ListOfferVersionsData, ListOfferVersionsErrors, ListOfferVersionsResponses, ListOrganizationDocumentsData, ListOrganizationDocumentsErrors, ListOrganizationDocumentsResponses, ListOrganizationPlansData, ListOrganizationPlansResponses, ListOrganizationsForAdminData, ListOrganizationsForAdminErrors, ListOrganizationsForAdminResponses, ListOrganizationSitesData, ListOrganizationSitesErrors, ListOrganizationSitesResponses, ListOrganizationVehiclePositionsData, ListOrganizationVehiclePositionsErrors, ListOrganizationVehiclePositionsResponses, ListOrganizationVehiclesData, ListOrganizationVehiclesErrors, ListOrganizationVehiclesResponses, ListPublicLocationsData, ListPublicLocationsResponses, ListPublicOffersData, ListPublicOffersErrors, ListPublicOffersResponses, ListPublicOrganizationSitesData, ListPublicOrganizationSitesErrors, ListPublicOrganizationSitesResponses, ListPublicSiteOffersData, ListPublicSiteOffersErrors, ListPublicSiteOffersResponses, ListQuestionsData, ListQuestionsErrors, ListQuestionsResponses, ListQuizAttemptsData, ListQuizAttemptsErrors, ListQuizAttemptsResponses, ListReviewsForModerationData, ListReviewsForModerationErrors, ListReviewsForModerationResponses, ListRoleAssignmentsData, ListRoleAssignmentsErrors, ListRoleAssignmentsResponses, ListSiteBalancesData, ListSiteBalancesErrors, ListSiteBalancesResponses, ListSiteEnrollmentsData, ListSiteEnrollmentsErrors, ListSiteEnrollmentsResponses, ListSiteLessonsData, ListSiteLessonsErrors, ListSiteLessonsResponses, ListSiteMaterialsData, ListSiteMaterialsErrors, ListSiteMaterialsResponses, ListSiteOffersData, ListSiteOffersErrors, ListSiteOffersResponses, ListSitePaymentsData, ListSitePaymentsErrors, ListSitePaymentsResponses, ListSiteReceivablesData, ListSiteReceivablesErrors, ListSiteReceivablesResponses, ListSiteReviewsData, ListSiteReviewsErrors, ListSiteReviewsResponses, ListSiteVehiclePositionsData, ListSiteVehiclePositionsErrors, ListSiteVehiclePositionsResponses, ListTheoryModulesData, ListTheoryModulesErrors, ListTheoryModulesResponses, ListVehiclesData, ListVehiclesErrors, ListVehiclesResponses, ListVehicleUnavailabilitiesData, ListVehicleUnavailabilitiesErrors, ListVehicleUnavailabilitiesResponses, MarkAllNotificationsReadData, MarkAllNotificationsReadErrors, MarkAllNotificationsReadResponses, ModerateReviewData, ModerateReviewErrors, ModerateReviewResponses, PlanLessonData, PlanLessonErrors, PlanLessonResponses, PublishMaterialData, PublishMaterialErrors, PublishMaterialResponses, PublishOfferData, PublishOfferErrors, PublishOfferResponses, PublishResultsData, PublishResultsErrors, PublishResultsResponses, RefuseEnrollmentData, RefuseEnrollmentErrors, RefuseEnrollmentResponses, RejectChangeRequestData, RejectChangeRequestErrors, RejectChangeRequestResponses, ReplaceMyPhotoData, ReplaceMyPhotoErrors, ReplaceMyPhotoResponses, ReportAbsenceData, ReportAbsenceErrors, ReportAbsenceResponses, ReportReviewData, ReportReviewErrors, ReportReviewResponses, RequestInstructorAbsenceData, RequestInstructorAbsenceErrors, RequestInstructorAbsenceResponses, RequestRefundData, RequestRefundErrors, RequestRefundResponses, RescheduleLessonData, RescheduleLessonErrors, RescheduleLessonResponses, ResolveDisputeData, ResolveDisputeErrors, ResolveDisputeResponses, RestoreAbsenceMinutesData, RestoreAbsenceMinutesErrors, RestoreAbsenceMinutesResponses, ReturnMaterialData, ReturnMaterialErrors, ReturnMaterialResponses, RevokeAssignmentData, RevokeAssignmentErrors, RevokeAssignmentResponses, RevokeDelegationData, RevokeDelegationErrors, RevokeDelegationResponses, RevokeRoleAssignmentData, RevokeRoleAssignmentErrors, RevokeRoleAssignmentResponses, SaveReadingPositionData, SaveReadingPositionErrors, SaveReadingPositionResponses, SearchSitesData, SearchSitesErrors, SearchSitesResponses, SearchSlotsData, SearchSlotsErrors, SearchSlotsResponses, SetInstructorAvailabilityData, SetInstructorAvailabilityErrors, SetInstructorAvailabilityResponses, SetMyAvailabilityData, SetMyAvailabilityErrors, SetMyAvailabilityResponses, SetPickupPointData, SetPickupPointErrors, SetPickupPointResponses, SetTrackingConsentData, SetTrackingConsentErrors, SetTrackingConsentResponses, SetTrackingData, SetTrackingErrors, SetTrackingResponses, StartLessonData, StartLessonErrors, StartLessonResponses, StartQuizAttemptData, StartQuizAttemptErrors, StartQuizAttemptResponses, SubmitEnrollmentData, SubmitEnrollmentErrors, SubmitEnrollmentResponses, SubmitQuizAttemptData, SubmitQuizAttemptErrors, SubmitQuizAttemptResponses, TerminateEnrollmentData, TerminateEnrollmentErrors, TerminateEnrollmentResponses, UpdateDraftOfferData, UpdateDraftOfferErrors, UpdateDraftOfferResponses, UpdateExamSessionData, UpdateExamSessionErrors, UpdateExamSessionResponses, UpdateMyNotificationPreferencesData, UpdateMyNotificationPreferencesErrors, UpdateMyNotificationPreferencesResponses, UpdateMyProfileData, UpdateMyProfileErrors, UpdateMyProfileResponses, UpdateSiteData, UpdateSiteErrors, UpdateSiteResponses, UpdateTheoryModuleData, UpdateTheoryModuleErrors, UpdateTheoryModuleResponses, UpdateVehicleData, UpdateVehicleErrors, UpdateVehicleResponses, UploadEnrollmentDocumentData, UploadEnrollmentDocumentErrors, UploadEnrollmentDocumentResponses, UploadInstructorJustificationData, UploadInstructorJustificationErrors, UploadInstructorJustificationResponses, UploadJustificationData, UploadJustificationErrors, UploadJustificationResponses, UploadOrganizationDocumentData, UploadOrganizationDocumentErrors, UploadOrganizationDocumentResponses, WithdrawOfferData, WithdrawOfferErrors, WithdrawOfferResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -1001,6 +1001,48 @@ export const planLesson = <ThrowOnError extends boolean = true>(options: Options
 });
 
 /**
+ * Connaître les avertissements avant de planifier
+ *
+ * Aucun avertissement n’empêche de planifier. Les conflits restent signalés par `SCHEDULE_CONFLICT`.
+ */
+export const getPlanningWarnings = <ThrowOnError extends boolean = true>(options: Options<GetPlanningWarningsData, ThrowOnError>): RequestResult<GetPlanningWarningsResponses, GetPlanningWarningsErrors, ThrowOnError> => (options.client ?? client).get<GetPlanningWarningsResponses, GetPlanningWarningsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/sites/{siteId}/planning-warnings',
+    ...options
+});
+
+/**
+ * Lire mes plages habituelles
+ */
+export const getMyAvailability = <ThrowOnError extends boolean = true>(options?: Options<GetMyAvailabilityData, ThrowOnError>): RequestResult<GetMyAvailabilityResponses, GetMyAvailabilityErrors, ThrowOnError> => (options?.client ?? client).get<GetMyAvailabilityResponses, GetMyAvailabilityErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/availability',
+    ...options
+});
+
+/**
+ * Définir mes plages habituelles
+ */
+export const setMyAvailability = <ThrowOnError extends boolean = true>(options: Options<SetMyAvailabilityData, ThrowOnError>): RequestResult<SetMyAvailabilityResponses, SetMyAvailabilityErrors, ThrowOnError> => (options.client ?? client).put<SetMyAvailabilityResponses, SetMyAvailabilityErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/availability',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Lire les plages habituelles d’un élève
+ */
+export const getStudentAvailability = <ThrowOnError extends boolean = true>(options: Options<GetStudentAvailabilityData, ThrowOnError>): RequestResult<GetStudentAvailabilityResponses, GetStudentAvailabilityErrors, ThrowOnError> => (options.client ?? client).get<GetStudentAvailabilityResponses, GetStudentAvailabilityErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/enrollments/{enrollmentId}/availability',
+    ...options
+});
+
+/**
  * Consulter mon planning
  */
 export const listMyLessons = <ThrowOnError extends boolean = true>(options?: Options<ListMyLessonsData, ThrowOnError>): RequestResult<ListMyLessonsResponses, ListMyLessonsErrors, ThrowOnError> => (options?.client ?? client).get<ListMyLessonsResponses, ListMyLessonsErrors, ThrowOnError>({
@@ -1021,7 +1063,7 @@ export const getLesson = <ThrowOnError extends boolean = true>(options: Options<
 /**
  * Prévenir d’une absence
  *
- * L’élève prévient au moins 24 h avant, sinon il a 48 h pour déposer un justificatif (RM-ELV-003).
+ * La retenue prévue par l’offre s’applique. Elle est rendue si l’élève a prévenu au moins 24 h avant et dépose un justificatif dans les 48 h.
  */
 export const reportAbsence = <ThrowOnError extends boolean = true>(options: Options<ReportAbsenceData, ThrowOnError>): RequestResult<ReportAbsenceResponses, ReportAbsenceErrors, ThrowOnError> => (options.client ?? client).post<ReportAbsenceResponses, ReportAbsenceErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -1034,6 +1076,17 @@ export const reportAbsence = <ThrowOnError extends boolean = true>(options: Opti
 });
 
 /**
+ * Lire l’absence de l’élève à une séance
+ *
+ * L’élève retrouve son signalement ; le moniteur n’y a pas accès (P-13).
+ */
+export const getLessonAbsence = <ThrowOnError extends boolean = true>(options: Options<GetLessonAbsenceData, ThrowOnError>): RequestResult<GetLessonAbsenceResponses, GetLessonAbsenceErrors, ThrowOnError> => (options.client ?? client).get<GetLessonAbsenceResponses, GetLessonAbsenceErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/lessons/{lessonId}/absence',
+    ...options
+});
+
+/**
  * Déposer un justificatif d’absence
  */
 export const uploadJustification = <ThrowOnError extends boolean = true>(options: Options<UploadJustificationData, ThrowOnError>): RequestResult<UploadJustificationResponses, UploadJustificationErrors, ThrowOnError> => (options.client ?? client).post<UploadJustificationResponses, UploadJustificationErrors, ThrowOnError>({
@@ -1043,6 +1096,21 @@ export const uploadJustification = <ThrowOnError extends boolean = true>(options
     ...options,
     headers: {
         'Content-Type': null,
+        ...options.headers
+    }
+});
+
+/**
+ * Rendre exceptionnellement les heures
+ *
+ * Geste du gérant, qui rend toutes les minutes encore retenues pour la séance, une seule fois, avec un motif conservé.
+ */
+export const restoreAbsenceMinutes = <ThrowOnError extends boolean = true>(options: Options<RestoreAbsenceMinutesData, ThrowOnError>): RequestResult<RestoreAbsenceMinutesResponses, RestoreAbsenceMinutesErrors, ThrowOnError> => (options.client ?? client).post<RestoreAbsenceMinutesResponses, RestoreAbsenceMinutesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/absence-reports/{absenceReportId}/restitution',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
         ...options.headers
     }
 });
@@ -1063,19 +1131,6 @@ export const listAbsenceReports = <ThrowOnError extends boolean = true>(options:
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/sites/{siteId}/absence-reports',
     ...options
-});
-
-/**
- * Accepter ou refuser un justificatif
- */
-export const decideAbsence = <ThrowOnError extends boolean = true>(options: Options<DecideAbsenceData, ThrowOnError>): RequestResult<DecideAbsenceResponses, DecideAbsenceErrors, ThrowOnError> => (options.client ?? client).post<DecideAbsenceResponses, DecideAbsenceErrors, ThrowOnError>({
-    security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/v1/absence-reports/{absenceReportId}/decisions',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
 });
 
 /**
@@ -1176,6 +1231,75 @@ export const createInstructorUnavailability = <ThrowOnError extends boolean = tr
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Suivre mes demandes d’absence
+ */
+export const listMyAbsenceRequests = <ThrowOnError extends boolean = true>(options?: Options<ListMyAbsenceRequestsData, ThrowOnError>): RequestResult<ListMyAbsenceRequestsResponses, ListMyAbsenceRequestsErrors, ThrowOnError> => (options?.client ?? client).get<ListMyAbsenceRequestsResponses, ListMyAbsenceRequestsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/absence-requests',
+    ...options
+});
+
+/**
+ * Demander une absence sur une période
+ */
+export const requestInstructorAbsence = <ThrowOnError extends boolean = true>(options: Options<RequestInstructorAbsenceData, ThrowOnError>): RequestResult<RequestInstructorAbsenceResponses, RequestInstructorAbsenceErrors, ThrowOnError> => (options.client ?? client).post<RequestInstructorAbsenceResponses, RequestInstructorAbsenceErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/absence-requests',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Lister les absences des moniteurs du site
+ *
+ * Demandes en attente d’abord, puis les plus récentes. Comprend les absences déclarées par le gérant.
+ */
+export const listInstructorAbsences = <ThrowOnError extends boolean = true>(options: Options<ListInstructorAbsencesData, ThrowOnError>): RequestResult<ListInstructorAbsencesResponses, ListInstructorAbsencesErrors, ThrowOnError> => (options.client ?? client).get<ListInstructorAbsencesResponses, ListInstructorAbsencesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/sites/{siteId}/instructor-absences',
+    ...options
+});
+
+/**
+ * Accepter ou refuser une demande d’absence
+ */
+export const decideInstructorAbsence = <ThrowOnError extends boolean = true>(options: Options<DecideInstructorAbsenceData, ThrowOnError>): RequestResult<DecideInstructorAbsenceResponses, DecideInstructorAbsenceErrors, ThrowOnError> => (options.client ?? client).post<DecideInstructorAbsenceResponses, DecideInstructorAbsenceErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/instructor-absences/{instructorAbsenceId}/decisions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Joindre un justificatif à ma demande
+ */
+export const uploadInstructorJustification = <ThrowOnError extends boolean = true>(options: Options<UploadInstructorJustificationData, ThrowOnError>): RequestResult<UploadInstructorJustificationResponses, UploadInstructorJustificationErrors, ThrowOnError> => (options.client ?? client).post<UploadInstructorJustificationResponses, UploadInstructorJustificationErrors, ThrowOnError>({
+    ...formDataBodySerializer,
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/instructor-absences/{instructorAbsenceId}/documents',
+    ...options,
+    headers: {
+        'Content-Type': null,
+        ...options.headers
+    }
+});
+
+/**
+ * Ouvrir le justificatif d’un moniteur
+ */
+export const downloadInstructorJustification = <ThrowOnError extends boolean = true>(options: Options<DownloadInstructorJustificationData, ThrowOnError>): RequestResult<DownloadInstructorJustificationResponses, DownloadInstructorJustificationErrors, ThrowOnError> => (options.client ?? client).get<DownloadInstructorJustificationResponses, DownloadInstructorJustificationErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/instructor-absences/{instructorAbsenceId}/document',
+    ...options
 });
 
 /**

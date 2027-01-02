@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getStudentSlots } from "@/entities/availability/server";
 import { EnrollmentBadges } from "@/entities/enrollment";
 import { getEnrollmentDocuments, getEnrollmentOr404 } from "@/entities/enrollment/server";
 import { DOCUMENT_LABELS } from "@/entities/offer";
@@ -8,14 +9,14 @@ import { ActivateEnrollment } from "@/features/activate-enrollment";
 import { RefuseEnrollment } from "@/features/refuse-enrollment";
 import { DocumentViewer } from "@/features/view-document";
 import { formatCalendarDate, formatDate, formatMoney } from "@/shared/lib";
-import { Alert, StatusBadge, dashboardStyles as styles } from "@/shared/ui";
+import { Alert, StatusBadge, WeekSlots, dashboardStyles as styles } from "@/shared/ui";
 import { latestByType } from "@/widgets/document-checklist";
 
 export async function ManagerEnrollmentPage({ enrollmentId }: { enrollmentId: string }) {
   const enrollment = await getEnrollmentOr404(enrollmentId);
   const submitted = enrollment.status !== "DRAFT";
   const refused = enrollment.status === "REFUSED";
-  const [documents, account, payments] = await Promise.all([getEnrollmentDocuments(enrollment.id), submitted ? getAccount(enrollment.id) : null, submitted ? getRecentPayments(enrollment.id) : []]);
+  const [documents, account, payments, slots] = await Promise.all([getEnrollmentDocuments(enrollment.id), submitted ? getAccount(enrollment.id) : null, submitted ? getRecentPayments(enrollment.id) : [], enrollment.status === "ACTIVE" ? getStudentSlots(enrollment.id) : null]);
   return (
     <div className={styles.page}>
       <p>
@@ -72,6 +73,13 @@ export async function ManagerEnrollmentPage({ enrollmentId }: { enrollmentId: st
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {slots ? (
+        <section className={styles.panel} aria-labelledby="disponibilites">
+          <h2 id="disponibilites">Plages habituelles de l’élève (heure de Douala)</h2>
+          {slots.length > 0 ? <WeekSlots slots={slots} /> : <p>Aucune plage indiquée : l’élève est considéré comme disponible.</p>}
         </section>
       ) : null}
 

@@ -56,7 +56,7 @@ export function OfferForm({ offer, baseDocuments, submitLabel, pending, error, o
       <TextArea label="Services inclus" help="Un par ligne." {...text("includedServices")} />
       <TextArea label="Services non inclus" help="Un par ligne." {...text("excludedServices")} />
       <TextArea label="Conditions d’annulation" required {...text("cancellationPolicy")} />
-      <Field label="Retenue pour annulation tardive (%)" inputMode="numeric" required {...text("lateDeduction")} />
+      <Field label="Retenue en cas d’absence de l’élève (%)" inputMode="numeric" required {...text("lateDeduction")} />
       <TextArea label="Conditions de remboursement" required {...text("refundPolicy")} />
       <Field label="Valable à partir du" type="date" required {...text("validFrom")} />
       <Field label="Valable jusqu’au" type="date" required {...text("validUntil")} />

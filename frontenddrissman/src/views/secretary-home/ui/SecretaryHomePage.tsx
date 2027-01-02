@@ -1,6 +1,5 @@
 import { CircleCheck, CircleX, FileClock, FilePen, FileText, FolderOpen } from "lucide-react";
 import Link from "next/link";
-import { getSiteAbsences } from "@/entities/absence/server";
 import { countSiteEnrollments, getSiteEnrollments } from "@/entities/dossier-queue/server";
 import type { FileStatus } from "@/shared/api";
 import { getActiveSite, getSessionContext } from "@/shared/auth";
@@ -21,10 +20,9 @@ export async function SecretaryHomePage() {
   const context = await getSessionContext();
   const { active } = await getActiveSite(context, "SECRETAIRE");
   if (!active) return <EmptyState title="Aucun site" description="Aucun site n’est rattaché à votre compte." />;
-  const [latest, counts, absences] = await Promise.all([
+  const [latest, counts] = await Promise.all([
     getSiteEnrollments(active.id, {}, 0, 5),
-    Promise.all(CARDS.map(card => countSiteEnrollments(active.id, { fileStatus: card.status }))),
-    getSiteAbsences(active.id, "JUSTIFICATION_SUBMITTED", 0, 1)
+    Promise.all(CARDS.map(card => countSiteEnrollments(active.id, { fileStatus: card.status })))
   ]);
   return (
     <div className={styles.page}>
@@ -60,13 +58,6 @@ export async function SecretaryHomePage() {
           <Link href="/secretaire/dossiers">Voir tout</Link>
         </header>
         {latest.items.length > 0 ? <DossierTable items={latest.items} label="Derniers dossiers reçus" caption="Cinq derniers dossiers du site" /> : <EmptyState title="Aucun dossier" description="Les inscriptions soumises apparaissent ici." />}
-      </section>
-
-      <section className={styles.panel} aria-labelledby="absences">
-        <h2 id="absences">Justificatifs d’absence</h2>
-        <p>
-          <Link href="/secretaire/justificatifs">{absences.totalItems} à traiter</Link>
-        </p>
       </section>
     </div>
   );

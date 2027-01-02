@@ -4,6 +4,7 @@
 
 import { applyPayment, iso, money, openAccount, openRefund } from "./fake-finance.mjs";
 import { notify, tell } from "./fake-notifications.mjs";
+import { addInstructorAbsence, addJustification, recordAbsence } from "./fake-absences.mjs";
 import { creditQuotas, debitLesson } from "./fake-planning.mjs";
 
 /** Identifiant fixe : le même d'un démarrage à l'autre. */
@@ -67,7 +68,7 @@ export const PERSONAS = {
   eleve: { label: "Élève", hint: "inscription active, séances et paiements en cours", user: PEOPLE.student, student: true },
   "nouvel-eleve": { label: "Nouvel élève", hint: "aucun dossier : parcours d’inscription complet", user: PEOPLE.newStudent, student: true },
   moniteur: { label: "Moniteur", hint: "séances du jour et élèves, site d’Akwa", user: PEOPLE.instructor },
-  secretaire: { label: "Secrétaire", hint: "pièces, dossiers et justificatifs, site d’Akwa", user: PEOPLE.secretary },
+  secretaire: { label: "Secrétaire", hint: "pièces et dossiers, site d’Akwa", user: PEOPLE.secretary },
   gerant: { label: "Gérant", hint: "offres, planning, inscriptions et suivi des paiements, site d’Akwa", user: PEOPLE.manager },
   "super-gerant": { label: "Super-gérant", hint: "les trois sites de l’Auto-école Démo", user: PEOPLE.owner },
   admin: { label: "Super-administrateur", hint: "toute la plateforme", user: PEOPLE.admin },
@@ -254,7 +255,7 @@ export function seedWorld() {
   const { sites, offers } = buildCatalogue();
   const world = {
     sites, offers, offerHistory: [], users: new Map(Object.values(PEOPLE).map(({ id, displayName }) => [id, displayName])),
-    organizations: [], organizationDocuments: new Map(), roles: [], assignments: [], vehicles: [], availability: new Map(), unavailabilities: new Map(),
+    organizations: [], organizationDocuments: new Map(), roles: [], assignments: [], vehicles: [], availability: new Map(), studentAvailability: new Map(), unavailabilities: new Map(),
     documentRequirements: ["A", "B", "C", "D"].map(licenceCategory => ({ licenceCategory, documents: REQUIRED_DOCUMENTS, versionNumber: 1, effectiveFrom: daysAgo(365) })),
     quotes: new Map(), enrollments: new Map(), movements: [], lessons: [], evaluations: [], absences: new Map(),
     reviews: [], schedules: [], commissions: [], accounts: new Map(), notifications: new Map(), replay: new Map(), requests: []
@@ -337,10 +338,9 @@ export function seedWorld() {
     const { taughtBy } = DOSSIERS.find(item => item.n === dossier);
     const vehicle = world.vehicles.find(item => item.id === uuid("8400", vehicleIndex));
     const lesson = { id: uuid("8300", n), enrollmentId: enrollment.id, siteId: enrollment.siteId, student: enrollment.student, instructor: { id: taughtBy.id, displayName: taughtBy.displayName }, vehicle: { id: vehicle.id, registration: vehicle.registration }, startsAt: iso(doualaTime(day, from)), endsAt: iso(doualaTime(day, to)), durationMinutes: (to - from) * 60, meetingPoint, status, version: 1 };
-    if (status === "ABSENT") lesson.absenceType = "LATE_CANCELLATION";
     world.lessons.push(lesson);
     if (status === "PLANNED") tell.lessonPlanned(world, lesson, Date.now() - DAY - n * 60_000);
-    else debitLesson(world, lesson, Date.parse(lesson.endsAt));
+    else if (status === "COMPLETED") debitLesson(world, lesson, Date.parse(lesson.endsAt));
   }
   const note = (n, lessonId, vehicleKnowledge, traffic, parking, observations) => {
     const lesson = world.lessons.find(item => item.id === uuid("8300", lessonId));
@@ -354,11 +354,19 @@ export function seedWorld() {
   const absence = (n, lessonId, status, reason) => {
     const lesson = world.lessons.find(item => item.id === uuid("8300", lessonId));
     const reportedAt = Date.parse(lesson.startsAt) - 7_200_000;
-    world.absences.set(uuid("8a00", n), { id: uuid("8a00", n), siteId: lesson.siteId, lessonId: lesson.id, reportedBy: lesson.student, reason, type: "LATE_CANCELLATION", reportedAt: iso(reportedAt), justificationDeadline: iso(reportedAt + 2 * DAY), status, restoredMinutes: 0 });
-    if (status === "JUSTIFICATION_SUBMITTED") tell.justificationSubmitted(world, world.absences.get(uuid("8a00", n)), reportedAt + 3_600_000);
+    const report = recordAbsence(world, lesson, { by: lesson.student, reason, at: reportedAt, id: uuid("8a00", n) });
+    if (status !== "JUSTIFICATION_SUBMITTED") return;
+    addJustification(world, report);
+    tell.justificationSubmitted(world, report, lesson, reportedAt + 3_600_000);
   };
   absence(1, 4, "JUSTIFICATION_SUBMITTED", "Rendez-vous médical");
   absence(2, 5, "AWAITING_JUSTIFICATION", "Problème de transport");
+  // Une demande à décider, qui touche une séance de Carine Moukoko ; les plages habituelles de Mireille Djomo.
+  const { id, displayName } = PEOPLE.instructorC;
+  const request = addInstructorAbsence(world, { id: uuid("8a10", 1), instructor: { id, displayName }, by: { id, displayName }, startsAt: doualaTime(4, 8), endsAt: doualaTime(4, 18), reason: "Rendez-vous administratif", status: "PENDING", at: Date.now() - DAY });
+  tell.instructorAbsenceRequested(world, request, Date.now() - DAY);
+  const mireille = world.enrollments.get(uuid("8200", 3)).student.id;
+  world.studentAvailability.set(mireille, ["MONDAY", "WEDNESDAY", "SATURDAY"].map(day => ({ day, startsAt: "08:00", endsAt: "12:00" })));
 
   // --- Plateforme
   world.reviews.push({ id: uuid("8c00", 1), siteId: AKWA, rating: 1, comment: "Commentaire fictif signalé.", status: "REPORTED", reportReasons: ["Propos injurieux"], createdAt: daysAgo(3) });

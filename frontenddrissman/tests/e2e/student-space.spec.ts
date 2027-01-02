@@ -61,7 +61,7 @@ test("états vides : aucune inscription, aucune séance, aucun paiement, menu li
   await expect(page.getByText("Aucune séance planifiée")).toBeVisible();
   await page.goto("/eleve/paiements");
   await expect(page.getByText("Aucun paiement à afficher")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Menu Élève" }).getByRole("link")).toHaveText(["Tableau de bord", "Mes inscriptions", "Mon planning", "Paiements"]);
+  await expect(page.getByRole("navigation", { name: "Menu Élève" }).getByRole("link")).toHaveText(["Tableau de bord", "Mes inscriptions", "Mon planning", "Mes disponibilités", "Paiements"]);
   for (const hidden of ["/eleve/theorie", "/eleve/pratique", "/eleve/resultats"]) expect((await page.goto(hidden))?.status()).toBe(404);
 });
 
@@ -127,15 +127,18 @@ test("planning en lecture seule, signalement d'absence et dépôt du justificati
   await page.getByLabel("Motif de l’absence").fill("Rendez-vous médical");
   await page.getByRole("button", { name: "Signaler mon absence" }).click();
   await expect(page.getByText("Votre absence est enregistrée.")).toBeVisible();
-  await expect(page.getByText("120 minutes vous sont rendues.")).toBeVisible();
+  // Retenue de l'offre (50 %), rendue au dépôt du justificatif : l'élève a prévenu plus de 24 h avant.
+  await expect(page.getByText("Heures retenues pour cette séance : 1 h")).toBeVisible();
+  await expect(page.getByText(/Heures rendues/)).toHaveCount(0);
 
   await page.getByLabel("Justificatif d’absence").setInputFiles(pdf("certificat.pdf"));
   await expect(page.getByText(/Justificatif envoyé/)).toBeVisible();
 
-  // Le signalement est retrouvé après rechargement (identifiant gardé), la séance est annulée.
+  // Le signalement est relu sur le serveur, la séance est annulée.
   await page.reload();
   await expect(page.getByText("Annulé")).toBeVisible();
-  await expect(page.getByText("Absence signalée à temps")).toBeVisible();
+  await expect(page.getByText("Absence signalée au moins 24 h avant")).toBeVisible();
+  await expect(page.getByText(/Heures rendues le .* : 1 h \(justificatif déposé\)/)).toBeVisible();
   await expectNoViolations(page);
 });
 
@@ -171,6 +174,9 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     await activate(page);
     await page.goto("/eleve");
     await expect(page.getByRole("region", { name: "Ma progression" })).toBeVisible();
+    await expectNoViolations(page);
+    await page.goto("/eleve/disponibilites");
+    await expect(page.getByRole("button", { name: "Ajouter une plage" })).toBeEnabled();
     await expectNoViolations(page);
     await page.goto("/eleve/planning");
     await expectNoViolations(page);

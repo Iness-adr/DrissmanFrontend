@@ -9,8 +9,8 @@ Origine : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) pour C-01 à C-26, réponses du 3
 | Réf. | Opération ou schéma | Pourquoi il ne convient plus | Évolution demandée | Lot | Contrat de travail |
 |---|---|---|---|---|---|
 | C-01 | `createAssignment` | Ouvert au gérant | Réserver au super-gérant ; une affectation active par moniteur, sinon 409 `INSTRUCTOR_ALREADY_ASSIGNED` | 3 | **Écrit** |
-| C-02 | `setInstructorAvailability` | Réservé au gérant | Écriture par le moniteur pour lui-même | 5 | À venir |
-| C-03 | `LessonCreate.meetingPoint` | Toujours obligatoire | Facultatif | 5 | À venir |
+| C-02 | `setInstructorAvailability` | Réservé au gérant | Écriture par le moniteur pour lui-même ; le gérant lit (P-01) | 5 | **Écrit** |
+| C-03 | `LessonCreate.meetingPoint` | Toujours obligatoire | Facultatif, à la création comme à la lecture | 5 | **Écrit** |
 | C-04 | Aucune opération | Comptes du personnel non prévus | Provisionnement par le super-gérant, à définir avec le Kernel | 6 | À venir |
 | C-05 | `OfferInput.totalPrice`, `examFeeIncluded` | Total fourni par le client | Total calculé par le serveur : les deux champs sortent d'`OfferInput`, `examFeeIncluded` sort aussi d'`Offer` et de `PublicOffer`. `Contract.trainingPrice` ajouté, pour distinguer formation et frais d'examen | 4 | **Écrit** |
 | C-06 | `ExamEligibility.accountCompliant` | Sens non précisé | Vrai seulement si le solde est nul | 11 | À venir |
@@ -18,11 +18,11 @@ Origine : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) pour C-01 à C-26, réponses du 3
 | C-08 | `Lesson`, `LessonCreate` | Type de séance absent | Distinguer séance ordinaire et synthèse | 9 | À venir |
 | C-09 | `Evaluation` | Auteur absent | Ajouter le moniteur | 9 | À venir |
 | C-10 | Aucune opération | Liste des élèves d'un moniteur absente | Lecture fondée sur ses séances : `GET /me/students` (`listMyStudents`) | 3 | **Écrit** |
-| C-11 | `decideAbsence`, états de `AbsenceReport` | Le justificatif n'est plus jugé | Retrait | 5 | À venir |
-| C-12 | `listAbsenceReports`, `downloadJustification` | Ouverts au secrétaire | Retirer le secrétaire | 5 | À venir |
-| C-13 | `reportAbsence` | Pas de décision sur l'absence du moniteur | Demande du moniteur et décision du gérant | 5 | À venir |
-| C-14 | `cancelLesson`, `Lesson` | Origine de l'annulation absente | Conserver l'origine : élève ou auto-école | 5 | À venir |
-| C-15 | Aucune opération | Disponibilités de l'élève absentes | Écriture par l'élève, lecture par le gérant, avertissement à la planification | 5 | À venir |
+| C-11 | `decideAbsence`, états de `AbsenceReport` | Le justificatif n'est plus jugé | Retrait de l'opération, du type `JUSTIFIED`, des états `JUSTIFIED` et `JUSTIFICATION_REJECTED` et du code `JUSTIFICATION_NOT_SUBMITTED`. Un justificatif tardif ne rend aucune heure (P-12) | 5 | **Écrit** |
+| C-12 | `listAbsenceReports`, `downloadJustification` | Ouverts au secrétaire | Retirer le secrétaire | 5 | **Écrit** |
+| C-13 | `reportAbsence` | Pas de décision sur l'absence du moniteur | Demande du moniteur sur une période et décision du gérant (P-14) : `GET` et `POST /me/absence-requests`, `GET /sites/{siteId}/instructor-absences`, `POST /instructor-absences/{instructorAbsenceId}/decisions`, dépôt et lecture du justificatif. `reportAbsence` ne sert plus qu'à l'élève | 5 | **Écrit** |
+| C-14 | `cancelLesson`, `Lesson` | Origine de l'annulation absente | Conserver l'origine : élève ou auto-école. `origin` obligatoire à l'annulation ; `Lesson.cancellationOrigin`, `cancellationReason` (jamais envoyé au moniteur) | 5 | **Écrit** |
+| C-15 | Aucune opération | Disponibilités de l'élève absentes | Écriture par l'élève, lecture par le gérant, avertissement à la planification : `GET` et `PUT /me/availability`, `GET /enrollments/{enrollmentId}/availability`, `GET /sites/{siteId}/planning-warnings` (dimanche, plages de l'élève et du moniteur, demande en attente) | 5 | **Écrit** |
 | C-16 | `Evaluation`, `EvaluationInput`, `EvaluationCorrection` | Barème 5 / 8 / 7, avec un minimum par axe | Barème 6 / 8 / 6 ; `thresholdsMet` : total d'au moins 12/20, sans minimum par axe | 2 | **Écrit** |
 | C-17 | `TheoryProgress` | Examen blanc non visible | Refléter les deux conditions de validation | 8 | À venir |
 | C-18 | `Payment`, `Receivable`, `SiteDashboard` | Ni nom sur le paiement, ni solde par élève | Rendre ces données lisibles pour le site : `Payment.student`, `offerName`, `installmentRank` ; `GET /sites/{siteId}/balances` (`listSiteBalances`) ; `SiteDashboard.unsettledStudents`, `outstandingAmount` | 4 | **Écrit** |
@@ -36,9 +36,11 @@ Origine : `ARBITRAGES-FONCTIONNELS.pdf` (v1.1) pour C-01 à C-26, réponses du 3
 | C-26 | Aucune opération | Règlements de commission absents | Règlements, solde et historique | 7 | À venir |
 | C-27 | `createEvaluation` | Notes refusées avant la fin de la séance | Accepter une séance en cours ; code `LESSON_NOT_STARTED` au lieu de `LESSON_NOT_COMPLETED` | 2 | **Écrit** |
 | C-28 | `refuseEnrollment`, `requestRefund`, `decideRefund` | Rien ne relie un refus à un remboursement | Ouvrir un remboursement quand l'inscription refusée a été payée ; `Payment.refund` le rend lisible ; plus de paiement après un refus (409 `INVALID_STATUS_TRANSITION`) | 4, 10 | **Écrit en partie** : ouverture et lecture. Décision et versement au lot 10 (N-09) |
+| C-30 | `reportAbsence`, `AbsenceReport` | Heures rendues dès que l'élève prévient 24 h avant | Rendues seulement avec un justificatif déposé dans les 48 h (P-11) ; sinon, geste motivé du gérant : `POST /absence-reports/{absenceReportId}/restitution` (`restoreAbsenceMinutes`), avec auteur, date et motif (P-12) | 5 | **Écrit** |
+| C-31 | `AbsenceReport`, `Lesson` | L'élève ne peut pas relire son signalement ; le moniteur ignore si un justificatif existe | `GET /lessons/{lessonId}/absence` (`getLessonAbsence`) ; `Lesson.absenceReportedAt` et `justificationProvided`, sans document ni explication (P-13) | 5 | **Écrit** |
 | C-29 | `OfferInput.installments`, `createPayment` | Premier versement libre | Refuser un premier versement inférieur à la commission | 7 | À venir |
 
-**À confirmer avant d'être considéré comme définitif** : C-11 dépend de l'effet d'un justificatif tardif (P-12) ; C-27 ne dit pas encore si les notes restent possibles après la clôture (N-08, accepté en attendant).
+**À confirmer avant d'être considéré comme définitif** : C-27 ne dit pas encore si les notes restent possibles après la clôture (N-08, accepté en attendant).
 
 ## Ajouts au contrat de travail
 
@@ -517,10 +519,666 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
    /api/v1/enrollments/{enrollmentId}/invoices:
      get:
        tags:
-@@ -4265,6 +4523,42 @@
+@@ -3590,6 +3848,155 @@
+             application/problem+json:
+               schema:
+                 $ref: '#/components/schemas/Problem'
++  /api/v1/sites/{siteId}/planning-warnings:
++    x-maquette-added: true
++    # AJOUT MAQUETTE : C-15 : avertissements distincts des conflits (décisions 1 et 6, P-02)
++    get:
++      tags:
++      - Planning et flotte
++      operationId: getPlanningWarnings
++      summary: Connaître les avertissements avant de planifier
++      description: Aucun avertissement n’empêche de planifier. Les conflits restent signalés par `SCHEDULE_CONFLICT`.
++      x-phase: MVP
++      x-actors:
++      - GERANT
++      x-requirements:
++      - GER-009
++      parameters:
++      - name: siteId
++        in: path
++        required: true
++        schema:
++          type: string
++          format: uuid
++      - name: enrollmentId
++        in: query
++        required: true
++        schema:
++          type: string
++          format: uuid
++      - name: instructorId
++        in: query
++        required: true
++        schema:
++          type: string
++          format: uuid
++      - name: startsAt
++        in: query
++        required: true
++        schema:
++          type: string
++          format: date-time
++      - name: endsAt
++        in: query
++        required: true
++        schema:
++          type: string
++          format: date-time
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/PlanningWarnings'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++        '404':
++          $ref: '#/components/responses/E404'
++  /api/v1/me/availability:
++    x-maquette-added: true
++    # AJOUT MAQUETTE : C-15 : plages habituelles de l’élève (décision 6)
++    get:
++      tags:
++      - Planning et flotte
++      operationId: getMyAvailability
++      summary: Lire mes plages habituelles
++      x-phase: MVP
++      x-actors:
++      - ELEVE
++      x-requirements:
++      - ELV-013
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/StudentAvailability'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++    # AJOUT MAQUETTE : C-15 : plages habituelles de l’élève (décision 6)
++    put:
++      tags:
++      - Planning et flotte
++      operationId: setMyAvailability
++      summary: Définir mes plages habituelles
++      x-phase: MVP
++      x-actors:
++      - ELEVE
++      x-requirements:
++      - ELV-013
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              $ref: '#/components/schemas/StudentAvailability'
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/StudentAvailability'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++  /api/v1/enrollments/{enrollmentId}/availability:
++    x-maquette-added: true
++    # AJOUT MAQUETTE : C-15 : lecture par le gérant de son site (décision 6)
++    get:
++      tags:
++      - Planning et flotte
++      operationId: getStudentAvailability
++      summary: Lire les plages habituelles d’un élève
++      x-phase: MVP
++      x-actors:
++      - GERANT
++      x-requirements:
++      - GER-008
++      parameters:
++      - name: enrollmentId
++        in: path
++        required: true
++        schema:
++          type: string
++          format: uuid
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/StudentAvailability'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++        '404':
++          $ref: '#/components/responses/E404'
+   /api/v1/me/lessons:
+     get:
+       tags:
+@@ -3680,20 +4087,24 @@
+         '404':
+           $ref: '#/components/responses/E404'
+   /api/v1/lessons/{lessonId}/absence-reports:
++    # ÉCART ARBITRÉ : C-13 : l’absence du moniteur passe par une demande ; C-30 : heures rendues si 24 h et justificatif (P-11)
+     post:
++      x-maquette-changed:
++        description: 'C-30 : heures rendues si l’élève prévient 24 h avant et fournit un justificatif (P-11)'
++        x-actors: 'C-13 : l’absence du moniteur passe par une demande (décision 5, P-14)'
++        x-pending-decision: 'C-30 : règle arbitrée (P-11, P-12)'
+       tags:
+       - Planning et flotte
+       operationId: reportAbsence
+       summary: Prévenir d’une absence
+-      description: L’élève prévient au moins 24 h avant, sinon il a 48 h pour déposer un justificatif (RM-ELV-003).
++      description: La retenue prévue par l’offre s’applique. Elle est rendue si l’élève a prévenu au moins 24 h avant et dépose un justificatif dans les 48 h.
+       x-phase: MVP
+       x-actors:
+       - ELEVE
+-      - MONITEUR
+       x-requirements:
+       - ELV-015
+       - GER-010
+-      x-pending-decision: 'Signalement à temps : séance CANCELLED et minutes rendues ; sinon ABSENT.'
++      x-pending-decision: 'Signalement à temps : séance CANCELLED ; sinon ABSENT.'
+       parameters:
+       - name: lessonId
+         in: path
+@@ -3729,6 +4140,44 @@
+             application/problem+json:
+               schema:
+                 $ref: '#/components/schemas/Problem'
++  /api/v1/lessons/{lessonId}/absence:
++    x-maquette-added: true
++    # AJOUT MAQUETTE : C-31 : relire un signalement (décision 5)
++    get:
++      tags:
++      - Planning et flotte
++      operationId: getLessonAbsence
++      summary: Lire l’absence de l’élève à une séance
++      description: L’élève retrouve son signalement ; le moniteur n’y a pas accès (P-13).
++      x-phase: MVP
++      x-actors:
++      - ELEVE
++      - GERANT
++      x-requirements:
++      - ELV-015
++      - GER-010
++      parameters:
++      - name: lessonId
++        in: path
++        required: true
++        schema:
++          type: string
++          format: uuid
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/AbsenceReport'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++        '404':
++          $ref: '#/components/responses/E404'
+   /api/v1/absence-reports/{absenceReportId}/documents:
+     post:
+       tags:
+@@ -3777,8 +4226,59 @@
+                 $ref: '#/components/schemas/Problem'
+         '502':
+           $ref: '#/components/responses/E502'
++  /api/v1/absence-reports/{absenceReportId}/restitution:
++    x-maquette-added: true
++    # AJOUT MAQUETTE : C-30 : geste exceptionnel du gérant (P-12)
++    post:
++      tags:
++      - Planning et flotte
++      operationId: restoreAbsenceMinutes
++      summary: Rendre exceptionnellement les heures
++      description: Geste du gérant, qui rend toutes les minutes encore retenues pour la séance, une seule fois, avec un motif conservé.
++      x-phase: MVP
++      x-actors:
++      - GERANT
++      x-requirements:
++      - GER-010
++      parameters:
++      - name: absenceReportId
++        in: path
++        required: true
++        schema:
++          type: string
++          format: uuid
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              $ref: '#/components/schemas/Reason'
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/AbsenceReport'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++        '404':
++          $ref: '#/components/responses/E404'
++        '409':
++          description: 'Conflit avec l’état actuel. Codes : `NOTHING_TO_RESTORE`.'
++          content:
++            application/problem+json:
++              schema:
++                $ref: '#/components/schemas/Problem'
+   /api/v1/absence-reports/{absenceReportId}/document:
++    # ÉCART ARBITRÉ : C-12 : le secrétaire n’intervient pas dans les absences (décision 5)
+     get:
++      x-maquette-changed:
++        x-actors: 'C-12 : le secrétaire n’intervient pas dans les absences (décision 5)'
+       tags:
+       - Planning et flotte
+       operationId: downloadJustification
+@@ -3786,7 +4286,6 @@
+       x-phase: MVP
+       x-actors:
+       - ELEVE
+-      - SECRETAIRE
+       - GERANT
+       x-requirements:
+       - SEC-003
+@@ -3817,14 +4316,17 @@
+         '502':
+           $ref: '#/components/responses/E502'
+   /api/v1/sites/{siteId}/absence-reports:
++    # ÉCART ARBITRÉ : C-12 : le secrétaire n’intervient pas dans les absences (décision 5)
+     get:
++      x-maquette-changed:
++        parameters: 'C-11 : états de décision retirés du filtre (décision 5, P-12)'
++        x-actors: 'C-12 : le secrétaire n’intervient pas dans les absences (décision 5)'
+       tags:
+       - Planning et flotte
+       operationId: listAbsenceReports
+       summary: Lister les absences signalées
+       x-phase: MVP
+       x-actors:
+-      - SECRETAIRE
+       - GERANT
+       x-requirements:
+       - GER-010
+@@ -3845,8 +4347,6 @@
+           - RECORDED
+           - AWAITING_JUSTIFICATION
+           - JUSTIFICATION_SUBMITTED
+-          - JUSTIFIED
+-          - JUSTIFICATION_REJECTED
+       - $ref: '#/components/parameters/Page'
+       - $ref: '#/components/parameters/Size'
+       - $ref: '#/components/parameters/Sort'
+@@ -3866,52 +4366,14 @@
+         '404':
+           $ref: '#/components/responses/E404'
+   /api/v1/absence-reports/{absenceReportId}/decisions:
+-    post:
+-      tags:
+-      - Planning et flotte
+-      operationId: decideAbsence
+-      summary: Accepter ou refuser un justificatif
+-      x-phase: MVP
+-      x-actors:
+-      - SECRETAIRE
+-      x-requirements:
+-      - SEC-003
+-      parameters:
+-      - name: absenceReportId
+-        in: path
+-        required: true
+-        schema:
+-          type: string
+-          format: uuid
+-      requestBody:
+-        required: true
+-        content:
+-          application/json:
+-            schema:
+-              $ref: '#/components/schemas/AbsenceDecision'
+-      responses:
+-        '200':
+-          description: Succès.
+-          content:
+-            application/json:
+-              schema:
+-                $ref: '#/components/schemas/AbsenceReport'
+-        '400':
+-          $ref: '#/components/responses/E400'
+-        '401':
+-          $ref: '#/components/responses/E401'
+-        '403':
+-          $ref: '#/components/responses/E403'
+-        '404':
+-          $ref: '#/components/responses/E404'
+-        '409':
+-          description: 'Conflit avec l’état actuel. Codes : `JUSTIFICATION_NOT_SUBMITTED`.'
+-          content:
+-            application/problem+json:
+-              schema:
+-                $ref: '#/components/schemas/Problem'
++    # ÉCART ARBITRÉ : C-11 : `decideAbsence` retiré, personne ne juge un justificatif (décision 5, P-12)
++    x-maquette-changed:
++      post: 'C-11 : personne ne juge un justificatif (décision 5, P-12)'
+   /api/v1/lessons/{lessonId}/cancellation:
++    # ÉCART ARBITRÉ : C-14 : l’origine de l’annulation est conservée (décision 5)
+     post:
++      x-maquette-changed:
++        requestBody: 'C-14 : origine de l’annulation (décision 5)'
+       tags:
+       - Planning et flotte
+       operationId: cancelLesson
+@@ -3934,7 +4396,7 @@
+         content:
+           application/json:
+             schema:
+-              $ref: '#/components/schemas/Reason'
++              $ref: '#/components/schemas/LessonCancellation'
+       responses:
+         '200':
+           description: Succès.
+@@ -4188,14 +4650,17 @@
            $ref: '#/components/responses/E403'
          '404':
            $ref: '#/components/responses/E404'
++    # ÉCART ARBITRÉ : C-02 : le moniteur saisit ses plages ; le gérant les consulte (décision 1, P-01)
+     put:
++      x-maquette-changed:
++        x-actors: 'C-02 : le moniteur saisit ses plages, le gérant les consulte (décision 1, P-01)'
+       tags:
+       - Planning et flotte
+       operationId: setInstructorAvailability
+       summary: Définir les plages d’un moniteur sur un site
+       x-phase: MVP
+       x-actors:
+-      - GERANT
++      - MONITEUR
+       x-requirements:
+       - GER-002
+       parameters:
+@@ -4265,6 +4730,286 @@
+           $ref: '#/components/responses/E403'
+         '404':
+           $ref: '#/components/responses/E404'
++  /api/v1/me/absence-requests:
++    x-maquette-added: true
++    # AJOUT MAQUETTE : C-13 : absence du moniteur (décision 5, P-01, P-14)
++    get:
++      tags:
++      - Planning et flotte
++      operationId: listMyAbsenceRequests
++      summary: Suivre mes demandes d’absence
++      x-phase: MVP
++      x-actors:
++      - MONITEUR
++      x-requirements:
++      - GER-010
++      parameters:
++      - $ref: '#/components/parameters/Page'
++      - $ref: '#/components/parameters/Size'
++      - $ref: '#/components/parameters/Sort'
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/InstructorAbsencePage'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++    # AJOUT MAQUETTE : C-13 : absence du moniteur (décision 5, P-01, P-14)
++    post:
++      tags:
++      - Planning et flotte
++      operationId: requestInstructorAbsence
++      summary: Demander une absence sur une période
++      x-phase: MVP
++      x-actors:
++      - MONITEUR
++      x-requirements:
++      - GER-010
++      parameters:
++      - $ref: '#/components/parameters/IdempotencyKey'
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              $ref: '#/components/schemas/UnavailabilityCreate'
++      responses:
++        '201':
++          description: Ressource créée.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/InstructorAbsence'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++  /api/v1/sites/{siteId}/instructor-absences:
++    x-maquette-added: true
++    # AJOUT MAQUETTE : C-13 : absence du moniteur (décision 5, P-01, P-14)
++    get:
++      tags:
++      - Planning et flotte
++      operationId: listInstructorAbsences
++      summary: Lister les absences des moniteurs du site
++      description: Demandes en attente d’abord, puis les plus récentes. Comprend les absences déclarées par le gérant.
++      x-phase: MVP
++      x-actors:
++      - GERANT
++      x-requirements:
++      - GER-002
++      - GER-010
++      parameters:
++      - name: siteId
++        in: path
++        required: true
++        schema:
++          type: string
++          format: uuid
++      - name: instructorId
++        in: query
++        required: false
++        schema:
++          type: string
++          format: uuid
++      - name: status
++        in: query
++        required: false
++        schema:
++          $ref: '#/components/schemas/InstructorAbsenceStatus'
++      - $ref: '#/components/parameters/Page'
++      - $ref: '#/components/parameters/Size'
++      - $ref: '#/components/parameters/Sort'
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/InstructorAbsencePage'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++        '404':
++          $ref: '#/components/responses/E404'
++  /api/v1/instructor-absences/{instructorAbsenceId}/decisions:
++    x-maquette-added: true
++    # AJOUT MAQUETTE : C-13 : absence du moniteur (décision 5, P-01, P-14)
++    post:
++      tags:
++      - Planning et flotte
++      operationId: decideInstructorAbsence
++      summary: Accepter ou refuser une demande d’absence
++      x-phase: MVP
++      x-actors:
++      - GERANT
++      x-requirements:
++      - GER-010
++      parameters:
++      - name: instructorAbsenceId
++        in: path
++        required: true
++        schema:
++          type: string
++          format: uuid
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              $ref: '#/components/schemas/InstructorAbsenceDecision'
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/InstructorAbsence'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++        '404':
++          $ref: '#/components/responses/E404'
++        '409':
++          description: 'Conflit avec l’état actuel. Codes : `INVALID_STATUS_TRANSITION`.'
++          content:
++            application/problem+json:
++              schema:
++                $ref: '#/components/schemas/Problem'
++  /api/v1/instructor-absences/{instructorAbsenceId}/documents:
++    x-maquette-added: true
++    # AJOUT MAQUETTE : C-13 : absence du moniteur (décision 5, P-01, P-14)
++    post:
++      tags:
++      - Planning et flotte
++      operationId: uploadInstructorJustification
++      summary: Joindre un justificatif à ma demande
++      x-phase: MVP
++      x-actors:
++      - MONITEUR
++      x-requirements:
++      - GER-010
++      x-kernel-dependency: Fichiers
++      parameters:
++      - name: instructorAbsenceId
++        in: path
++        required: true
++        schema:
++          type: string
++          format: uuid
++      requestBody:
++        required: true
++        content:
++          multipart/form-data:
++            schema:
++              $ref: '#/components/schemas/FileUpload'
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/InstructorAbsence'
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++        '404':
++          $ref: '#/components/responses/E404'
++        '502':
++          $ref: '#/components/responses/E502'
++  /api/v1/instructor-absences/{instructorAbsenceId}/document:
++    x-maquette-added: true
++    # AJOUT MAQUETTE : C-13 : absence du moniteur (décision 5, P-01, P-14)
++    get:
++      tags:
++      - Planning et flotte
++      operationId: downloadInstructorJustification
++      summary: Ouvrir le justificatif d’un moniteur
++      x-phase: MVP
++      x-actors:
++      - MONITEUR
++      - GERANT
++      x-requirements:
++      - GER-010
++      x-kernel-dependency: Fichiers
++      parameters:
++      - name: instructorAbsenceId
++        in: path
++        required: true
++        schema:
++          type: string
++          format: uuid
++      responses:
++        '200':
++          description: Succès.
++          content:
++            application/octet-stream:
++              schema:
++                type: string
++                format: binary
++        '400':
++          $ref: '#/components/responses/E400'
++        '401':
++          $ref: '#/components/responses/E401'
++        '403':
++          $ref: '#/components/responses/E403'
++        '404':
++          $ref: '#/components/responses/E404'
++        '502':
++          $ref: '#/components/responses/E502'
 +  # AJOUT MAQUETTE : C-20 : flotte de tous les sites de l’organisation (décision 9) ; état, transfert et désactivation attendent P-15
 +  /api/v1/organizations/{organizationId}/vehicles:
 +    x-maquette-added: true
@@ -560,7 +1218,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
    /api/v1/sites/{siteId}/vehicles:
      get:
        tags:
-@@ -4308,9 +4602,12 @@
+@@ -4308,9 +5053,12 @@
        - Planning et flotte
        operationId: createVehicle
        summary: Enregistrer un véhicule
@@ -574,7 +1232,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        x-requirements:
        - GER-012
        parameters:
-@@ -4353,9 +4650,12 @@
+@@ -4353,9 +5101,12 @@
        - Planning et flotte
        operationId: updateVehicle
        summary: Modifier un véhicule
@@ -588,7 +1246,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        x-requirements:
        - GER-012
        parameters:
-@@ -4428,6 +4728,49 @@
+@@ -4428,6 +5179,49 @@
          '404':
            $ref: '#/components/responses/E404'
    /api/v1/vehicles/{vehicleId}/unavailabilities:
@@ -638,7 +1296,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      post:
        tags:
        - Planning et flotte
-@@ -5634,7 +5977,10 @@
+@@ -5634,7 +6428,10 @@
        tags:
        - Formation pratique
        operationId: createEvaluation
@@ -650,7 +1308,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        x-phase: APRES_MVP
        x-actors:
        - MONITEUR
-@@ -5670,7 +6016,10 @@
+@@ -5670,7 +6467,10 @@
          '404':
            $ref: '#/components/responses/E404'
          '409':
@@ -662,17 +1320,18 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
            content:
              application/problem+json:
                schema:
-@@ -6771,6 +7120,9 @@
+@@ -6771,6 +7571,10 @@
          '400':
            $ref: '#/components/responses/E400'
  components:
 +  # ÉCART ARBITRÉ : C-07 : schéma de l’opération retirée `assignInstructor` (décision 4)
 +  x-maquette-changed:
 +    schemas/InstructorAssignment: 'C-07 : opération retirée (décision 4)'
++    schemas/AbsenceDecision: 'C-11 : opération retirée (décision 5, P-12)'
    securitySchemes:
      kernelJwt:
        type: http
-@@ -7203,6 +7555,33 @@
+@@ -7203,6 +8007,33 @@
          reviewCount:
            type: integer
            format: int32
@@ -706,7 +1365,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      PublicSite:
        type: object
        required:
-@@ -7248,6 +7627,85 @@
+@@ -7248,6 +8079,85 @@
          reviewCount:
            type: integer
            format: int32
@@ -792,7 +1451,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Installment:
        type: object
        required:
-@@ -7265,6 +7723,11 @@
+@@ -7265,6 +8175,11 @@
            format: int32
        description: Tranche définie dans l’offre.
      PublicOffer:
@@ -804,7 +1463,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        type: object
        required:
        - id
-@@ -7274,7 +7737,6 @@
+@@ -7274,7 +8189,6 @@
        - licenceCategory
        - trainingPrice
        - examFee
@@ -812,7 +1471,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - totalPrice
        - theoryMinutes
        - practicalMinutes
-@@ -7306,8 +7768,6 @@
+@@ -7306,8 +8220,6 @@
            $ref: '#/components/schemas/Money'
          examFee:
            $ref: '#/components/schemas/Money'
@@ -821,7 +1480,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          totalPrice:
            $ref: '#/components/schemas/Money'
          theoryMinutes:
-@@ -7343,8 +7803,25 @@
+@@ -7343,8 +8255,25 @@
          validUntil:
            type: string
            format: date-time
@@ -849,7 +1508,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      PublicReview:
        type: object
        required:
-@@ -7461,6 +7938,53 @@
+@@ -7461,6 +8390,53 @@
          email:
            type: string
            format: email
@@ -903,7 +1562,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Organization:
        type: object
        required:
-@@ -7919,14 +8443,18 @@
+@@ -7919,14 +8895,18 @@
        - OTHER
        description: Exemples du CDC ; liste à compléter.
      OfferInput:
@@ -924,7 +1583,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - theoryMinutes
        - practicalMinutes
        - includedServices
-@@ -7946,10 +8474,6 @@
+@@ -7946,10 +8926,6 @@
            $ref: '#/components/schemas/Money'
          examFee:
            $ref: '#/components/schemas/Money'
@@ -935,7 +1594,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          taxAmount:
            allOf:
            - $ref: '#/components/schemas/Money'
-@@ -8000,8 +8524,13 @@
+@@ -8000,8 +8976,13 @@
          capacity:
            type: integer
            format: int32
@@ -950,7 +1609,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        type: object
        required:
        - id
-@@ -8013,7 +8542,6 @@
+@@ -8013,7 +8994,6 @@
        - licenceCategory
        - trainingPrice
        - examFee
@@ -958,7 +1617,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        - totalPrice
        - theoryMinutes
        - practicalMinutes
-@@ -8049,8 +8577,6 @@
+@@ -8049,8 +9029,6 @@
            $ref: '#/components/schemas/Money'
          examFee:
            $ref: '#/components/schemas/Money'
@@ -967,7 +1626,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          totalPrice:
            $ref: '#/components/schemas/Money'
          taxAmount:
-@@ -8259,6 +8785,9 @@
+@@ -8259,6 +9237,9 @@
            type: string
            format: uuid
      Enrollment:
@@ -977,7 +1636,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
        type: object
        required:
        - id
-@@ -8289,6 +8818,10 @@
+@@ -8289,6 +9270,10 @@
          quoteId:
            type: string
            format: uuid
@@ -988,7 +1647,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          licenceCategory:
            $ref: '#/components/schemas/LicenceCode'
          status:
-@@ -8297,8 +8830,6 @@
+@@ -8297,8 +9282,6 @@
            $ref: '#/components/schemas/FileStatus'
          fileDecisionReason:
            type: string
@@ -997,7 +1656,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          createdAt:
            type: string
            format: date-time
-@@ -8414,14 +8945,6 @@
+@@ -8414,14 +9397,6 @@
          reason:
            type: string
        description: reason est obligatoire pour INCOMPLETE.
@@ -1012,7 +1671,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      Contract:
        type: object
        required:
-@@ -8447,6 +8970,11 @@
+@@ -8447,6 +9422,11 @@
            format: uuid
          totalPrice:
            $ref: '#/components/schemas/Money'
@@ -1024,7 +1683,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          examFee:
            $ref: '#/components/schemas/Money'
          theoryMinutes:
-@@ -8884,6 +9412,25 @@
+@@ -8884,6 +9864,25 @@
          reconciledAt:
            type: string
            format: date-time
@@ -1050,7 +1709,330 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      PaymentNotification:
        type: object
        required:
-@@ -9700,6 +10247,75 @@
+@@ -9178,13 +10177,16 @@
+       - CANCELLED
+       - ABSENT
+     AbsenceType:
++      # ÉCART ARBITRÉ : C-11 : plus d’absence « justifiée » par décision (décision 5, P-12)
++      x-maquette-changed:
++        enum: 'C-11 : plus d’absence justifiée par décision (décision 5, P-12)'
++        description: 'C-11 : trois cas au lieu de quatre (décision 5, P-12)'
+       type: string
+       enum:
+       - REPORTED_IN_TIME
+-      - JUSTIFIED
+       - LATE_CANCELLATION
+       - NO_SHOW
+-      description: Les quatre cas de RM-008.
++      description: Signalée au moins 24 h avant, signalée plus tard, ou constatée par le moniteur.
+     Slot:
+       type: object
+       required:
+@@ -9226,6 +10228,9 @@
+           type: string
+           format: date-time
+     LessonCreate:
++      # ÉCART ARBITRÉ : C-03 : point de prise en charge facultatif (décision 1)
++      x-maquette-changed:
++        required: 'C-03 : point de prise en charge facultatif (décision 1)'
+       type: object
+       required:
+       - enrollmentId
+@@ -9233,7 +10238,6 @@
+       - vehicleId
+       - startsAt
+       - endsAt
+-      - meetingPoint
+       properties:
+         enrollmentId:
+           type: string
+@@ -9253,6 +10257,9 @@
+         meetingPoint:
+           type: string
+     Lesson:
++      # ÉCART ARBITRÉ : C-03 : point de prise en charge facultatif (décision 1)
++      x-maquette-changed:
++        required: 'C-03 : point de prise en charge facultatif (décision 1)'
+       type: object
+       required:
+       - id
+@@ -9264,7 +10271,6 @@
+       - startsAt
+       - endsAt
+       - durationMinutes
+-      - meetingPoint
+       - status
+       - version
+       properties:
+@@ -9309,6 +10315,48 @@
+         version:
+           type: integer
+           format: int32
++        # AJOUT MAQUETTE : C-14 : origine de l’annulation, élève ou auto-école (décision 5)
++        cancellationOrigin:
++          type: string
++          enum:
++          - STUDENT
++          - SCHOOL
++          x-maquette-added: true
++        # AJOUT MAQUETTE : C-14 : motif de l’annulation par le gérant ; jamais transmis au moniteur (P-13)
++        cancellationReason:
++          type: string
++          x-maquette-added: true
++        # AJOUT MAQUETTE : C-31 : date du signalement, visible du moniteur (P-13)
++        absenceReportedAt:
++          type: string
++          format: date-time
++          x-maquette-added: true
++        # AJOUT MAQUETTE : C-31 : justificatif fourni ou non, visible du moniteur sans le document (P-13)
++        justificationProvided:
++          type: boolean
++          x-maquette-added: true
++    # AJOUT MAQUETTE : C-14 : origine d’une annulation (décision 5)
++    CancellationOrigin:
++      x-maquette-added: true
++      type: string
++      enum:
++      - STUDENT
++      - SCHOOL
++    # AJOUT MAQUETTE : C-14 : annulation par le gérant (décision 5)
++    LessonCancellation:
++      x-maquette-added: true
++      type: object
++      required:
++      - reason
++      - origin
++      properties:
++        reason:
++          type: string
++          minLength: 3
++          maxLength: 1000
++        origin:
++          $ref: '#/components/schemas/CancellationOrigin'
++      description: Imputable à l’élève, la séance suit la règle d’une absence signalée par l’élève ; imputable à l’auto-école, elle n’est pas déduite.
+     VehicleRef:
+       type: object
+       required:
+@@ -9353,6 +10401,9 @@
+           format: date-time
+       description: Heure réelle sur le terrain, utile après une saisie hors connexion.
+     AbsenceReport:
++      # ÉCART ARBITRÉ : C-11 : états de décision retirés (décision 5, P-12)
++      x-maquette-changed:
++        properties/status: 'C-11 : états de décision retirés (décision 5, P-12)'
+       type: object
+       required:
+       - id
+@@ -9388,26 +10439,57 @@
+           - RECORDED
+           - AWAITING_JUSTIFICATION
+           - JUSTIFICATION_SUBMITTED
+-          - JUSTIFIED
+-          - JUSTIFICATION_REJECTED
+         restoredMinutes:
+           type: integer
+           format: int32
+           minimum: 0
+           description: Durée en minutes.
+-    AbsenceDecision:
++        # AJOUT MAQUETTE : C-31 : séance concernée, pour la liste du gérant
++        lesson:
++          allOf:
++          - $ref: '#/components/schemas/Lesson'
++          x-maquette-added: true
++        # AJOUT MAQUETTE : C-31 : un justificatif a été déposé
++        justificationProvided:
++          type: boolean
++          x-maquette-added: true
++        # AJOUT MAQUETTE : C-30 : minutes retenues, avant toute restitution
++        deductedMinutes:
++          type: integer
++          format: int32
++          minimum: 0
++          x-maquette-added: true
++        # AJOUT MAQUETTE : C-30 : restitution, automatique ou décidée par le gérant
++        restitution:
++          allOf:
++          - $ref: '#/components/schemas/AbsenceRestitution'
++          x-maquette-added: true
++    # AJOUT MAQUETTE : C-30 : trace d’une restitution d’heures (P-11, P-12)
++    AbsenceRestitution:
++      x-maquette-added: true
+       type: object
+       required:
+-      - decision
+-      - reason
++      - origin
++      - minutes
++      - restoredAt
+       properties:
+-        decision:
++        origin:
+           type: string
+           enum:
+-          - JUSTIFY
+-          - REJECT
++          - AUTOMATIC
++          - MANAGER
++        minutes:
++          type: integer
++          format: int32
++          minimum: 0
++          description: Durée en minutes.
+         reason:
+           type: string
++        restoredBy:
++          $ref: '#/components/schemas/PersonRef'
++        restoredAt:
++          type: string
++          format: date-time
+     WeeklySlot:
+       type: object
+       required:
+@@ -9445,6 +10527,34 @@
+           items:
+             $ref: '#/components/schemas/WeeklySlot'
+       description: Heures locales Africa/Douala.
++    # AJOUT MAQUETTE : C-15 : plages habituelles de l’élève, indicatives (décision 6)
++    StudentAvailability:
++      x-maquette-added: true
++      type: object
++      required:
++      - slots
++      properties:
++        slots:
++          type: array
++          items:
++            $ref: '#/components/schemas/WeeklySlot'
++      description: Heures locales Africa/Douala. Sans plage, l’élève est considéré comme disponible.
++    # AJOUT MAQUETTE : C-15 : avertissements avant de planifier (décisions 1 et 6, P-02)
++    PlanningWarnings:
++      x-maquette-added: true
++      type: object
++      required:
++      - warnings
++      properties:
++        warnings:
++          type: array
++          items:
++            type: string
++            enum:
++            - SUNDAY
++            - OUTSIDE_STUDENT_HOURS
++            - OUTSIDE_INSTRUCTOR_HOURS
++            - INSTRUCTOR_REQUEST_PENDING
+     UnavailabilityCreate:
+       type: object
+       required:
+@@ -9484,6 +10594,107 @@
+           type: array
+           items:
+             $ref: '#/components/schemas/Lesson'
++    # AJOUT MAQUETTE : C-13 : absence du moniteur (décision 5, P-01, P-14)
++    InstructorAbsenceStatus:
++      x-maquette-added: true
++      type: string
++      enum:
++      - PENDING
++      - ACCEPTED
++      - REFUSED
++      - CANCELLED
++    # AJOUT MAQUETTE : C-13 : absence du moniteur (décision 5, P-01, P-14)
++    InstructorAbsence:
++      x-maquette-added: true
++      type: object
++      required:
++      - id
++      - instructor
++      - startsAt
++      - endsAt
++      - reason
++      - status
++      - declaredBy
++      - declaredAt
++      - justificationProvided
++      - impactedLessons
++      properties:
++        id:
++          type: string
++          format: uuid
++        instructor:
++          $ref: '#/components/schemas/PersonRef'
++        startsAt:
++          type: string
++          format: date-time
++        endsAt:
++          type: string
++          format: date-time
++        reason:
++          type: string
++        status:
++          $ref: '#/components/schemas/InstructorAbsenceStatus'
++        declaredBy:
++          $ref: '#/components/schemas/PersonRef'
++        declaredAt:
++          type: string
++          format: date-time
++        justificationProvided:
++          type: boolean
++        decidedBy:
++          $ref: '#/components/schemas/PersonRef'
++        decidedAt:
++          type: string
++          format: date-time
++        decisionReason:
++          type: string
++        cancelledBy:
++          $ref: '#/components/schemas/PersonRef'
++        cancelledAt:
++          type: string
++          format: date-time
++        impactedLessons:
++          type: array
++          items:
++            $ref: '#/components/schemas/Lesson'
++    # AJOUT MAQUETTE : C-13 : absence du moniteur (décision 5, P-01, P-14)
++    InstructorAbsenceDecision:
++      x-maquette-added: true
++      type: object
++      required:
++      - decision
++      properties:
++        decision:
++          type: string
++          enum:
++          - ACCEPT
++          - REFUSE
++        reason:
++          type: string
++          maxLength: 1000
++    # AJOUT MAQUETTE : C-13 : absence du moniteur (décision 5, P-01, P-14)
++    InstructorAbsencePage:
++      x-maquette-added: true
++      type: object
++      required:
++      - items
++      - page
++      - size
++      - totalItems
++      properties:
++        items:
++          type: array
++          items:
++            $ref: '#/components/schemas/InstructorAbsence'
++        page:
++          type: integer
++          format: int32
++        size:
++          type: integer
++          format: int32
++        totalItems:
++          type: integer
++          format: int64
+     VehicleInput:
+       type: object
+       required:
+@@ -9700,6 +10911,75 @@
          totalItems:
            type: integer
            format: int64
@@ -1126,7 +2108,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      VehiclePage:
        type: object
        required:
-@@ -10197,7 +10813,10 @@
+@@ -10197,7 +11477,10 @@
            type: number
            format: double
            minimum: 0
@@ -1138,7 +2120,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          traffic:
            type: number
            format: double
-@@ -10207,10 +10826,16 @@
+@@ -10207,10 +11490,16 @@
            type: number
            format: double
            minimum: 0
@@ -1157,7 +2139,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      EvaluationCorrection:
        type: object
        required:
-@@ -10223,7 +10848,10 @@
+@@ -10223,7 +11512,10 @@
            type: number
            format: double
            minimum: 0
@@ -1169,7 +2151,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          traffic:
            type: number
            format: double
-@@ -10233,7 +10861,10 @@
+@@ -10233,7 +11525,10 @@
            type: number
            format: double
            minimum: 0
@@ -1181,7 +2163,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          observations:
            type: string
          reason:
-@@ -10264,7 +10895,10 @@
+@@ -10264,7 +11559,10 @@
            type: number
            format: double
            minimum: 0
@@ -1193,7 +2175,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          traffic:
            type: number
            format: double
-@@ -10274,7 +10908,10 @@
+@@ -10274,7 +11572,10 @@
            type: number
            format: double
            minimum: 0
@@ -1205,7 +2187,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
          total:
            type: number
            format: double
-@@ -10285,7 +10922,10 @@
+@@ -10285,7 +11586,10 @@
          evaluatedAt:
            type: string
            format: date-time
@@ -1217,7 +2199,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      OpinionCreate:
        type: object
        required:
-@@ -10650,6 +11290,62 @@
+@@ -10650,6 +11954,62 @@
            - HIDE
          reason:
            type: string
@@ -1280,7 +2262,7 @@ Résultat au 31/12/2026 (vérifié aussi par `tests/maquette-contract.test.ts`, 
      SiteDashboard:
        type: object
        required:
-@@ -10691,6 +11387,16 @@
+@@ -10691,6 +12051,16 @@
            $ref: '#/components/schemas/Money'
          overdueAmount:
            $ref: '#/components/schemas/Money'

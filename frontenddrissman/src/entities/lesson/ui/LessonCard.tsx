@@ -16,7 +16,8 @@ export function LessonCard({ lesson, href }: { lesson: Lesson; href?: string }) 
       <p>
         Moniteur : {lesson.instructor.displayName} • Véhicule : {lesson.vehicle.registration} • {formatDuration(lesson.durationMinutes)}
       </p>
-      <p>Rendez-vous : {lesson.meetingPoint}</p>
+      {lesson.meetingPoint ? <p>Rendez-vous : {lesson.meetingPoint}</p> : null}
+      {lesson.cancellationOrigin === "SCHOOL" ? <p>Annulée par l’auto-école{lesson.cancellationReason ? ` : ${lesson.cancellationReason}` : ""}. Aucune heure n’est retenue.</p> : null}
       {lesson.absenceType ? <p>{ABSENCE_LABELS[lesson.absenceType]}</p> : null}
     </article>
   );

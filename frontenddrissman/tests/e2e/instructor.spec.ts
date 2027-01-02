@@ -49,7 +49,7 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     test.slow();
     await page.setViewportSize(size);
     await signInAsInstructor(page);
-    for (const path of ["/moniteur", "/moniteur/planning", "/moniteur/quotas"]) {
+    for (const path of ["/moniteur", "/moniteur/planning", "/moniteur/quotas", "/moniteur/disponibilites"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();

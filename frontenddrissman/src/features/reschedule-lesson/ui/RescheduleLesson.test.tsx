@@ -1,12 +1,14 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { problem } from "../../../../tests/mocks/problem";
 import { server } from "../../../../tests/mocks/server";
 import { RescheduleLesson } from "./RescheduleLesson";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
+beforeEach(() => server.use(http.get("*/api/v1/sites/:id/planning-warnings", () => HttpResponse.json({ warnings: [] }))));
 
 describe("RescheduleLesson", () => {
   it("envoie If-Match et Idempotency-Key, et signale un 412", async () => {
@@ -18,7 +20,7 @@ describe("RescheduleLesson", () => {
       })
     );
     const initial = { instructorId: "i1", vehicleId: "v1", date: "2027-01-15", time: "09:00", duration: "60" };
-    render(<RescheduleLesson lessonId="00000000-0000-4000-8000-000000000001" etag={'"7"'} resources={{ instructors: [{ id: "i1", name: "K" }], vehicles: [{ id: "v1", registration: "LT" }] }} initial={initial} />);
+    render(<RescheduleLesson siteId="00000000-0000-4000-8000-000000000002" enrollmentId="00000000-0000-4000-8000-000000000003" lessonId="00000000-0000-4000-8000-000000000001" etag={'"7"'} resources={{ instructors: [{ id: "i1", name: "K" }], vehicles: [{ id: "v1", registration: "LT" }] }} initial={initial} />);
     await userEvent.type(screen.getByLabelText(/Motif/), "Pluie");
     const move = screen.getByRole("button", { name: "Replanifier" });
     await waitFor(() => expect(move).toBeEnabled());
@@ -30,7 +32,7 @@ describe("RescheduleLesson", () => {
 
   it("garde la confirmation quand la séance revient du serveur avec une nouvelle version", async () => {
     server.use(http.post("*/api/v1/lessons/:id/rescheduling", () => HttpResponse.json({})));
-    const props = { lessonId: "00000000-0000-4000-8000-000000000001", resources: { instructors: [{ id: "i1", name: "K" }], vehicles: [{ id: "v1", registration: "LT" }] } };
+    const props = { lessonId: "00000000-0000-4000-8000-000000000001", siteId: "00000000-0000-4000-8000-000000000002", enrollmentId: "00000000-0000-4000-8000-000000000003", resources: { instructors: [{ id: "i1", name: "K" }], vehicles: [{ id: "v1", registration: "LT" }] } };
     const initial = { instructorId: "i1", vehicleId: "v1", date: "2027-01-15", time: "09:00", duration: "60" };
     const { rerender } = render(<RescheduleLesson {...props} etag={'"7"'} initial={initial} />);
     await userEvent.type(screen.getByLabelText(/Motif/), "Pluie");

@@ -2,31 +2,31 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AbsenceMinutes } from "@/entities/absence";
 import { ApiError, toApiError, useIntentMutation, type AbsenceReport } from "@/shared/api";
 import { formatDateTime, useHydrated } from "@/shared/lib";
-import { Alert, ApiErrorPanel, Button, Field, FileUpload } from "@/shared/ui";
+import { Alert, ApiErrorPanel, Button, Field, FileUpload, pageStyles as styles } from "@/shared/ui";
 import { reportLessonAbsence, sendJustification } from "../api/absence";
-import { recallAbsence, rememberAbsence, type StoredAbsence } from "../model/storage";
 
 const ACCEPT = ["application/pdf", "image/jpeg", "image/png"];
 const MAX_BYTES = 5 * 1024 * 1024;
 
-export type ReportAbsenceProps = { lessonId: string; canReport: boolean };
+export type ReportAbsenceProps = {
+  lessonId: string;
+  canReport: boolean;
+  /** Absence déjà enregistrée, relue sur le serveur. */
+  initial: AbsenceReport | null;
+  canJustify: boolean;
+};
 
-/**
- * Signalement d'absence puis dépôt du justificatif. Le signalement est une opération « à confirmer » du contrat ;
- * le dépôt n'est possible qu'avec l'identifiant reçu à la création (aucune lecture élève des signalements).
- */
-export function ReportAbsence({ lessonId, canReport }: ReportAbsenceProps) {
+/** Signalement d'absence puis dépôt du justificatif. Personne ne valide la pièce : la règle des 24 h décide seule (P-11, P-12). */
+export function ReportAbsence({ lessonId, canReport, initial, canJustify }: ReportAbsenceProps) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | undefined>();
-  const [created, setCreated] = useState<StoredAbsence | null>(null);
-  // Lu dans le stockage local seulement après l'hydratation (jamais pendant le rendu serveur).
-  const report = created ?? (hydrated ? recallAbsence(lessonId) : null);
-  const [reported, setReported] = useState<AbsenceReport | null>(null);
-  const [sent, setSent] = useState(false);
+  const [latest, setLatest] = useState<AbsenceReport | null>(null);
+  const report = latest ?? initial;
   const [uploadError, setUploadError] = useState<ApiError | null>(null);
   const [uploading, setUploading] = useState(false);
   const { execute, pending, error } = useIntentMutation(`drissman:absence:${lessonId}`, (text: string, intent) => reportLessonAbsence(lessonId, text, intent));
@@ -40,10 +40,7 @@ export function ReportAbsence({ lessonId, canReport }: ReportAbsenceProps) {
     setReasonError(undefined);
     const result = await execute(reason.trim());
     if (result) {
-      const stored = { id: result.id, ...(result.justificationDeadline ? { justificationDeadline: result.justificationDeadline } : {}) };
-      rememberAbsence(lessonId, stored);
-      setCreated(stored);
-      setReported(result);
+      setLatest(result);
       router.refresh();
     }
   }
@@ -54,8 +51,8 @@ export function ReportAbsence({ lessonId, canReport }: ReportAbsenceProps) {
     setUploading(true);
     setUploadError(null);
     try {
-      await sendJustification(report.id, file);
-      setSent(true);
+      setLatest(await sendJustification(report.id, file));
+      router.refresh();
     } catch (caught) {
       setUploadError(caught instanceof ApiError ? caught : toApiError(undefined, 0));
     } finally {
@@ -63,19 +60,15 @@ export function ReportAbsence({ lessonId, canReport }: ReportAbsenceProps) {
     }
   }
 
+  const waiting = report?.status === "AWAITING_JUSTIFICATION";
   return (
-    <section aria-labelledby="absence">
+    <section aria-labelledby="absence" className={styles.list}>
       <h2 id="absence">Absence</h2>
-      {reported ? (
-        <Alert variant="success">
-          <p>Votre absence est enregistrée.</p>
-          {reported.restoredMinutes > 0 ? <p>{reported.restoredMinutes} minutes vous sont rendues.</p> : null}
-        </Alert>
-      ) : null}
 
       {canReport && !report ? (
-        <form onSubmit={event => void onSubmit(event)} noValidate>
+        <form onSubmit={event => void onSubmit(event)} noValidate className={styles.list}>
           {error ? <ApiErrorPanel error={error} onRetry={() => router.refresh()} /> : null}
+          <p>Votre absence peut entraîner la retenue d’heures prévue par votre offre. Ces heures vous sont rendues si vous prévenez au moins 24 h avant la séance et déposez un justificatif dans les 48 h.</p>
           <Field label="Motif de l’absence" value={reason} onChange={event => setReason(event.target.value)} error={reasonError} required />
           <Button type="submit" variant="secondary" loading={pending} disabled={!hydrated}>
             Signaler mon absence
@@ -84,17 +77,26 @@ export function ReportAbsence({ lessonId, canReport }: ReportAbsenceProps) {
       ) : null}
 
       {report ? (
-        <div>
-          {report.justificationDeadline ? <p>Justificatif à déposer avant le {formatDateTime(report.justificationDeadline)}.</p> : null}
-          {sent ? (
-            <Alert variant="success">Justificatif envoyé : il sera examiné par le secrétariat.</Alert>
-          ) : (
-            <>
-              <FileUpload label="Justificatif d’absence" accept={ACCEPT} maxSizeBytes={MAX_BYTES} disabled={!hydrated || uploading} onChange={files => void onFile(files)} />
-              {uploadError ? <ApiErrorPanel error={uploadError} /> : null}
-            </>
-          )}
-        </div>
+        <>
+          {latest ? <Alert variant="success">{latest.justificationProvided ? "Justificatif envoyé." : "Votre absence est enregistrée."}</Alert> : null}
+          <p>
+            Enregistrée le {formatDateTime(report.reportedAt)} • Motif : {report.reason}
+          </p>
+          <AbsenceMinutes report={report} />
+          {report.justificationProvided ? <p>Justificatif fourni.</p> : null}
+          {report.type === "LATE_CANCELLATION" && !report.restitution ? <p>L’absence a été signalée moins de 24 h avant la séance : un justificatif ne rend pas les heures automatiquement. Le gérant peut décider de les rendre.</p> : null}
+          {waiting && report.justificationDeadline ? (
+            latest || canJustify ? (
+              <div>
+                <p>Justificatif à déposer avant le {formatDateTime(report.justificationDeadline)}.</p>
+                <FileUpload label="Justificatif d’absence" accept={ACCEPT} maxSizeBytes={MAX_BYTES} disabled={!hydrated || uploading} onChange={files => void onFile(files)} />
+                {uploadError ? <ApiErrorPanel error={uploadError} /> : null}
+              </div>
+            ) : (
+              <p>Le délai pour déposer un justificatif est dépassé depuis le {formatDateTime(report.justificationDeadline)}.</p>
+            )
+          ) : null}
+        </>
       ) : null}
 
       {!canReport && !report ? <p>Cette séance ne peut plus être signalée absente.</p> : null}

@@ -3,7 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { balancesOf, doualaDay, firstInstallmentPaid, iso, openRefund, receivablesOf, siteFigures } from "./fake-finance.mjs";
 import { tell } from "./fake-notifications.mjs";
-import { checkLesson, creditQuotas, declareUnavailability, searchSlots, unavailabilitiesOf } from "./fake-planning.mjs";
+import { cancelInstructorAbsence, recordAbsence } from "./fake-absences.mjs";
+import { checkLesson, creditQuotas, declareUnavailability, searchSlots, unavailabilitiesOf, warningsOf } from "./fake-planning.mjs";
 import { managedOffer, managedSite, pricing } from "./fake-seed.mjs";
 
 const OFFER_FIELDS = ["name", "licenceCategory", "taxAmount", "theoryMinutes", "practicalMinutes", "includedServices", "excludedServices", "cancellationPolicy", "lateCancellationDeductionPercent", "refundPolicy", "additionalDocuments", "installments", "validFrom", "validUntil", "capacity"];
@@ -18,7 +19,7 @@ function readOffer(input) {
 
 export function createManagerBackend(enrollmentBackend) {
   function makeLesson(enrollment, instructor, vehicle, start, end, meetingPoint) {
-    return { id: randomUUID(), enrollmentId: enrollment.id, siteId: enrollment.siteId, student: enrollment.student, instructor, vehicle: { id: vehicle.id, registration: vehicle.registration }, startsAt: iso(start), endsAt: iso(end), durationMinutes: Math.round((end - start) / 60_000), meetingPoint, status: "PLANNED", version: 1 };
+    return { id: randomUUID(), enrollmentId: enrollment.id, siteId: enrollment.siteId, student: enrollment.student, instructor, vehicle: { id: vehicle.id, registration: vehicle.registration }, startsAt: iso(start), endsAt: iso(end), durationMinutes: Math.round((end - start) / 60_000), ...(meetingPoint?.trim() ? { meetingPoint: meetingPoint.trim() } : {}), status: "PLANNED", version: 1 };
   }
 
   async function handle(request, url, session, send, response) {
@@ -133,6 +134,16 @@ export function createManagerBackend(enrollmentBackend) {
     };
     const problemOf = (status, code, extra = {}) => ({ status, body: { title: code, status, code, ...extra } });
 
+    // L'élève est informé quand le gérant planifie hors de ses plages habituelles (décision 6).
+    const warnStudent = lesson => {
+      if (warningsOf(state, lesson.siteId, { ...lesson, studentId: lesson.student.id, instructorId: lesson.instructor.id }).includes("OUTSIDE_STUDENT_HOURS")) tell.outsideStudentHours(state, lesson);
+    };
+    if (root === "sites" && sub === "planning-warnings") {
+      const { enrollmentId, instructorId, startsAt, endsAt } = Object.fromEntries(url.searchParams);
+      const enrollment = state.enrollments.get(enrollmentId);
+      if (enrollment?.siteId !== id || !(Date.parse(endsAt) > Date.parse(startsAt))) return fail(400, "VALIDATION_FAILED");
+      return reply(200, { warnings: warningsOf(state, id, { studentId: enrollment.student.id, instructorId, startsAt, endsAt }) });
+    }
     if (root === "sites" && sub === "lessons") {
       if (method === "GET") {
         const query = url.searchParams;
@@ -145,6 +156,7 @@ export function createManagerBackend(enrollmentBackend) {
         const lesson = makeLesson(enrollment, instructor, vehicle, Date.parse(input.startsAt), Date.parse(input.endsAt), input.meetingPoint);
         state.lessons.push(lesson);
         tell.lessonPlanned(state, lesson);
+        warnStudent(lesson);
         return { status: 201, body: lesson };
       });
     }
@@ -160,7 +172,12 @@ export function createManagerBackend(enrollmentBackend) {
       if (sub === "cancellation") {
         if (stale(lesson)) return fail(412, "VERSION_CONFLICT");
         if (lesson.status !== "PLANNED") return fail(409, "INVALID_STATUS_TRANSITION");
-        Object.assign(lesson, { status: "CANCELLED", version: lesson.version + 1 });
+        if (!["STUDENT", "SCHOOL"].includes(input.origin) || !(input.reason?.trim().length >= 3)) return fail(400, "VALIDATION_FAILED");
+        const me = { id: session.persona.user.id, displayName: session.persona.user.displayName };
+        // Imputable à l'élève : mêmes règles que s'il avait signalé son absence. Imputable à l'auto-école : rien n'est déduit.
+        if (input.origin === "STUDENT") recordAbsence(state, lesson, { by: me, reason: input.reason.trim(), status: "CANCELLED" });
+        else Object.assign(lesson, { status: "CANCELLED", cancellationOrigin: "SCHOOL", version: lesson.version + 1 });
+        lesson.cancellationReason = input.reason.trim();
         tell.lessonCancelled(state, lesson);
         return reply(200, lesson);
       }
@@ -173,27 +190,32 @@ export function createManagerBackend(enrollmentBackend) {
           const before = { ...lesson };
           Object.assign(lesson, { student: enrollment.student, instructor, vehicle: { id: vehicle.id, registration: vehicle.registration }, startsAt: iso(input.startsAt), endsAt: iso(input.endsAt), durationMinutes: Math.round((Date.parse(input.endsAt) - Date.parse(input.startsAt)) / 60_000), version: lesson.version + 1 });
           tell.lessonMoved(state, lesson, before);
+          warnStudent(lesson);
           return { status: 200, body: lesson };
         });
       }
     }
 
-    // --- Moniteurs, véhicules, personnel
+    // --- Moniteurs, véhicules, personnel (absences : fake-absences.mjs)
     const unavailability = async siteIds => {
       const input = await body();
       if (!(Date.parse(input.endsAt) > Date.parse(input.startsAt)) || !input.reason?.trim()) return fail(400, "VALIDATION_FAILED");
       return reply(201, declareUnavailability(state, id, siteIds, input));
     };
     if (root === "instructors") {
-      if (sub === "unavailabilities") return unavailability(state.assignments.filter(item => item.user.id === id && !item.revokedAt).map(item => item.siteId));
       if (method === "GET") return reply(200, state.availability.get(id) ?? []);
       const input = await body();
-      if (!session.assignments.some(item => item.role === "GERANT" && item.siteId === input.siteId)) return fail(403, "FORBIDDEN");
+      // Le moniteur saisit ses plages, sur le site où il est affecté (décision 1).
+      if (!session.assignments.some(item => item.role === "MONITEUR" && item.siteId === input.siteId)) return fail(403, "FORBIDDEN");
+      if (!input.slots?.every(slot => slot.startsAt < slot.endsAt)) return fail(400, "VALIDATION_FAILED");
       state.availability.set(id, [...(state.availability.get(id) ?? []).filter(item => item.siteId !== input.siteId), input]);
       return reply(200, input);
     }
     if (root === "unavailabilities" && method === "DELETE") {
-      state.unavailabilities.delete(id);
+      const item = state.unavailabilities.get(id);
+      if (item.instructor && item.status !== "ACCEPTED") return fail(404, "NOT_FOUND");
+      if (item.instructor) cancelInstructorAbsence(state, item, { id: session.persona.user.id, displayName: session.persona.user.displayName });
+      else state.unavailabilities.delete(id);
       return reply(204);
     }
     if ((root === "sites" && sub === "vehicles") || root === "vehicles") {

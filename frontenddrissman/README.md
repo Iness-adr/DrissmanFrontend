@@ -145,10 +145,10 @@ Les écrans reprennent les maquettes de `docs/maquettes/` (index : `docs/maquett
 ### Espaces connectés
 | Espace | Contenu |
 |---|---|
-| **Élève** `/eleve` | tableau de bord (heures effectuées, compétences, échéancier), suivi du dossier et des pièces (remplacement d'une pièce refusée), contrat, quotas en minutes, historique des paiements (référence, rapprochement, remboursement demandé) et reçus, planning en lecture, signalement d'absence avec justificatif |
+| **Élève** `/eleve` | tableau de bord (heures effectuées, compétences, échéancier), suivi du dossier et des pièces (remplacement d'une pièce refusée), contrat, quotas en minutes, historique des paiements (référence, rapprochement, remboursement demandé) et reçus, planning en lecture (à venir et passé), signalement d'absence avec justificatif et heures rendues, plages habituelles |
 | **Secrétaire** `/secretaire` | repères, liste des dossiers (recherche, onglets à compteurs, tri par ancienneté), fiche avec décision pièce par pièce, décision sur le dossier, activation de l'inscription |
-| **Gérant** `/gerant` | courbe des paiements sur six mois, élèves non soldés, planning, flotte, offres (création, modification, publication, pièces demandées), validation ou refus d'une inscription, fiche du site (adresse, contacts, horaires), occupation et indisponibilités des véhicules, équipe du site, absences, suivi des paiements (solde par élève, historique, échéances) |
-| **Moniteur** `/moniteur` | accueil, planning à la semaine, séance (démarrer, terminer, absence), notes sur 6, 8 et 6, ses élèves et leurs heures, son site et ses permis enseignés |
+| **Gérant** `/gerant` | courbe des paiements sur six mois, élèves non soldés, planning, flotte, offres (création, modification, publication, pièces demandées), validation ou refus d'une inscription, fiche du site (adresse, contacts, horaires), occupation et indisponibilités des véhicules, équipe du site, absences (demandes des moniteurs, absences des élèves, heures rendues), suivi des paiements (solde par élève, historique, échéances) |
+| **Moniteur** `/moniteur` | accueil, planning à la semaine, séance (démarrer, terminer, absence), notes sur 6, 8 et 6, ses élèves et leurs heures, ses plages habituelles et ses demandes d'absence, son site et ses permis enseignés |
 | **Super-gérant** `/super-gerant` | tableau de bord du réseau, sites (ajout, fiche détaillée), personnel de tout le réseau (affectation, révocation), flotte (ajout, modification) |
 | **Super-administrateur** `/admin` | supervision, demandes d'intégration des auto-écoles (décision motivée), utilisateurs et rôles de plateforme, pièces exigées par permis, modération des avis, commissions |
 | **Commun** | profil et photo, notifications (« tout marquer comme lu »), connexion, déconnexion, choix du site actif |
@@ -169,7 +169,7 @@ Il y a **deux fichiers**, dans `docs/api/` :
 | Fichier | Rôle |
 |---|---|
 | `drissman-openapi.yaml` | **Contrat officiel** publié par l'équipe backend (version 1.0.0-rc.1, 164 opérations). **Ne jamais le modifier.** |
-| `drissman-openapi.maquette.yaml` | **Contrat de travail** : copie de l'officiel, **les ajouts nécessaires** aux maquettes et aux arbitrages, et les écarts arbitrés (173 opérations). Le code est généré depuis celui-ci. |
+| `drissman-openapi.maquette.yaml` | **Contrat de travail** : copie de l'officiel, **les ajouts nécessaires** aux maquettes et aux arbitrages, et les écarts arbitrés (184 opérations). Le code est généré depuis celui-ci. |
 | `drissman-endpoints.md` | Résumé lisible des endpoints |
 
 Règles :
@@ -179,7 +179,7 @@ Règles :
 - Le client est généré par `npm run generate:api` dans `src/shared/api/generated` (**ne jamais l'éditer à la main** ; `npm run check:generated` détecte toute dérive).
 - Le mode d'emploi du client est dans `docs/API-USAGE.md`.
 
-### Les dix opérations ajoutées au contrat officiel
+### Les 22 opérations ajoutées au contrat officiel
 
 | Opération | Écran | Rôle |
 |---|---|---|
@@ -193,11 +193,20 @@ Règles :
 | `GET /organizations/{organizationId}/vehicles` (`listOrganizationVehicles`) | flotte du super-gérant | véhicules de tous les sites |
 | `GET /vehicles/{vehicleId}/unavailabilities` (`listVehicleUnavailabilities`) | page d'un véhicule | indisponibilités, pour les voir et les annuler |
 | `GET /sites/{siteId}/balances` (`listSiteBalances`) | suivi des paiements du gérant | solde de chaque élève |
+| `GET` et `PUT /me/availability` (`getMyAvailability`, `setMyAvailability`) | disponibilités de l'élève | ses plages habituelles |
+| `GET /enrollments/{enrollmentId}/availability` (`getStudentAvailability`) | inscription, côté gérant | plages de l'élève |
+| `GET /sites/{siteId}/planning-warnings` (`getPlanningWarnings`) | planifier, replanifier | avertissements avant de planifier |
+| `GET /lessons/{lessonId}/absence` (`getLessonAbsence`) | séance de l'élève, du gérant | relire l'absence signalée |
+| `POST /absence-reports/{absenceReportId}/restitution` (`restoreAbsenceMinutes`) | absences, côté gérant | rendre les heures, avec un motif |
+| `GET` et `POST /me/absence-requests` (`listMyAbsenceRequests`, `requestInstructorAbsence`) | disponibilités du moniteur | demander une absence et suivre la réponse |
+| `GET /sites/{siteId}/instructor-absences` (`listInstructorAbsences`) | absences, côté gérant | demandes et historique |
+| `POST /instructor-absences/{instructorAbsenceId}/decisions` (`decideInstructorAbsence`) | absences, côté gérant | accepter ou refuser |
+| `POST …/documents` et `GET …/document` (`uploadInstructorJustification`, `downloadInstructorJustification`) | moniteur, gérant | justificatif du moniteur |
 
-Opération retirée : `PUT /enrollments/{enrollmentId}/instructor` (`assignInstructor`), un élève n'ayant plus de moniteur permanent.
+Opérations retirées : `PUT /enrollments/{enrollmentId}/instructor` (`assignInstructor`), un élève n'ayant plus de moniteur permanent ; `POST /absence-reports/{absenceReportId}/decisions` (`decideAbsence`), personne ne validant un justificatif.
 
 ### Paramètres et champs ajoutés
-Filtres de `GET /public/sites` (`minRating`, `verified`, `installments`, `maxPrice`, `openNow`, `licenceCategories`, nouveaux tris) ; champs de `PublicSiteSummary` / `PublicSite` / `PublicOffer` (photos, description, prix de départ, répartition des avis, équipe, véhicules, FAQ…) ; `q` sur `GET /sites/{siteId}/enrollments` ; `Enrollment.offerName` ; `OrganizationCreate.planCode` ; élève, offre, rang du versement et remboursement sur `Payment` ; `Contract.trainingPrice` ; élèves non soldés et reste à payer sur `SiteDashboard`.
+Filtres de `GET /public/sites` (`minRating`, `verified`, `installments`, `maxPrice`, `openNow`, `licenceCategories`, nouveaux tris) ; champs de `PublicSiteSummary` / `PublicSite` / `PublicOffer` (photos, description, prix de départ, répartition des avis, équipe, véhicules, FAQ…) ; `q` sur `GET /sites/{siteId}/enrollments` ; `Enrollment.offerName` ; `OrganizationCreate.planCode` ; élève, offre, rang du versement et remboursement sur `Payment` ; `Contract.trainingPrice` ; élèves non soldés et reste à payer sur `SiteDashboard` ; origine de l'annulation, date d'absence et « justificatif fourni » sur `Lesson` ; heures retenues et restitution sur `AbsenceReport`.
 
 **La liste complète, avec justification et priorité (MVP / souhaitable / plus tard), est dans `docs/API-DEMANDES.md`**, avec le `diff` exact entre les deux contrats. Pour le recalculer :
 
@@ -228,7 +237,8 @@ Fichiers (`scripts/`), tous écrits pour ce projet :
 | `fake-planning.mjs` | conflits, créneaux libres, heures décomptées ou rendues |
 | `fake-finance.mjs` | échéanciers, commissions, totaux des tableaux de bord |
 | `fake-notifications.mjs` | qui est prévenu, et de quoi |
-| `fake-enrollment.mjs` | devis, inscription, pièces, paiement, reçus, quotas, contrat, séances, absences |
+| `fake-enrollment.mjs` | devis, inscription, pièces, paiement, reçus, quotas, contrat, séances |
+| `fake-absences.mjs` | absences des élèves et des moniteurs, heures rendues, plages de l'élève |
 | `fake-account.mjs` | profil, photo, notifications |
 | `fake-manager.mjs` | fiche du site, offres, planning, flotte, personnel, activation |
 | `fake-instructor.mjs` | élèves, séances, exécution, notes |
@@ -263,13 +273,12 @@ Tout ce qui suit **fonctionne à l'écran mais n'existe pas pour de vrai**. À n
 | **Toutes les données** (sites, offres, élèves, dossiers, séances, finances…) | en mémoire dans `scripts/fake-*.mjs`, partagées entre les profils, perdues à l'arrêt du programme | backend Drissman |
 | **Commissions** | calculées au barème en vigueur, sur un montant hors taxes obtenu avec un taux **supposé** de 19,25 % | règle de taxe à fixer (absente du cahier des charges et du contrat) |
 | **Paiements** (Mobile Money, carte) | comportement inventé : aucun fournisseur, aucun argent | intégration du fournisseur de paiement |
-| **Opérations ajoutées au contrat** (6 + paramètres) | répondent seulement dans le faux backend | implémentation côté backend |
+| **Opérations ajoutées au contrat** (22 + paramètres) | répondent seulement dans le faux backend | implémentation côté backend |
 | **Photos des auto-écoles et des véhicules** | photos de formation à la conduite (Wikimedia Commons, pas prises au Cameroun), sous licences libres (crédits sur `/credits` et `public/images/showcase/CREDITS.md`) | vraies photos fournies par les auto-écoles |
 | **Coordonnées de la page Contact** | fictives | vraies coordonnées |
 | **Réponses de la FAQ** | rédigées à partir du contrat | validation par l'équipe produit |
 | **Textes fixes repris des maquettes** (« Moniteurs qualifiés », « Auto-écoles vérifiées, suivi en temps réel, paiement sécurisé ») | affichés pour toutes les auto-écoles | vérifier qu'ils sont vrais, ou les alimenter par des données |
 | **Forfaits d'auto-école** (Essentiel, Pro, Réseau) | liste fictive ; **aucun paiement de forfait** n'est demandé | modèle commercial et paiement |
-| **Signalement d'absence : relecture** | l'identifiant du signalement est gardé dans le navigateur (`localStorage`) pour déposer le justificatif plus tard | une lecture élève côté backend |
 | **Progression de l'élève** | calculée côté interface (minutes effectuées sur minutes achetées) | à confirmer avec le backend |
 | **Répartition par ville (super-gérant)** | calculée depuis les inscriptions actives des sites | opération dédiée |
 | **Courbe des six mois du gérant** | un appel `getSiteDashboard` par mois | une série mensuelle en un appel |
@@ -289,7 +298,7 @@ Tout ce qui suit **fonctionne à l'écran mais n'existe pas pour de vrai**. À n
 7. **Déploiement** : `.yowyob/project.yaml` indique `pathPrefix: /DrissmanFrontend` mais `next.config.ts` n'a pas de `basePath`. À trancher (redirections et cookies concernés).
 
 ### Équipe backend
-**Fournir l'URL réelle** (`DRISSMAN_API_URL`) et **implémenter les dix opérations ajoutées** (voir `docs/API-DEMANDES.md`), puis répondre à ces questions, regroupées par sujet.
+**Fournir l'URL réelle** (`DRISSMAN_API_URL`) et **implémenter les 22 opérations ajoutées** (voir `docs/API-DEMANDES.md`), puis répondre à ces questions, regroupées par sujet.
 
 *Contrat et opérations manquantes*
 - Notifications : une opération pour marquer comme lue (`markAllNotificationsRead`), un lien et une catégorie par notification, un niveau d'importance.
@@ -298,18 +307,16 @@ Tout ce qui suit **fonctionne à l'écran mais n'existe pas pour de vrai**. À n
 - Le **nom** de la personne dans `listRoleAssignments` (l'interface affiche aujourd'hui les 8 premiers caractères de l'identifiant).
 - Les **noms des sites** dans `assignments` (aujourd'hui seulement des identifiants ; le moniteur et l'élève voient « Site 1 »).
 - Le nom de l'offre et la date de séance dans les listes du secrétariat ; une recherche par nom de candidat.
-- Retrouver le compte d'une personne à affecter ; lire les indisponibilités existantes d'un moniteur.
+- Retrouver le compte d'une personne à affecter.
 - L'état d'un véhicule (actif ou en maintenance).
 - Les valeurs de `permissions` dans `GET /me/context` (le contrat ne les énumère pas : le menu dépend donc du rôle et de la phase seulement).
 
 *Règles métier à préciser*
 - **Taxe** appliquée pour calculer le montant hors taxes des commissions, et définition exacte du montant « net » des tableaux de bord.
-- **Disponibilités de l'élève** : aucune opération ne les donne ; un élève est considéré libre s'il n'a pas d'autre séance.
 - Qui est prévenu de quoi : le cahier des charges ne l'impose que pour une pièce rejetée, un dossier complet et une absence constatée.
 - Valeur attendue de `termsVersion`, format du numéro Mobile Money, taille et formats des pièces.
 - Délai après lequel un paiement `PENDING` devient `FAILED`, et possibilité de l'annuler ; comportement de `redirectUrl` / `returnUrl` ; filtre `status` sur les paiements d'une inscription.
 - Une inscription `DRAFT` expire-t-elle ? Un dossier `INCOMPLETE` se resoumet-il, et par quelle opération ?
-- Relecture d'un signalement d'absence par l'élève (ou exposition de `absenceReportId` sur `Lesson`) ; durée de validité du justificatif.
 - Une décision sur une pièce ou un dossier peut-elle être revue ?
 - Les heures des plages de disponibilité sont-elles à l'heure de Douala ? L'ETag d'une offre change-t-il à la publication ?
 - `GET /enrollments/{id}/contract` et `/quotas` avant l'activation : 404 ou 409 ?
@@ -393,7 +400,7 @@ Aucun secret n'est dans le dépôt : seul `.env.example` est suivi.
 
 ## Qualité et vérification automatique
 
-`npm run verify` enchaîne lint, types, dérive du code généré, tests unitaires, build et tests de bout en bout. Dernier résultat complet (31/12/2026, lot 4) : lint sans erreur (3 avertissements `<img>`), 475 tests unitaires et 115 tests de bout en bout réussis, 1 ignoré.
+`npm run verify` enchaîne lint, types, dérive du code généré, tests unitaires, build et tests de bout en bout. Dernier résultat complet (02/01/2027, lot 5) : lint sans erreur (3 avertissements `<img>`), 493 tests unitaires et 121 tests de bout en bout réussis, 1 ignoré.
 
 La CI GitHub (`.github/workflows/ci.yml`) exécute `npm ci` puis `npm run verify` à chaque envoi sur `main` et à chaque demande de fusion. Le déploiement (`deploy.yml`) ne tourne que sur le dépôt officiel de `yowyob`.
 

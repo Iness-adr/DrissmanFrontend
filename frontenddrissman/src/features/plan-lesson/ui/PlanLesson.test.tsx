@@ -17,6 +17,7 @@ describe("PlanLesson", () => {
   it("affiche le conflit et ses alternatives, et reprend celle choisie", async () => {
     const sent: { startsAt: string; key: string | null }[] = [];
     server.use(
+      http.get("*/api/v1/sites/:id/planning-warnings", () => HttpResponse.json({ warnings: [] })),
       http.post("*/api/v1/sites/:id/lessons", async ({ request }) => {
         const body = (await request.json()) as { startsAt: string };
         sent.push({ startsAt: body.startsAt, key: request.headers.get("Idempotency-Key") });
@@ -31,7 +32,6 @@ describe("PlanLesson", () => {
       })
     );
     render(<PlanLesson siteId={ID} students={[{ enrollmentId: ID, name: "Élève" }]} resources={resources} initial={initial} />);
-    await userEvent.type(screen.getByLabelText(/Point de rendez-vous/), "Akwa");
     const submit = screen.getByRole("button", { name: "Planifier la séance" });
     await waitFor(() => expect(submit).toBeEnabled());
     await userEvent.click(submit);
@@ -46,5 +46,46 @@ describe("PlanLesson", () => {
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1]?.startsAt).toBe("2027-01-15T10:00:00.000Z");
     expect(sent[1]?.key).not.toBe(sent[0]?.key); // nouvelle intention après un refus
+  });
+
+  it("montre les avertissements avant de planifier, puis laisse passer ; un autre créneau est vérifié à nouveau", async () => {
+    const [asked, sent]: [string[], unknown[]] = [[], []];
+    server.use(
+      http.get("*/api/v1/sites/:id/planning-warnings", ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get("startsAt")!);
+        return HttpResponse.json({ warnings: ["SUNDAY", "INSTRUCTOR_REQUEST_PENDING"] });
+      }),
+      http.post("*/api/v1/sites/:id/lessons", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ id: ID }, { status: 201 });
+      })
+    );
+    render(<PlanLesson siteId={ID} students={[{ enrollmentId: ID, name: "Élève" }]} resources={resources} initial={{ ...initial, date: "2027-01-17" }} />);
+    const submit = screen.getByRole("button", { name: "Planifier la séance" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.click(submit);
+    expect(await screen.findByText("Cette séance tombe un dimanche.")).toBeInTheDocument();
+    expect(screen.getByText(/Cette demande attend votre décision/)).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
+
+    await userEvent.type(screen.getByLabelText(/Heure de début/), "10:00");
+    expect(screen.queryByText("Cette séance tombe un dimanche.")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Planifier la séance" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Planifier malgré tout" }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(asked).toHaveLength(2);
+    // Le point de rendez-vous est facultatif : vide, il n'est pas envoyé.
+    expect(sent[0]).not.toHaveProperty("meetingPoint");
+  });
+
+  it("si la vérification échoue, rien n'est planifié", async () => {
+    const sent: unknown[] = [];
+    server.use(http.get("*/api/v1/sites/:id/planning-warnings", () => HttpResponse.error()), http.post("*/api/v1/sites/:id/lessons", () => (sent.push(1), HttpResponse.json({ id: ID }, { status: 201 }))));
+    render(<PlanLesson siteId={ID} students={[{ enrollmentId: ID, name: "Élève" }]} resources={resources} initial={initial} />);
+    const submit = screen.getByRole("button", { name: "Planifier la séance" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.click(submit);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
   });
 });

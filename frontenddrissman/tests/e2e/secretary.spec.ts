@@ -76,7 +76,7 @@ test("la pièce s'ouvre dans la visionneuse, à travers le BFF", async ({ page }
   await expect(dialog.getByRole("link", { name: "Télécharger" })).toBeVisible();
 });
 
-test("compteurs, filtres et traitement d'un justificatif", async ({ page }) => {
+test("compteurs et filtres ; les absences ne concernent pas la secrétaire", async ({ page }) => {
   test.slow();
   await signInAsSecretary(page);
   await page.goto("/secretaire");
@@ -88,13 +88,8 @@ test("compteurs, filtres et traitement d'un justificatif", async ({ page }) => {
   await expect(page).toHaveURL(/fileStatus=COMPLETE/);
   await expect(page.getByRole("rowheader")).toHaveText(["Didier Fokou", "Chantal Mbarga", "Carine Moukoko", "Awa Ndongo", "Mireille Djomo", "Luc Owona", "Boris Tagne"]);
 
-  await page.goto("/secretaire/justificatifs");
-  const item = page.getByRole("listitem", { name: /^Luc Owona/ });
-  await item.getByRole("button", { name: "Accepter" }).click();
-  await expect(item.getByText("Indiquez le motif de votre décision.")).toBeVisible();
-  await item.getByLabel("Motif de la décision").fill("Certificat conforme");
-  await item.getByRole("button", { name: "Accepter" }).click();
-  await expect(page.getByText("Aucun justificatif")).toBeVisible();
+  await expect(page.getByRole("link", { name: /bsence/ })).toHaveCount(0);
+  expect((await page.goto("/secretaire/justificatifs"))?.status()).toBe(404);
 });
 
 for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", { width: 1280, height: 900 }]] as const) {
@@ -108,8 +103,6 @@ for (const [name, size] of [["mobile", { width: 375, height: 800 }], ["bureau", 
     await page.goto("/secretaire/dossiers");
     await expectNoViolations(page);
     await openDossier(page, "Fabrice Nlend");
-    await expectNoViolations(page);
-    await page.goto("/secretaire/justificatifs");
     await expectNoViolations(page);
     if (process.env.CAPTURE) await page.screenshot({ path: `docs/captures/secretariat-${name}.png`, fullPage: true });
   });

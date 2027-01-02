@@ -98,9 +98,9 @@ flowchart TD
   A[/eleve/planning/:lessonId/] -->|séance PLANNED| B[Motif de l'absence]
   B -->|POST /lessons/:id/absence-reports + Idempotency-Key| C{Réponse}
   C -->|409 INVALID_STATUS_TRANSITION| D[Message + actualiser]
-  C -->|201 signalement à temps| E[Séance annulée, minutes rendues]
-  C -->|201 signalement tardif| F[Séance ABSENT, justificatif à déposer avant l'échéance]
-  E --> G[Identifiant gardé dans localStorage]
+  C -->|201 signalement à temps| E[Séance annulée, retenue de l'offre]
+  C -->|201 signalement tardif| F[Séance ABSENT, retenue de l'offre]
+  E --> G[Signalement relu sur le serveur, justificatif possible pendant 48 h]
   F --> G
-  G -->|POST /absence-reports/:id/documents| H[Justificatif envoyé, examiné par le secrétariat]
+  G -->|POST /absence-reports/:id/documents| H[Justificatif envoyé : heures rendues si l'élève a prévenu 24 h avant]
 ```

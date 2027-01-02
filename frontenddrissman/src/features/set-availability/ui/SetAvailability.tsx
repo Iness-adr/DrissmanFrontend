@@ -2,12 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ApiError, setInstructorAvailability, toApiError, type WeeklySlot } from "@/shared/api";
+import { ApiError, setInstructorAvailability, setMyAvailability, toApiError, type WeeklySlot } from "@/shared/api";
 import { useHydrated } from "@/shared/lib";
 import { ApiErrorPanel, Button, pageStyles as styles, validateRanges, WeekRanges } from "@/shared/ui";
 
-/** setInstructorAvailability – GER-012 : plages hebdomadaires du moniteur pour ce site, à l'heure de Douala. */
-export function SetAvailability({ instructorId, siteId, initial }: { instructorId: string; siteId: string; initial: WeeklySlot[] }) {
+type Owner = { kind: "student" } | { kind: "instructor"; id: string; siteId: string };
+
+/** Chacun saisit ses propres plages, à l'heure de Douala : l'élève, ou le moniteur pour son site (décisions 1 et 6). */
+function save(owner: Owner, slots: WeeklySlot[]) {
+  // maquette-only : absent du contrat officiel
+  if (owner.kind === "student") return setMyAvailability({ body: { slots } });
+  return setInstructorAvailability({ path: { instructorId: owner.id }, body: { siteId: owner.siteId, slots } });
+}
+
+export function SetAvailability({ owner, initial }: { owner: Owner; initial: WeeklySlot[] }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [ranges, setRanges] = useState(initial.map(({ day, startsAt, endsAt }) => ({ day, from: startsAt, to: endsAt })));
@@ -23,7 +31,7 @@ export function SetAvailability({ instructorId, siteId, initial }: { instructorI
     setState("pending");
     setError(null);
     try {
-      await setInstructorAvailability({ path: { instructorId }, body: { siteId, slots: ranges.map(({ day, from, to }) => ({ day, startsAt: from, endsAt: to })) } });
+      await save(owner, ranges.map(({ day, from, to }) => ({ day, startsAt: from, endsAt: to })));
       setState("done");
       router.refresh();
     } catch (caught) {
@@ -39,6 +47,7 @@ export function SetAvailability({ instructorId, siteId, initial }: { instructorI
       {state === "done" ? <p role="status">Disponibilités enregistrées.</p> : null}
       <WeekRanges
         ranges={ranges}
+        sunday={owner.kind === "student"}
         onChange={next => {
           setState("idle");
           setRanges(next);

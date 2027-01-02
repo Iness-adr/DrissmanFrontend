@@ -50,7 +50,7 @@ export async function PlanningPage({ params, page }: { params: PlanningParams; p
                     <Link href={`/gerant/planning/${lesson.id}`}>{formatSlot(lesson)}</Link>
                   </h2>
                   <p>
-                    {lesson.student.displayName} • {lesson.instructor.displayName} • {lesson.vehicle.registration} • {lesson.meetingPoint}
+                    {[lesson.student.displayName, lesson.instructor.displayName, lesson.vehicle.registration, lesson.meetingPoint].filter(Boolean).join(" • ")}
                   </p>
                 </div>
                 <StatusBadge status={lesson.status} />
